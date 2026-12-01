@@ -3,36 +3,44 @@ import test from "node:test";
 import { withBrowserDiagnostics } from "./browser-test-diagnostics.mjs";
 import { createBrowserTestSession, getBrowserTestServer } from "./browser-test-environment.mjs";
 
-// Keep one real input/rendering smoke. Placement, traversal, persistence,
-// closing and reduced-motion matrices belong to the Node portal tests.
-const fixture = `<!doctype html><style>.cabane-shell .scene-canvas{width:240px;height:180px}</style><div id="root"></div><script type="module">
+// Chromium owns pointer lock and delivers the secondary click to the real tool.
+// Walk mode and the equip shortcut are covered by laser-device-performance and walk-tool-shortcuts.
+const fixture = `<!doctype html><div id="root" style="width:160px;height:120px"></div><script type="module">
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import {useFrame,useThree} from '@react-three/fiber';
-import {CabaneDashboard,DashboardSceneReadyContext,HomeAssistantRuntimeProvider} from '@cabane/engine';
-import {stableArchitectureModelRegistry} from '@cabane/catalog/architecture';
+import {Canvas,useFrame} from '@react-three/fiber';
 import {laserWalkTool} from '@cabane/walk-laser';
-import {neutralDemoManifest} from '/@fs/${process.cwd()}/packages/engine/src/demo.ts';
-import '@cabane/engine/styles.css';
-const manifest=structuredClone(neutralDemoManifest);
-manifest.floors[0].openings=[];
-manifest.home.walkStart={floorId:manifest.floors[0].id,at:[2.4,1.8]};
-delete manifest.actionBar;
-function ObservedGun(props) {
- const {scene}=useThree();
- useFrame(()=>{window.portalVisible=Boolean(scene.getObjectByName('gun-portal-blue'));});
- return React.createElement(laserWalkTool.Scene,props);
+
+const navigation = {
+  resolveLanding: ({x,z}) => ({x,z,elevation:0,floorId:'ground'}),
+  teleport: () => false,
+};
+function World() {
+  const [locked,setLocked] = React.useState(false);
+  React.useEffect(() => {
+    const changed = () => setLocked(Boolean(document.pointerLockElement));
+    document.addEventListener('pointerlockchange',changed);
+    return () => document.removeEventListener('pointerlockchange',changed);
+  },[]);
+  useFrame(({gl,scene,camera}) => {
+    gl.render(scene,camera);
+    window.portalVisible = Boolean(scene.getObjectByName('gun-portal-blue'));
+  },1);
+  return React.createElement(React.Fragment,null,
+    React.createElement('mesh',{position:[0,1.5,-0.1]},
+      React.createElement('boxGeometry',{args:[6,3,0.2]}),React.createElement('meshBasicMaterial')),
+    React.createElement(laserWalkTool.Scene,{enabled:locked,pointerLocked:locked,coarsePointer:false,
+      reducedMotion:true,navigation,canActivateTarget:()=>false,activateTarget:()=>{}}));
 }
 createRoot(document.getElementById('root')).render(
- React.createElement(DashboardSceneReadyContext.Provider,{value:()=>{window.sceneReady=true}},
-  React.createElement(HomeAssistantRuntimeProvider,null,
-  React.createElement(CabaneDashboard,{manifest,architectureModels:stableArchitectureModelRegistry,
-   walkTools:[{...laserWalkTool,Scene:ObservedGun}]}))));
+  React.createElement(Canvas,{dpr:1,camera:{position:[0,1.52,4],rotation:[0,0,0]},
+    onClick:event=>event.currentTarget.querySelector('canvas').requestPointerLock()},
+    React.createElement(React.Suspense,null,React.createElement(World))));
 </script>`;
 
 test(
-  "portal gun equips and creates a visible portal through normal desktop input",
-  { timeout: 30_000 },
+  "a captured right click places a blue portal on the wall and advances the crosshair",
+  { timeout: 10_000 },
   withBrowserDiagnostics(async () => {
     const { server } = await getBrowserTestServer("app");
     const session = await createBrowserTestSession();
@@ -49,12 +57,9 @@ test(
       }),
     );
     await page.goto(server.resolvedUrls.local[0] + "portal-smoke");
-    await page.waitForFunction(() => window.sceneReady);
-    await page.getByRole("button", { name: "Walk mode", exact: true }).click();
-    await page.waitForFunction(() => document.pointerLockElement);
-    await page.getByRole("button", { name: "Exit walk mode", exact: true }).waitFor();
-    await page.keyboard.press("g");
-    await page.waitForFunction(() => document.pointerLockElement && window.portalVisible === false);
+    await page.waitForFunction(() => window.portalVisible === false);
+    await page.locator("canvas").click();
+    await page.locator('.walk-laser[data-ready="true"] [data-next-portal="blue"]').waitFor();
     await page.mouse.down({ button: "right" });
     await page.mouse.up({ button: "right" });
     await page.waitForFunction(() => window.portalVisible);
