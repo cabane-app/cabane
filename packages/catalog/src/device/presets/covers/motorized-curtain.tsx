@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { Group } from "three";
 import { coverPosition, Outlines, ToonMaterial } from "@cabane/engine";
@@ -72,30 +72,37 @@ export function MotorizedCurtainModel({
 }: HomeDeviceModelProps) {
   const reported =
     visualState === "disconnected" || visualState === "unavailable" ? null : coverPosition(state);
-  const panels = layoutFor(variant);
+  const panels = useMemo(() => layoutFor(variant), [variant]);
   const panelGroups = useRef<Array<Group | null>>([]);
   const current = useRef((reported ?? 35) / 100);
   const target = useRef(current.current);
   const invalidate = useThree((three) => three.invalidate);
-  const layouts = useRef(panels);
-  layouts.current = panels;
+  const starting = useRef(false);
   useLayoutEffect(() => {
-    // Keep the last known position while the cover is moving without a reported position.
-    if (reported !== null) target.current = reported / 100;
+    // A missing report holds the visible pose, even midway through a previous command.
+    const next = reported === null ? current.current : reported / 100;
+    if (target.current === current.current && next !== current.current) starting.current = true;
+    target.current = next;
     if (reducedMotion) current.current = target.current;
-    gatherPanels(panelGroups.current, layouts.current, current.current);
+    gatherPanels(panelGroups.current, panels, current.current);
     invalidate();
-  }, [reported, reducedMotion, variant, invalidate]);
+  }, [reported, reducedMotion, panels, invalidate]);
   useFrame((_, delta) => {
     const difference = target.current - current.current;
     if (difference === 0) return;
+    // The first demand frame includes time spent idle before the report arrived.
+    if (starting.current) {
+      starting.current = false;
+      invalidate();
+      return;
+    }
     const speed = Math.min(1, Math.max(0.15, Math.abs(difference) / EASE_ZONE));
-    const step = (speed * Math.min(delta, 0.1)) / FULL_TRAVEL_SECONDS;
+    const step = (speed * delta) / FULL_TRAVEL_SECONDS;
     current.current =
       Math.abs(difference) <= step + 0.0005
         ? target.current
         : current.current + Math.sign(difference) * step;
-    gatherPanels(panelGroups.current, layouts.current, current.current);
+    gatherPanels(panelGroups.current, panels, current.current);
     invalidate();
   });
   const motorX = variant === "stack-left" ? -0.91 : 0.91;

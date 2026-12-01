@@ -114,8 +114,8 @@ Fit to window aligns one window; adding another prefers an unoccupied window.
 The inferred default envelope is 120 × 240 × 12 cm; the panel drops 232 cm
 below its track. Existing paired and motorized curtains remain unchanged.
 
-The `motorized-curtain` device offers Center split (the default, used when no
-variant is stored), Single panel, stacks left, and Single panel, stacks right,
+The `motorized-curtain` device offers Center split (the existing `default` variant,
+also used when no variant is stored), Single panel, stacks left, and Single panel, stacks right,
 as viewed from the room facing the window. Its fabric follows the reported cover
 position at a steady track-motor speed (about 10 s for full travel, easing at the
 stop) and gathers toward the stack side; reduced motion shows the reported

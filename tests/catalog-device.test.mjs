@@ -358,10 +358,8 @@ await withModules(async (load) => {
 
   test("motorized curtains travel steadily toward each variant's stack side", async () => {
     const definition = catalog.stableDeviceRegistry["motorized-curtain"];
-    assert.deepEqual(
-      definition.variants.map(({ id }) => id),
-      ["center-split", "stack-left", "stack-right"],
-    );
+    // Existing Arrange projects explicitly stored "default" for center-split curtains.
+    assert.equal(engine.resolveModelVariant(definition, "default").id, "default");
     const curtainProps = (variant, position, reducedMotion = false) => ({
       ...blindProps,
       slot: { ...blindProps.slot, id: "fixture-curtain", model: "motorized-curtain" },
@@ -404,6 +402,34 @@ await withModules(async (load) => {
       assert.ok(meshes.length <= definition.complexity.visibleMeshes);
       await renderer.unmount();
     }
+  });
+
+  test("motorized curtains hold on signal loss and resume at motor speed on a slow display", async () => {
+    const { component } = catalog.stableDeviceRegistry["motorized-curtain"];
+    const render = (state) =>
+      createElement(component, {
+        ...blindProps,
+        reducedMotion: false,
+        variant: "stack-left",
+        state,
+      });
+    const renderer = await create(render(coverState("closed", 0)));
+    const panel = renderer.scene.instance.getObjectByName("motorized-curtain-panel");
+    await renderer.update(render(coverState("opening", 100)));
+    // A demand-rendered scene can wake after a long idle period.
+    await renderer.advanceFrames(1, 120);
+    assert.ok(panel.scale.x > 0.99);
+    await renderer.advanceFrames(10, 0.2);
+    const partial = panel.scale.x;
+    assert.ok(partial > 0.83 && partial < 0.86, `two seconds at 5 FPS: ${partial}`);
+    await renderer.update(render(coverState("opening", null)));
+    await renderer.advanceFrames(15, 0.2);
+    assert.equal(panel.scale.x, partial);
+    await renderer.update(render(coverState("closed", 0)));
+    assert.equal(panel.scale.x, partial);
+    await renderer.advanceFrames(20, 0.2);
+    assert.equal(panel.scale.x, 1);
+    await renderer.unmount();
   });
 
   test("motorized curtains jump to the reported position with reduced motion", async () => {

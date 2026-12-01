@@ -736,7 +736,7 @@ export const stableDeviceRegistry = defineDeviceModelRegistry({
     label: "Motorized curtain",
     defaultColor: "#d8c8ad",
     variants: [
-      { id: "center-split", label: "Center split" },
+      { id: "default", label: "Center split" },
       { id: "stack-left", label: "Single panel, stacks left" },
       { id: "stack-right", label: "Single panel, stacks right" },
     ],
