@@ -43,6 +43,21 @@ await withModules(async (load) => {
     bottomLeftMeters: 0,
     bottomRightMeters: 0,
   };
+  test("a sloping plot follows the new ground once its footprint is complete", () => {
+    const project = makeStairProject();
+    project.home.terrain = terrain;
+    const snapshot = { project, bindings: {} };
+    const previewTerrain = (next) => {
+      const { manifest } = api.composeHomeProjectPreview(next.project, emptyExtensions);
+      return createTerrainSurface(manifest.home.terrain, manifest.floors);
+    };
+    assert.equal(previewTerrain(api.insertGroundFloor(snapshot, "new-ground")), null);
+    const copied = api.insertGroundFloor(snapshot, "new-ground", {
+      sourceFloorId: project.floors[0].id,
+    });
+    assert.equal(previewTerrain(copied).floorId, "new-ground");
+    assert.deepEqual(copied.project.home.terrain, terrain);
+  });
   const rectangle = (x, z, w, d) => [
     [x, z],
     [x + w, z],

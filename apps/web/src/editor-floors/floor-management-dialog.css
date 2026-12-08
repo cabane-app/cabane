@@ -98,19 +98,32 @@
 }
 
 .floor-management-dialog label.floor-management-dialog__choice {
-  display: flex;
-  align-items: center;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
   gap: 10px;
   min-height: 44px;
+  cursor: pointer;
 }
 .floor-management-dialog__choice input[type="checkbox"] {
   width: 18px;
   min-height: 18px;
   height: 18px;
   padding: 0;
-  flex: none;
+  margin: 2px 0 0;
   accent-color: var(--preview-accent);
 }
 .floor-management-dialog__fields p {
   margin: 0;
+}
+
+.floor-management-dialog__choice-label {
+  display: block;
+  font-weight: 600;
+}
+.floor-management-dialog__choice-description {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--preview-muted);
 }

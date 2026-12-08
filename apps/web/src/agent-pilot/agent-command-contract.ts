@@ -178,6 +178,11 @@ export const AGENT_ACTIONS = [
     "Add a floor below the active stack.",
     "id: string; sourceFloorId?: string",
   ),
+  floorAction(
+    "insert-ground-floor",
+    "Insert a new ground floor and raise the current ground and upper floors.",
+    "id: string; sourceFloorId?: string",
+  ),
   floorAction("rename-floor", "Rename a floor.", "name: string; floorId?: string"),
   floorAction(
     "set-floor-height",

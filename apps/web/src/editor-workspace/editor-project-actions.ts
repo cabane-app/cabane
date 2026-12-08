@@ -1,6 +1,7 @@
 import {
   addBottomFloor,
   addTopFloor,
+  insertGroundFloor,
   deriveStairFlight,
   floorRemovalDisabledReason,
   parseHomeProjectSchema,
@@ -14,7 +15,11 @@ import {
 } from "@cabane/engine";
 
 export type EditorProjectAction =
-  | { type: "add-floor-above" | "add-floor-below"; id: string; sourceFloorId?: string }
+  | {
+      type: "add-floor-above" | "add-floor-below" | "insert-ground-floor";
+      id: string;
+      sourceFloorId?: string;
+    }
   | { type: "rename-floor"; floorId: string; name: string; heightMeters?: number }
   | { type: "set-floor-height"; floorId: string; heightMeters: number }
   | { type: "remove-floor"; floorId: string }
@@ -33,15 +38,17 @@ export function editProject(snapshot: EditorWorkspaceSnapshot, action: EditorPro
   let next = snapshot;
   switch (action.type) {
     case "add-floor-above":
-    case "add-floor-below": {
+    case "add-floor-below":
+    case "insert-ground-floor": {
       if (snapshot.project.floors.some((floor) => floor.id === action.id))
         throw new Error(`Floor ${action.id} already exists.`);
       const options = action.sourceFloorId ? { sourceFloorId: action.sourceFloorId } : undefined;
-      next = (action.type === "add-floor-above" ? addTopFloor : addBottomFloor)(
-        snapshot,
-        action.id,
-        options,
-      );
+      const add = {
+        "add-floor-above": addTopFloor,
+        "add-floor-below": addBottomFloor,
+        "insert-ground-floor": insertGroundFloor,
+      }[action.type];
+      next = add(snapshot, action.id, options);
       break;
     }
     case "rename-floor":

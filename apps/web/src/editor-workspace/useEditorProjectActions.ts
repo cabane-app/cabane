@@ -20,12 +20,17 @@ export function useEditorProjectActions({
     const next = editProject(workspace.snapshot, action);
     const changed = workspace.commit(next);
     if (changed) {
-      if (action.type === "add-floor-above" || action.type === "add-floor-below")
+      if (
+        action.type === "add-floor-above" ||
+        action.type === "add-floor-below" ||
+        action.type === "insert-ground-floor"
+      )
         selectFloor(action.id);
       if (
         [
           "add-floor-above",
           "add-floor-below",
+          "insert-ground-floor",
           "rename-floor",
           "set-floor-height",
           "remove-floor",

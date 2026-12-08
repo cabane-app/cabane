@@ -11,7 +11,10 @@ export function createTerrainSurface(
   floors: readonly FloorSpec[],
 ) {
   if (!hasCustomTerrain(settings) || !settings || !floors.length) return null;
-  const ground = floors.find((floor) => !floor.belowGround);
+  const levels = deriveFloorLevels(floors);
+  const ground = floors.find(
+    (floor, index) => !floor.belowGround && levels[index].elevationMeters === 0,
+  );
   if (!ground) return null;
   const groundFloors = floors.filter((floor) => floor.belowGround || floor === ground);
   const bounds = groundFloors.map((floor) =>
@@ -43,8 +46,7 @@ export function createTerrainSurface(
     gridZ: Array.from({ length: 17 }, (_, i) => minZ + ((maxZ - minZ) * i) / 16),
     soilDepth: Math.max(
       0.28,
-      -Math.min(0, ...deriveFloorLevels(floors).map((level) => level.elevationMeters), ...heights) +
-        0.28,
+      -Math.min(0, ...levels.map((level) => level.elevationMeters), ...heights) + 0.28,
     ),
     cutouts: groundFloors
       .flatMap((floor) =>

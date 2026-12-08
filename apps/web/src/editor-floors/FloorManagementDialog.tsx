@@ -5,12 +5,51 @@ import { EditorButton } from "../editor-chrome/EditorButton";
 import { EditorIcon } from "../editor-chrome/EditorIcon";
 import "./floor-management-dialog.css";
 
+function FloorChoice({
+  label,
+  description,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const labelId = useId();
+  const descriptionId = useId();
+  return (
+    <label className="floor-management-dialog__choice">
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        aria-labelledby={labelId}
+        aria-describedby={descriptionId}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span>
+        <span id={labelId} className="floor-management-dialog__choice-label">
+          {label}
+        </span>
+        <span id={descriptionId} className="floor-management-dialog__choice-description">
+          {description}
+        </span>
+      </span>
+    </label>
+  );
+}
+
 export function FloorManagementDialog({
   action,
   name,
   itemCount,
   stairCount,
   height,
+  insertionDisabledReason,
+  onAdd,
   onSave,
   onCancel,
   onRemove,
@@ -21,7 +60,12 @@ export function FloorManagementDialog({
   itemCount: number;
   stairCount: number;
   height: number;
-  onSave: (name: string, height: number, duplicate?: boolean) => void;
+  insertionDisabledReason: string | undefined;
+  onAdd: (
+    type: "add-floor-above" | "add-floor-below" | "insert-ground-floor",
+    duplicate: boolean,
+  ) => void;
+  onSave: (name: string, height: number) => void;
   onCancel: () => void;
   onRemove?: (() => void) | undefined;
   removeDisabledReason?: string | undefined;
@@ -34,6 +78,8 @@ export function FloorManagementDialog({
   const [value, setValue] = useState(name);
   const [floorHeight, setFloorHeight] = useState(String(height));
   const adding = action === "add-above" || action === "add-below";
+  const [makeGround, setMakeGround] = useState(false);
+  const insertGround = action === "add-below" && makeGround && !insertionDisabledReason;
   const [duplicate, setDuplicate] = useState(false);
   const invalid =
     action === "rename" &&
@@ -58,7 +104,16 @@ export function FloorManagementDialog({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          if (!invalid) onSave(value.trim(), Number(floorHeight), duplicate);
+          if (adding) {
+            onAdd(
+              insertGround
+                ? "insert-ground-floor"
+                : action === "add-below"
+                  ? "add-floor-below"
+                  : "add-floor-above",
+              duplicate,
+            );
+          } else if (!invalid) onSave(value.trim(), Number(floorHeight));
         }}
       >
         <header>
@@ -75,23 +130,24 @@ export function FloorManagementDialog({
         </header>
         {adding ? (
           <div className="floor-management-dialog__fields">
-            <p>
-              The new floor will be added{" "}
-              {action === "add-below" ? "beneath the lowest floor" : "above the top floor"}.
-            </p>
-            <label className="floor-management-dialog__choice">
-              <input
-                type="checkbox"
-                checked={duplicate}
-                onChange={(event) => setDuplicate(event.target.checked)}
+            {action === "add-above" && <p>The new floor will be added above the top floor.</p>}
+            <FloorChoice
+              label={`Duplicate this floor (${name})`}
+              description="Copy the rooms, walls and finishes. Furniture, devices and stairs stay where they are."
+              checked={duplicate}
+              onChange={setDuplicate}
+            />
+            {action === "add-below" && (
+              <FloorChoice
+                label="Make this the ground floor"
+                description={
+                  insertionDisabledReason ??
+                  "Your current ground floor and the floors above it move up one level with everything on them. Existing basements stay in place."
+                }
+                checked={insertGround}
+                disabled={Boolean(insertionDisabledReason)}
+                onChange={setMakeGround}
               />
-              Duplicate this floor ({name})
-            </label>
-            {duplicate && (
-              <p>
-                Copies the Construct elements with new IDs. Furniture, devices and stairs are not
-                copied.
-              </p>
             )}
           </div>
         ) : action === "remove" ? (
@@ -142,7 +198,15 @@ export function FloorManagementDialog({
             disabled={invalid}
             className={action === "remove" ? "floor-management-dialog__remove" : undefined}
           >
-            {adding ? "Add floor" : action === "remove" ? "Remove floor" : "Save floor"}
+            {insertGround
+              ? "Add ground floor"
+              : action === "add-below"
+                ? "Add basement"
+                : action === "add-above"
+                  ? "Add floor"
+                  : action === "remove"
+                    ? "Remove floor"
+                    : "Save floor"}
           </EditorButton>
         </footer>
         {action === "rename" && removeDisabledReason && (
