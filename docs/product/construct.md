@@ -216,16 +216,22 @@ also offers Show roof for an exterior view of the complete building. Connect ret
 
 Construct supports adding above and below, renaming, and changing floor height.
 “Add floor below” creates an empty lowest basement, named Floor −1, Floor −2,
-and so on. Only the top above-ground floor or lowest basement can be removed,
-with confirmation and undo. Ground cannot be removed. Reordering and duplication
-remain excluded.
+and so on. In that dialog, **Make this the ground floor** inserts
+a level at ground elevation, above any basements. The old ground and upper floors
+rise together, keeping their identities, contents, relative heights, and bindings.
+Position-based floor names advance one level. Custom names stay with their floors.
+The new ground uses the former ground’s heights, or the selected floor’s heights and
+Construct elements when **Duplicate this floor** is checked. A staircase between
+the highest basement and current ground must be removed before inserting a floor
+between its landings. Inserting selects the new floor and takes one Undo step.
+Only the top above-ground floor or lowest basement can be removed, with confirmation and undo.
 
 A compact row above the Construct sidebar introduction keeps the current floor
 visible independently of the active tool. Its styled menu lists floors from top to
 bottom, marks the current floor, and ends with “Add floor above” and “Add floor below”,
 which create and select an empty top floor or lowest basement. The adjacent Floor settings icon opens the existing name and floor-height
 dialog. The row shares navigation, edit locks, and undo history with the retained
-corner floor picker; adding or switching does not copy rooms or furnishings.
+corner floor picker. New floors start empty unless duplication is selected.
 The menu supports arrow keys, Home/End, Escape, and outside-click dismissal.
 Settings use labeled editor fields and neutral Cancel / primary Save actions.
 Settings also expose Delete floor, which opens the existing removal confirmation

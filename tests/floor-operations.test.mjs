@@ -14,6 +14,79 @@ await withModules(async (load) => {
     assert.equal(api.renameFloor(added, "first", " Bedrooms ").project.floors[1].name, "Bedrooms");
     assert.throws(() => api.renameFloor(added, "first", " "), /name/);
   });
+  test("inserting at grade raises only above-ground levels and keeps authored floors intact", () => {
+    const initial = { project: makeThreeFloorProject(), bindings: {} };
+    const [ground, upper, top] = initial.project.floors;
+    ground.floorToFloorHeightMeters = 3.2;
+    upper.name = "Floor 1";
+    top.name = "Loft";
+    const withBasements = api.addBottomFloor(api.addBottomFloor(initial, "b1"), "b2");
+    const result = api.insertGroundFloor(withBasements, "new-ground");
+    const floors = result.project.floors;
+    assert.deepEqual(
+      floors.map((f) => f.name),
+      ["Floor −2", "Floor −1", "Ground floor", "Floor 1", "Floor 2", "Loft"],
+    );
+    assert.deepEqual(
+      floors.map((f) => f.id),
+      ["b2", "b1", "new-ground", ground.id, upper.id, top.id],
+    );
+    assert.deepEqual(
+      api.deriveFloorLevels(floors).map((f) => +f.elevationMeters.toFixed(2)),
+      [-6.4, -3.2, 0, 3.2, 6.4, 9],
+    );
+    assert.deepEqual(floors[2].walls, []);
+    assert.deepEqual(floors[3], { ...ground, name: "Floor 1" });
+    assert.deepEqual(floors[4], { ...upper, name: "Floor 2" });
+    assert.deepEqual(floors[5], top);
+    assert.ok(api.floorRemovalDisabledReason(floors, "new-ground"));
+    const preview = api.composeHomeProjectPreview(result.project, {
+      furnishingModels: {},
+      deviceModels: {},
+      openingModels: {},
+    }).manifest;
+    assert.deepEqual(
+      preview.floors.map((f) => +f.elevationMeters.toFixed(2)),
+      [3.2, 6.4, 9],
+    );
+    const renamed = api.renameFloor(initial, upper.id, "First floor");
+    const copied = api.insertGroundFloor(renamed, "copy", { sourceFloorId: upper.id });
+    assert.equal(copied.project.floors[0].floorToFloorHeightMeters, upper.floorToFloorHeightMeters);
+    assert.deepEqual(copied.project.floors[0].footprint, upper.footprint);
+    assert.equal(copied.project.floors[2].name, "Second floor");
+    const numbered = api.renameFloor(initial, upper.id, "1st floor");
+    assert.equal(api.insertGroundFloor(numbered, "new").project.floors[2].name, "2nd floor");
+    assert.equal(
+      api.insertGroundFloor(api.renameFloor(initial, upper.id, "Floor 8"), "new").project.floors[2]
+        .name,
+      "Floor 8",
+    );
+  });
+  test("only a staircase between the highest basement and ground blocks insertion", () => {
+    const initial = api.addBottomFloor(
+      { project: makeThreeFloorProject(), bindings: {} },
+      "basement",
+    );
+    const stairs = {
+      id: "stairs",
+      lowerFloorId: "basement",
+      upperFloorId: "ground",
+      at: [1, 1],
+      runMeters: 3,
+      widthMeters: 1,
+      rotationYRadians: 0,
+    };
+    initial.project.stairs = [stairs];
+    assert.match(api.groundFloorInsertionDisabledReason(initial.project), /staircase/i);
+    assert.throws(() => api.insertGroundFloor(initial, "new"), /staircase/i);
+    assert.equal(api.addBottomFloor(initial, "lower").project.stairs[0], stairs);
+    initial.project.stairs = [
+      { ...stairs, lowerFloorId: "ground", upperFloorId: "first" },
+      { id: "outside", terrain: { floorId: "ground", end: "lower" } },
+    ];
+    const inserted = api.insertGroundFloor(initial, "new");
+    assert.deepEqual(inserted.project.stairs, initial.project.stairs);
+  });
   test("top removal and private draft changes undo together; ground cannot be removed", () => {
     const initial = { project: makeThreeFloorProject(), bindings: {} };
     const profile = {
@@ -35,7 +108,7 @@ await withModules(async (load) => {
     assert.deepEqual(api.undoWorkspaceHistory(history).present, initial);
     assert.throws(() => api.removeTopFloor(api.removeTopFloor(removed)), /ground floor/);
   });
-  for (const add of ["addTopFloor", "addBottomFloor"]) {
+  for (const add of ["addTopFloor", "addBottomFloor", "insertGroundFloor"]) {
     test(`${add} duplicates Construct elements without furniture, devices or mappings`, () => {
       const project = makeThreeFloorProject();
       const source = project.floors[0];

@@ -51,7 +51,7 @@ export async function executeFloorOperation(
   const type = requiredString(action, "type");
   const floorId = optionalString(action, "floorId") ?? controller.activeFloorId;
   let edit: EditorProjectAction;
-  if (type === "add-floor-above" || type === "add-floor-below") {
+  if (type === "add-floor-above" || type === "add-floor-below" || type === "insert-ground-floor") {
     const sourceFloorId = optionalString(action, "sourceFloorId");
     edit = { type, id: requiredString(action, "id"), ...(sourceFloorId ? { sourceFloorId } : {}) };
   } else if (type === "rename-floor")

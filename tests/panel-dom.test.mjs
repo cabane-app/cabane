@@ -15,6 +15,9 @@ await withModules(async (load) => {
   const { ConstructFloorControls } = await load(
     "/apps/web/src/editor-floors/ConstructFloorControls.tsx",
   );
+  const { FloorManagementDialog } = await load(
+    "/apps/web/src/editor-floors/FloorManagementDialog.tsx",
+  );
   const { EditorActionButton } = await load("/apps/web/src/editor-chrome/EditorActionButton.tsx");
   const { CameraViewer } = await load("/packages/engine/src/CameraViewer.tsx");
   const { makeVideo, closeVideo } = await load(
@@ -77,6 +80,46 @@ await withModules(async (load) => {
       await act(async () => shadow.querySelector('button[type="submit"]').click());
       assert.deepEqual(saved, [3]);
       assert.equal(shadow.querySelector("dialog"), null);
+    }));
+  test("Add floor below offers ground placement directly and defaults to a basement", async () =>
+    fixture(async ({ shadow, render }) => {
+      const added = [];
+      const props = {
+        action: "add-below",
+        name: "Studio",
+        height: 2.8,
+        itemCount: 0,
+        stairCount: 0,
+        onAdd: (...args) => added.push(args),
+        onCancel() {},
+        onSave() {},
+      };
+      await render(h(FloorManagementDialog, props));
+      const [duplicate, ground] = shadow.querySelectorAll('input[type="checkbox"]');
+      const description = (checkbox) =>
+        shadow.getElementById(checkbox.getAttribute("aria-describedby")).textContent;
+      assert.match(description(duplicate), /Furniture, devices and stairs/);
+      assert.match(description(ground), /move up one level/);
+      assert.equal(ground.checked, false);
+      assert.equal(ground.closest("details"), null);
+      const submit = shadow.querySelector('button[type="submit"]');
+      await act(async () => submit.click());
+      await act(async () => ground.click());
+      assert.equal(submit.textContent, "Add ground floor");
+      await act(async () => submit.click());
+      assert.deepEqual(added, [
+        ["add-floor-below", false],
+        ["insert-ground-floor", false],
+      ]);
+      await render(
+        h(FloorManagementDialog, { ...props, insertionDisabledReason: "Connecting staircase" }),
+      );
+      assert.equal(ground.disabled, true);
+      assert.equal(
+        shadow.getElementById(ground.getAttribute("aria-describedby")).textContent,
+        "Connecting staircase",
+      );
+      assert.equal(submit.textContent, "Add basement");
     }));
   test("DOM environment identity stays stable across unrelated renders", async () => {
     await fixture(async ({ render, shadow }) => {
