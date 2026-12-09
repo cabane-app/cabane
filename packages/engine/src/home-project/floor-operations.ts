@@ -1,3 +1,4 @@
+import { hasCustomTerrain, isTerrainSettings } from "../terrain/terrain-settings";
 import { roomsForFloor } from "../outdoor-platforms/platform-rooms";
 import { stairFloorIds } from "../stairs/stair-connection";
 import type { EditorWorkspaceSnapshot } from "../home-editor/workspace-history";
@@ -121,7 +122,23 @@ const insertFloor = (
       ],
     },
   };
-  return copy ? copyFloorContents(next, floor, copy) : next;
+  const inserted = copy ? copyFloorContents(next, floor, copy) : next;
+  const terrain = project.home.terrain;
+  if (position !== "ground" || !terrain || !hasCustomTerrain(terrain)) return inserted;
+
+  const rise = inserted.project.floors[index].floorToFloorHeightMeters;
+  const raised = {
+    topLeftMeters: terrain.topLeftMeters + rise,
+    topRightMeters: terrain.topRightMeters + rise,
+    bottomLeftMeters: terrain.bottomLeftMeters + rise,
+    bottomRightMeters: terrain.bottomRightMeters + rise,
+  };
+  if (!isTerrainSettings(raised))
+    throw new Error("Raising the terrain would exceed the supported corner height of 100 m.");
+  return {
+    ...inserted,
+    project: { ...inserted.project, home: { ...project.home, terrain: raised } },
+  };
 };
 
 export const addTopFloor = (
