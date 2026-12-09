@@ -219,6 +219,7 @@ Construct supports adding above and below, renaming, and changing floor height.
 and so on. In that dialog, **Make this the ground floor** inserts
 a level at ground elevation, above any basements. The old ground and upper floors
 rise together, keeping their identities, contents, relative heights, and bindings.
+Custom terrain corners rise by the inserted floor’s height, preserving the slope.
 Position-based floor names advance one level. Custom names stay with their floors.
 The new ground uses the former ground’s heights, or the selected floor’s heights and
 Construct elements when **Duplicate this floor** is checked. A staircase between

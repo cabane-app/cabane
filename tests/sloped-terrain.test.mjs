@@ -56,7 +56,8 @@ await withModules(async (load) => {
       sourceFloorId: project.floors[0].id,
     });
     assert.equal(previewTerrain(copied).floorId, "new-ground");
-    assert.deepEqual(copied.project.home.terrain, terrain);
+    const surface = previewTerrain(copied);
+    assert.equal(surface.offsetAt(surface.gridX[0], surface.gridZ[0]), 0);
   });
   const rectangle = (x, z, w, d) => [
     [x, z],
@@ -101,6 +102,65 @@ await withModules(async (load) => {
     api
       .validateHomeProject(project, emptyExtensions)
       .issues.filter((issue) => issue.code === "terrain.exit-height");
+  test("inserting ground on a sloped lot preserves a usable upper entrance and real drops", () => {
+    const project = exitProject(0);
+    project.home.terrain = {
+      ...terrain,
+      topLeftMeters: 0,
+      topRightMeters: 0,
+      bottomLeftMeters: -3.1,
+      bottomRightMeters: -3.1,
+    };
+    const source = project.floors[0];
+    source.floorToFloorHeightMeters = 3.1;
+    assert.deepEqual(exitWarnings(project), []);
+    const blank = api.insertGroundFloor({ project, bindings: {} }, "new-ground").project;
+    const completed = {
+      ...blank,
+      floors: [
+        {
+          ...blank.floors[0],
+          footprint: source.footprint,
+          rooms: [{ ...source.rooms[0], id: "new-room" }],
+        },
+        ...blank.floors.slice(1),
+      ],
+    };
+    assert.deepEqual(exitWarnings(completed), []);
+    const inserted = api.insertGroundFloor({ project, bindings: {} }, "new-ground", {
+      sourceFloorId: source.id,
+    }).project;
+    assert.deepEqual(
+      exitWarnings(inserted).map((issue) => issue.path),
+      ["floors[0].openings[0]"],
+    );
+    assert.deepEqual(inserted.home.terrain, {
+      topLeftMeters: 3.1,
+      topRightMeters: 3.1,
+      bottomLeftMeters: 0,
+      bottomRightMeters: 0,
+    });
+  });
+  test("only ground insertion raises authored grade, using the copied floor's height", () => {
+    const project = makeStairProject();
+    project.home.terrain = terrain;
+    project.floors[1].floorToFloorHeightMeters = 3.4;
+    const snapshot = { project, bindings: {} };
+    const copy = { sourceFloorId: project.floors[1].id };
+    for (const add of [api.addBottomFloor, api.addTopFloor])
+      assert.deepEqual(add(snapshot, "added", copy).project.home.terrain, terrain);
+    const raised = api.insertGroundFloor(snapshot, "added", copy);
+    assert.equal(raised.project.home.terrain.bottomLeftMeters, 3.4);
+    assert.deepEqual(
+      api.undoWorkspaceHistory(
+        api.commitWorkspaceSnapshot(api.createWorkspaceHistory(snapshot), raised),
+      ).present,
+      snapshot,
+    );
+    delete project.home.terrain;
+    assert.equal(api.insertGroundFloor(snapshot, "added").project.home.terrain, undefined);
+  });
+
   const landingPlatform = (polygon, id = "landing") => ({
     id,
     polygon,

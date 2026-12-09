@@ -13,6 +13,10 @@ When changing or reviewing editor UI, find a comparable control in the same
 panel or a neighboring inspector first. Apply the [editor control standards](CODING_STANDARDS.md#editor-controls)
 and verify the result in the running editor with the surrounding controls visible.
 
+For structural edits, use a populated fixture and follow the user through their
+next action. Compare affected behavior and validation warnings before and after.
+Include a nearby case where the warning or restriction should still apply.
+
 ## Scope and safety
 
 - Preserve unrelated work and consume documented public engine/catalog imports.
