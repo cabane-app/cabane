@@ -41,7 +41,10 @@ LLM call, HA pairing, workspace import or UI navigation.
    screenshots. Reuse that page. `screenshot` in the CLI also captures the
    same editor to an ignored PNG; review it for visual checks. Browser control is
    available when testing actual UI behavior. Fixture creation alone is not proof
-   of the fix.
+   of the fix. For structural edits, seed a dependent object and exercise the
+   next user action before comparing warnings and behavior. For example, after
+   inserting and laying out a ground floor, check an existing entrance on the
+   slope and an unsupported opening that should still warn.
 
 ## Keep the loop small
 

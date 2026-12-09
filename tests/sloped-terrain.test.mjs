@@ -141,6 +141,26 @@ await withModules(async (load) => {
       bottomRightMeters: 0,
     });
   });
+  test("only ground insertion raises authored grade, using the copied floor's height", () => {
+    const project = makeStairProject();
+    project.home.terrain = terrain;
+    project.floors[1].floorToFloorHeightMeters = 3.4;
+    const snapshot = { project, bindings: {} };
+    const copy = { sourceFloorId: project.floors[1].id };
+    for (const add of [api.addBottomFloor, api.addTopFloor])
+      assert.deepEqual(add(snapshot, "added", copy).project.home.terrain, terrain);
+    const raised = api.insertGroundFloor(snapshot, "added", copy);
+    assert.equal(raised.project.home.terrain.bottomLeftMeters, 3.4);
+    assert.deepEqual(
+      api.undoWorkspaceHistory(
+        api.commitWorkspaceSnapshot(api.createWorkspaceHistory(snapshot), raised),
+      ).present,
+      snapshot,
+    );
+    delete project.home.terrain;
+    assert.equal(api.insertGroundFloor(snapshot, "added").project.home.terrain, undefined);
+  });
+
   const landingPlatform = (polygon, id = "landing") => ({
     id,
     polygon,
