@@ -109,6 +109,7 @@ floor's footprint. An exterior wall wholly outside the footprint (a terrace's pa
 side wall, drawn as an ordinary wall) fades away from an outdoor platform when only one
 side borders the platform. Walls with platform on both sides or touching neither a
 footprint nor a platform keep no outward fade direction.
+Only the viewed storey fades its walls; visible storeys below it stay solid.
 Openings inherit wall thickness, orientation, fade,
 and cutout behavior. Door/window orientation is relative to wall direction.
 Doors support hinged/sliding/bifold/roll-up variants, windows fixed/casement/sliding variants, and

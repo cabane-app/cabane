@@ -204,6 +204,7 @@ export const ArchitectureScene = memo(function ArchitectureScene({
                       contactEnabled={contacts && style === "default" && view !== "plan"}
                       platformBelow={manifest.floors[index - 1]}
                       sceneLightingEnabled={floor.id === active}
+                      wallFadeEnabled={props.wallFadeEnabled && floor.id === active}
                       below={
                         visible.has(manifest.floors[index - 1]?.id)
                           ? manifest.floors[index - 1]
