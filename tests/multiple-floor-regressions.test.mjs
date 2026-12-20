@@ -173,6 +173,7 @@ await withModules(async (load) => {
     }
   });
   const { ArchitectureScene } = await load("/packages/engine/src/ArchitectureScene.tsx");
+  const { WALL_FADE_MIN_OPACITY } = await load("/packages/engine/src/wall-fade.ts");
   const { composeHomeManifest } = await load("/packages/engine/src/index.ts");
   const { stableArchitectureModelRegistry } = await load(
     "/packages/catalog/src/architecture/index.ts",
@@ -219,6 +220,51 @@ await withModules(async (load) => {
     } finally {
       await renderer.unmount();
     }
+  });
+  test("only the viewed storey fades its walls while storeys below stay solid", async () => {
+    const manifest = composeHomeManifest(makeStairProject(), {
+      furnishingModels: {},
+      deviceModels: {},
+      openingModels: {},
+    });
+    const props = {
+      manifest,
+      floorView: "cutaway",
+      interactionMode: "runtime",
+      selectedRoomId: null,
+      walkMode: false,
+      reducedMotion: true,
+      resolvedBindings: { rooms: {}, openings: {} },
+      architectureModels: stableArchitectureModelRegistry,
+      deviceModels: {},
+      openingPositions: {},
+      onInteract() {},
+    };
+    const storeys = ["ground", "first", "second"];
+    for (const [index, activeFloorId] of storeys.entries())
+      for (const wallFadeEnabled of [true, false]) {
+        const renderer = await create(
+          createElement(ArchitectureScene, { ...props, activeFloorId, wallFadeEnabled }),
+        );
+        try {
+          await renderer.advanceFrames(2, 1 / 60);
+          const drawn = storeys.filter(
+            (id) => renderer.scene.findAllByProps({ name: `building-floor-${id}` }).length,
+          );
+          assert.deepEqual(drawn, storeys.slice(0, index + 1));
+          const faded = drawn.filter((id) =>
+            renderer.scene
+              .findByProps({ name: `building-floor-${id}` })
+              .findAllByType("Mesh")
+              .some(({ instance }) =>
+                [instance.material].flat().some(({ opacity }) => opacity === WALL_FADE_MIN_OPACITY),
+              ),
+          );
+          assert.deepEqual(faded, wallFadeEnabled ? [activeFloorId] : []);
+        } finally {
+          await renderer.unmount();
+        }
+      }
   });
   test("stairs are drawn above the floor on both connected plan levels", async () => {
     const manifest = composeHomeManifest(makeStairProject(), {
