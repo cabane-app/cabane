@@ -13,6 +13,7 @@ export function restoreRemoteWorkspace(
   expectedLocalRevision?: number,
   expectedHomeId?: string,
   expectedOrigin?: string,
+  confirmAddressChange?: (saved: string, current: string, moveMappings: boolean) => boolean,
 ): Promise<WorkspaceEntry> {
   let envelope: unknown;
   try {
@@ -32,19 +33,33 @@ export function restoreRemoteWorkspace(
   if (expectedHomeId && imported.record.homeId !== expectedHomeId) {
     throw new Error("The HA workspace copy belongs to a different workspace.");
   }
-  if (
-    expectedOrigin &&
-    normalizeHomeAssistantUrl(imported.homeAssistantUrl) !==
-      normalizeHomeAssistantUrl(expectedOrigin)
-  ) {
-    throw new Error(
-      "This saved workspace belongs to a different Home Assistant. Open it from its original server.",
-    );
+  const saved = imported.homeAssistantUrl;
+  const current = normalizeHomeAssistantUrl(expectedOrigin);
+  if (expectedOrigin !== undefined && (!current || !saved)) {
+    throw new Error("The Home Assistant address is missing or invalid.");
+  }
+  if (current && saved && current !== saved) {
+    if (!expectedHomeId || !confirmAddressChange) {
+      throw new Error(
+        "The saved copy uses a different Home Assistant address. Review the copy to confirm the address change.",
+      );
+    }
+    const bindings = imported.record.bindings;
+    const moveMappings = Boolean(bindings[saved] && !bindings[current]);
+    if (!confirmAddressChange(saved, current, moveMappings)) {
+      throw new Error("Address change cancelled. No workspace was replaced.");
+    }
+    // Only the active profile follows a confirmed move. Never overwrite an
+    // existing destination profile or combine mappings from different servers.
+    if (moveMappings) {
+      const { [saved]: profile, ...others } = bindings;
+      imported.record = { ...imported.record, bindings: { ...others, [current]: profile } };
+    }
   }
   const metadata = {
     id: imported.record.homeId,
     name: imported.name,
-    homeAssistantUrl: imported.homeAssistantUrl,
+    homeAssistantUrl: current ?? saved,
     hasPublished: imported.hasPublished,
     createdAt: Date.now(),
   };

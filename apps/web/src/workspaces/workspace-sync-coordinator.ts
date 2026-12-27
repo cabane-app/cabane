@@ -7,6 +7,8 @@ export type SyncStatus = {
   detail?: string;
 };
 
+type RestoreMode = "background" | "interactive";
+
 export interface WorkspaceSyncDependencies {
   repository: { read(homeId: string): Promise<WorkspaceEntry | null> };
   client: {
@@ -25,8 +27,9 @@ export interface WorkspaceSyncDependencies {
   serialize(entry: WorkspaceEntry): string;
   restore(
     document: string,
-    expectedLocalRevision?: number,
-    expectedHomeId?: string,
+    expectedLocalRevision: number | undefined,
+    expectedHomeId: string,
+    mode: RestoreMode,
   ): Promise<WorkspaceEntry>;
 }
 
@@ -101,7 +104,12 @@ export function createWorkspaceSyncCoordinator(deps: WorkspaceSyncDependencies) 
       if (localChanged && remoteChanged) return { kind: "conflict" };
       if (remoteChanged) {
         try {
-          const restored = await deps.restore(remote.document, entry.record!.revision, homeId);
+          const restored = await deps.restore(
+            remote.document,
+            entry.record!.revision,
+            homeId,
+            "background",
+          );
           await acknowledge(origin, restored, remote.version, true);
           return { kind: "synced", detail: "restored" };
         } catch (error) {
@@ -152,7 +160,12 @@ export function createWorkspaceSyncCoordinator(deps: WorkspaceSyncDependencies) 
   const manualSave = (homeId: string, origin: string) => run(homeId, () => save(homeId, origin));
   const enableSync = (homeId: string, origin: string) =>
     run(homeId, () => save(homeId, origin, true));
-  const restore = async (homeId: string, origin: string, enable = false): Promise<SyncStatus> => {
+  const restore = async (
+    homeId: string,
+    origin: string,
+    mode: RestoreMode,
+    enable = false,
+  ): Promise<SyncStatus> => {
     const remote = await deps.client.get(homeId);
     if (!remote?.document) throw new Error("No HA copy of this workspace exists.");
     if (remote.corrupt)
@@ -172,14 +185,14 @@ export function createWorkspaceSyncCoordinator(deps: WorkspaceSyncDependencies) 
         kind: "conflict",
         detail: "This browser's copy has changes. Choose which copy to keep.",
       };
-    const restored = await deps.restore(remote.document, existing?.record?.revision, homeId);
+    const restored = await deps.restore(remote.document, existing?.record?.revision, homeId, mode);
     await acknowledge(origin, restored, remote.version, enable || (cursor?.enabled ?? false));
     return { kind: enable || cursor?.enabled ? "synced" : "off" };
   };
   const manualRestore = (homeId: string, origin: string) =>
-    run(homeId, () => restore(homeId, origin));
-  const openRemote = (homeId: string, origin: string) =>
-    run(homeId, () => restore(homeId, origin, true));
+    run(homeId, () => restore(homeId, origin, "interactive"));
+  const openRemote = (homeId: string, origin: string, mode: RestoreMode = "background") =>
+    run(homeId, () => restore(homeId, origin, mode, true));
   const setEnabled = (homeId: string, origin: string, enabled: boolean) =>
     run(homeId, async () => {
       const cursor = await deps.cursors.read(origin, homeId);
@@ -206,7 +219,12 @@ export function createWorkspaceSyncCoordinator(deps: WorkspaceSyncDependencies) 
         if (remote.corrupt)
           throw new Error("The HA copy is damaged. Download its raw data for recovery.");
         const entry = await local(homeId);
-        const restored = await deps.restore(remote.document, entry.record!.revision, homeId);
+        const restored = await deps.restore(
+          remote.document,
+          entry.record!.revision,
+          homeId,
+          "interactive",
+        );
         await acknowledge(origin, restored, remote.version, cursor?.enabled ?? false);
       } else {
         const entry = await local(homeId);
