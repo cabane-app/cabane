@@ -1,3 +1,4 @@
+import { itemDashboardSlots } from "./imported-models/visibility";
 import { bindingDevicesForItem, roomIdForItem } from "./home-project/runtime";
 import type { HomeBindingManifest, RoomSpec } from "./types";
 
@@ -44,12 +45,16 @@ export function outsideRoomDevices(
     }
   });
   const dashboardSlots = manifest.sceneItems.flatMap((item) => {
-    if (item.kind !== "furnishing" || item.floorId !== floorId || !item.entitySlots?.length)
-      return [];
+    if (item.floorId !== floorId) return [];
+    const definition = (
+      item.kind === "device"
+        ? manifest.extensions.deviceModels
+        : manifest.extensions.furnishingModels
+    )[item.modelId];
+    const slots = itemDashboardSlots(item, definition?.label);
+    if (!slots.length) return [];
     try {
-      return roomIdForItem(item, floor, manifest.extensions.furnishingModels[item.modelId]) === null
-        ? item.entitySlots
-        : [];
+      return roomIdForItem(item, floor, definition) === null ? slots : [];
     } catch {
       return [];
     }

@@ -126,6 +126,7 @@ export function HomeAssistantSceneLighting({
     }
   }
   for (const { id, modelId, item: sceneItem, resolved } of lightDevices) {
+    if (resolvedBindings.hiddenItemIds?.has(id)) continue;
     const definition = resolveDeviceModelDefinition(
       sceneItem?.lightSlotId ? lightingModelId(modelId) : modelId,
       deviceModels,

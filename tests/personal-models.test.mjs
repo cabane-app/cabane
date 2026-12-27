@@ -1,3 +1,4 @@
+import { connectedRuntimeFixture, rawEntity, toSnapshots } from "./fixtures/home-assistant.mjs";
 import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -41,6 +42,68 @@ await withModules(async (load) => {
     ...structuredClone(ownerHomeProject),
     customModels: models,
     sceneItems: [],
+  });
+
+  const { interactionFloor } = await load("/tests/fixtures/interaction-floor.ts");
+  test("Connect controls each imported placement independently, indoors and outside", async () => {
+    const home = project();
+    home.floors = [interactionFloor];
+    home.sceneItems = [3, 30].map((x) => ({
+      id: `car-${x}`,
+      kind: "furnishing",
+      modelId: model().id,
+      floorId: interactionFloor.id,
+      size: model().normalization.size,
+      placement: { kind: "absolute", at: [x, 3], elevationMeters: 0, rotationYRadians: 0 },
+    }));
+    const manifest = api.composeHomeManifest(home, native);
+    const slots = api.collectBindingSlots(manifest).filter((d) => d.spec.visibilityItemId);
+    assert.equal(slots.length, 2);
+    const [inside, outside] = slots;
+    assert.equal(inside.spec.visibilityItemId, "car-3");
+    assert.deepEqual(outside.roomIds, []);
+    const relationship = api
+      .groupRoomMappingRelationships(manifest, inside.roomIds[0])
+      .flatMap((g) => g.relationships)
+      .find((r) => r.id === inside.slotId);
+    assert.match(relationship.label, /Personal model.*visibility/i);
+    const profile = api.createEmptyRuntimeBindingProfile(home.home.id);
+    const runtime = connectedRuntimeFixture();
+    const hidden = () => [
+      ...api.resolveHomeAssistantBindings(manifest, profile, runtime).hiddenItemIds,
+    ];
+    assert.deepEqual(hidden(), []);
+    for (const domain of ["input_boolean", "switch", "binary_sensor", "device_tracker"]) {
+      const id = domain + ".car";
+      runtime.entityRegistry = [{ entity_id: id, area_id: null, device_id: null }];
+      profile.entityIdsBySlotId = { [inside.slotId]: id };
+      const state = (value, stale = false) => {
+        runtime.entityStates = toSnapshots([rawEntity(id, value)], stale);
+      };
+      state(domain === "device_tracker" ? "home" : "on");
+      assert.equal(
+        api.bindingEntityCandidates({
+          descriptor: inside,
+          roomId: inside.roomIds[0],
+          profile,
+          runtime,
+          scope: "all-areas",
+        }).length,
+        1,
+      );
+      assert.deepEqual(hidden(), []);
+      state(domain === "device_tracker" ? "work" : "off");
+      assert.deepEqual(hidden(), ["car-3"]);
+      state("unavailable");
+      assert.deepEqual(hidden(), ["car-3"]);
+      state("on", true);
+      assert.deepEqual(hidden(), ["car-3"]);
+      profile.entityIdsBySlotId = { [outside.slotId]: id };
+      state(domain === "device_tracker" ? "not_home" : "off");
+      assert.deepEqual(hidden(), ["car-30"]);
+      profile.entityIdsBySlotId = {};
+      assert.deepEqual(hidden(), []);
+    }
   });
 
   test("named GLB poses are opt-in, independent, bounded and portable", async () => {

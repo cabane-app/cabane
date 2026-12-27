@@ -1,5 +1,10 @@
-import type { EntityStateSnapshot } from "./entity-state";
-export type { EntityStateSnapshot } from "./entity-state";
+import type { EntityStateSnapshot, EntityId, DeviceDomain } from "./entity-state";
+export type {
+  EntityStateSnapshot,
+  EntityId,
+  DeviceDomain,
+  ControllableDeviceDomain,
+} from "./entity-state";
 import type { WallSpec, WallJunctionSpec } from "./wall-types";
 export type { WallSpec, WallJunctionSpec, WallNicheSpec, WallSurfaceFinish } from "./wall-types";
 export { WALL_SURFACE_PATTERNS } from "./wall-types";
@@ -37,35 +42,7 @@ export {
 
 export type PlanPoint = readonly [x: number, y: number];
 export type Polygon = readonly [PlanPoint, PlanPoint, PlanPoint, ...PlanPoint[]];
-export type EntityId = `${string}.${string}`;
 export type ExtensionKey = string;
-export type DeviceDomain =
-  | "light"
-  | "switch"
-  | "input_boolean"
-  | "climate"
-  | "cover"
-  | "fan"
-  | "media_player"
-  | "humidifier"
-  | "water_heater"
-  | "vacuum"
-  | "lock"
-  | "alarm_control_panel"
-  | "valve"
-  | "siren"
-  | "select"
-  | "number"
-  | "button"
-  | "camera"
-  | "sensor"
-  | "binary_sensor"
-  | "event";
-
-export type ControllableDeviceDomain = Exclude<
-  DeviceDomain,
-  "camera" | "sensor" | "binary_sensor" | "event"
->;
 
 export interface Assumption {
   id: string;
@@ -104,6 +81,8 @@ export interface WallDevicePlacement {
 export type DevicePlacement = SurfaceDevicePlacement | WallDevicePlacement;
 
 export interface EntityBindingSlotSpec {
+  /** Derived for imported models during manifest composition only. */
+  visibilityItemId?: string;
   id: string;
   compatibleDomains: readonly DeviceDomain[];
   /** Required for readings and automatic matching; preferences for explicit switch/cover connections. */
@@ -420,6 +399,7 @@ export interface ResolvedOpeningBinding {
 }
 
 export interface ResolvedHomeBindings {
+  hiddenItemIds?: ReadonlySet<string>;
   rooms: Readonly<Record<string, ResolvedRoomBindings>>;
   openings: Readonly<Record<string, ResolvedOpeningBinding>>;
   issues: readonly HomeAssistantBindingIssue[];

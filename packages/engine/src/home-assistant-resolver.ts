@@ -258,6 +258,7 @@ export const resolveHomeAssistantBindings = (
   const rooms: Record<string, ResolvedRoomBindings> = {};
   const allIssues: HomeAssistantBindingIssue[] = [];
 
+  const hiddenItemIds = new Set<string>();
   const openings: Record<string, ResolvedOpeningBinding> = {};
   for (const floor of manifest.floors) {
     deviceMappingRooms(manifest, floor.id).forEach((room) => {
@@ -315,10 +316,20 @@ export const resolveHomeAssistantBindings = (
         const descriptor = descriptorsById.get(spec.id)!;
         const entityId = profile.entityIdsBySlotId[spec.id];
         if (!entityId) {
+          if (spec.visibilityItemId) continue;
           roomIssues.push(unmappedSlotIssue(descriptor, room));
           continue;
         }
         const resolved = resolveEntity({ entityId, descriptor, room, manifest, profile, runtime });
+        if (spec.visibilityItemId) {
+          const expected = resolved.domain === "device_tracker" ? "home" : "on";
+          if (
+            !resolved.state?.available ||
+            resolved.state.stale ||
+            resolved.state.state !== expected
+          )
+            hiddenItemIds.add(spec.visibilityItemId);
+        }
         if (showEntityStateInScene(spec, resolved.state)) sceneEntities.push(resolved);
         if (spec.presentation.dashboardRole !== "hidden") {
           sections[spec.presentation.dashboardRole].push(resolved);
@@ -477,7 +488,7 @@ export const resolveHomeAssistantBindings = (
       if (openingIssue) allIssues.push(openingIssue);
     }
   }
-  return { rooms, openings, issues: allIssues };
+  return { rooms, openings, hiddenItemIds, issues: allIssues };
 };
 
 export const bindingCanMutate = (binding: ResolvedEntityBinding) =>

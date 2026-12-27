@@ -121,14 +121,15 @@ export function useConnectEditor({
     () =>
       Object.fromEntries(
         deviceRooms.map((candidate) => {
-          // Optional opening contacts should not make the room look unfinished.
+          // Optional visibility and opening connections should not make the room look unfinished.
           const categories = groupsByRoom[candidate.id]
             .map((group) => ({
               ...group,
               relationships: group.relationships.filter(
                 (relationship) =>
                   relationship.kind !== "entity-slot" ||
-                  (relationship.slotKind !== "opening-contact" &&
+                  (!relationship.descriptor.spec.visibilityItemId &&
+                    relationship.slotKind !== "opening-contact" &&
                     relationship.slotKind !== "opening-cover") ||
                   relationship.slotIds.some((id) => Boolean(profile.entityIdsBySlotId[id])),
               ),

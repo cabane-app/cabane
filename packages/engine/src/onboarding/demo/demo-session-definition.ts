@@ -32,6 +32,7 @@ export function deriveDemoSessionDefinition(
     ),
   );
   const slots = collectBindingSlots(manifest).flatMap((descriptor) => {
+    if (descriptor.spec.visibilityItemId) return [];
     // Demo doors use local proximity without simulated contact/cover controls.
     if (
       (descriptor.kind === "opening-contact" || descriptor.kind === "opening-cover") &&

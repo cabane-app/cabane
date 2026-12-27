@@ -185,7 +185,11 @@ export function DeviceConnectionWorkbench({
             preferredDeviceId={preferredDeviceId}
             disabled={disabled}
             title={connectionSlotLabel(active.spec, model)}
-            description={`Choose a Home Assistant source for ${connectionSlotLabel(active.spec, model)}.`}
+            description={
+              active.spec.visibilityItemId
+                ? "Show this model only when the source is on or the tracker is home. Disconnect to always show it."
+                : `Choose a Home Assistant source for ${connectionSlotLabel(active.spec, model)}.`
+            }
             onSelect={assign}
             onDisconnect={() => assign(null)}
             onBack={() => onSlotChange(null)}
