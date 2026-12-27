@@ -94,7 +94,17 @@ await withModules(async (load) => {
   test("personal models retain 20 rooms and 100 bindings with Light, Sensor, Camera and static Cover profiles", async () => {
     const fixture = personalScaleFixture();
     assert.equal(fixture.manifest.floors[0].rooms.length, 20);
-    assert.equal(api.collectBindingSlots(fixture.manifest).length, 100);
+    const slots = api.collectBindingSlots(fixture.manifest);
+    assert.equal(slots.filter(({ spec }) => !spec.visibilityItemId).length, 100);
+    const visibility = slots.filter(({ spec }) => spec.visibilityItemId);
+    assert.deepEqual(
+      visibility.map(({ spec }) => spec.visibilityItemId).sort(),
+      fixture.project.sceneItems
+        .filter((item) => item.modelId.startsWith("custom:"))
+        .map((item) => item.id)
+        .sort(),
+    );
+    assert.ok(visibility.every(({ spec }) => !spec.required && spec.autoMap === "manual"));
     assert.equal(api.validateRuntimeBindingProfile(fixture.profile, fixture.manifest).valid, true);
     const validation = api.validateHomeProject(fixture.project, fixture.registries);
     assert.equal(validation.valid, true, JSON.stringify(validation.issues));
