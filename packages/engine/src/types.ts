@@ -1,3 +1,4 @@
+import type { DashboardSlotSpec } from "./dashboard-slot";
 import type { EntityStateSnapshot } from "./entity-state";
 export type { EntityStateSnapshot } from "./entity-state";
 import type { WallSpec, WallJunctionSpec } from "./wall-types";
@@ -62,10 +63,7 @@ export type DeviceDomain =
   | "binary_sensor"
   | "event";
 
-export type ControllableDeviceDomain = Exclude<
-  DeviceDomain,
-  "camera" | "sensor" | "binary_sensor" | "event"
->;
+export type { ControllableDeviceDomain } from "./entity-state";
 
 export interface Assumption {
   id: string;
@@ -160,7 +158,7 @@ export interface RoomSpec {
   floorFinish?: FloorFinishSpec;
   floorZones?: readonly FloorFinishZoneSpec[];
   furnishings?: ExtensionKey;
-  dashboardSlots: readonly EntityBindingSlotSpec[];
+  dashboardSlots: readonly DashboardSlotSpec[];
   devices: readonly DeviceSlotSpec[];
 }
 
@@ -420,6 +418,7 @@ export interface ResolvedOpeningBinding {
 }
 
 export interface ResolvedHomeBindings {
+  hiddenItemIds?: ReadonlySet<string>;
   rooms: Readonly<Record<string, ResolvedRoomBindings>>;
   openings: Readonly<Record<string, ResolvedOpeningBinding>>;
   issues: readonly HomeAssistantBindingIssue[];
@@ -671,7 +670,7 @@ export interface BindingSlotDescriptor {
   slotId: string;
   kind: BindingSlotKind;
   roomIds: readonly string[];
-  spec: EntityBindingSlotSpec;
+  spec: DashboardSlotSpec;
   deviceSlotId?: string;
   deviceModel?: DeviceSlotSpec["model"];
   openingId?: string;

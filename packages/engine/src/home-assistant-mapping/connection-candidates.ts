@@ -22,6 +22,8 @@ export const newReadingDescriptor: BindingSlotDescriptor = {
 };
 
 const typeLabels: Record<string, string> = {
+  input_boolean: "Toggles",
+  device_tracker: "Device trackers",
   sensor: "Other sensors",
   light: "Lights",
   switch: "Switches",

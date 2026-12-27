@@ -1,3 +1,4 @@
+import { itemDashboardSlots } from "../imported-models/visibility";
 import { lightingModelId, lightingSlotForItem } from "../model-lighting/settings";
 import { roomsForFloor } from "../outdoor-platforms/platform-rooms";
 import { resolveProjectModels } from "../imported-models/resolve-models";
@@ -139,15 +140,18 @@ export const composeHomeBindingManifest = (
         ...room,
         dashboardSlots: [
           ...(project.roomProfiles[room.id]?.dashboardSlots ?? []),
-          ...project.sceneItems
-            .filter(
-              (item) =>
-                item.kind === "furnishing" &&
-                item.floorId === floor.id &&
-                Boolean(item.entitySlots?.length) &&
-                itemBelongsToRoom(item, floor, room.id, extensions.furnishingModels[item.modelId]),
-            )
-            .flatMap((item) => item.entitySlots ?? []),
+          ...project.sceneItems.flatMap((item) => {
+            if (item.floorId !== floor.id) return [];
+            const slots = itemDashboardSlots(
+              item,
+              project.customModels?.find((model) => model.id === item.modelId)?.name,
+            );
+            if (!slots.length) return [];
+            const definition = (
+              item.kind === "device" ? extensions.deviceModels : extensions.furnishingModels
+            )[item.modelId];
+            return itemBelongsToRoom(item, floor, room.id, definition) ? slots : [];
+          }),
         ],
         devices: items
           .filter((item) =>

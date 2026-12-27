@@ -57,7 +57,9 @@ export function ConnectSidebar({
               const summary = editor.roomDeviceSummaries[room.id];
               const count = summary?.total
                 ? `${summary.mapped}/${summary.total} connected`
-                : "No devices";
+                : room.dashboardSlots.some((slot) => slot.visibilityItemId)
+                  ? "Model visibility available"
+                  : "No devices";
               return (
                 <button
                   type="button"

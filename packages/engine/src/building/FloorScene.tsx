@@ -310,6 +310,8 @@ export const FloorScene = memo(function FloorScene({
         manifest.sceneItems
           .filter((item) => item.floorId === floor.id)
           .map((item) => {
+            if (interactionMode !== "editor" && resolvedBindings.hiddenItemIds?.has(item.id))
+              return null;
             const definition = (
               item.kind === "device"
                 ? declarativeDeviceModels

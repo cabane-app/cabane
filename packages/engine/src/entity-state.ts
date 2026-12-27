@@ -1,4 +1,4 @@
-import type { EntityId } from "./types";
+import type { DeviceDomain, EntityId } from "./types";
 
 export interface EntityStateSnapshot {
   entityId: EntityId;
@@ -10,3 +10,8 @@ export interface EntityStateSnapshot {
   lastChanged?: string;
   lastUpdated?: string;
 }
+
+export type ControllableDeviceDomain = Exclude<
+  DeviceDomain,
+  "camera" | "sensor" | "binary_sensor" | "event"
+>;
