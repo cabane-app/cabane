@@ -43,10 +43,12 @@ const MANUAL_DOMAIN_ALTERNATIVES: Readonly<Record<string, readonly string[]>> = 
 
 const SWITCH_CONTROL_MODELS = new Set(["television", "wall-television", "compact-wall-television"]);
 export const bindingDomainMatchRank = (
-  spec: EntityBindingSlotSpec,
+  spec: BindingSlotDescriptor["spec"],
   domain: string,
   modelId?: string,
 ): number => {
+  // Trackers are a read-only presence source, never a project device domain.
+  if (spec.visibilityItemId && domain === "device_tracker") return 0;
   if (spec.compatibleDomains.includes(domain as never)) return 0;
   // Existing fireplaces keep their saved primary slot and can select a thermostat manually.
   if (modelId === "fireplace" && domain === "climate" && spec.deviceRole === "primary") return 1;

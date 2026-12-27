@@ -1,5 +1,5 @@
 import type { SceneItemSpec } from "../home-project/types";
-import type { EntityBindingSlotSpec } from "../types";
+import type { DashboardSlotSpec } from "../dashboard-slot";
 
 export const visibilitySlotId = (item: SceneItemSpec) =>
   item.modelId.startsWith("custom:") ? `model-visibility:${item.id}` : null;
@@ -8,7 +8,7 @@ export const visibilitySlotId = (item: SceneItemSpec) =>
 export function itemDashboardSlots(
   item: SceneItemSpec,
   modelName?: string,
-): readonly EntityBindingSlotSpec[] {
+): readonly DashboardSlotSpec[] {
   const readings = item.kind === "furnishing" ? (item.entitySlots ?? []) : [];
   const id = visibilitySlotId(item);
   if (!id) return readings;
@@ -17,7 +17,7 @@ export function itemDashboardSlots(
     {
       id,
       visibilityItemId: item.id,
-      compatibleDomains: ["input_boolean", "switch", "binary_sensor", "device_tracker"],
+      compatibleDomains: ["input_boolean", "switch", "binary_sensor"],
       required: false,
       autoMap: "manual",
       presentation: {

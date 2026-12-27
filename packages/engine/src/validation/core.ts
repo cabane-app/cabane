@@ -94,7 +94,6 @@ export const DOMAINS = new Set<DeviceDomain>([
   "button",
   "camera",
   "sensor",
-  "device_tracker",
   "binary_sensor",
   "event",
 ]);
