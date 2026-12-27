@@ -56,7 +56,7 @@ function WorkspaceHaLibraryContent({
     setPendingId(summary.home_id);
     setError(null);
     try {
-      const status = await coordinator.openRemote(summary.home_id, runtime.origin!);
+      const status = await coordinator.openRemote(summary.home_id, runtime.origin!, "interactive");
       if (status.kind === "conflict")
         throw new Error(
           "This browser has different changes. Open the local workspace to review its saved copies.",

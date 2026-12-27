@@ -270,7 +270,12 @@ and label enabled sync without claiming remote freshness. The open workspace
 reports verified Synced with HA, Changes pending, Sync interrupted, or Sync needs
 attention. Manual save/load and remote deletion remain under Manage saved copy.
 Opening remote copies checks both the requested home ID and authenticated HA
-origin; corrupt or divergent browser records cannot be silently overwritten.
+origin. When a saved address differs, only an interactive restore can confirm
+that both addresses identify the same installation. This moves the active
+draft and published mappings together unless the destination already has its
+own profile. Other profiles are preserved. Background sync and automatic link
+opening cannot approve a move. Corrupt or divergent browser records cannot be
+silently overwritten.
 
 Stair intersections and unsupported landings are warning-only project diagnostics.
 Warnings retain their severity through validation, draft reload, import/export, and

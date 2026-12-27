@@ -7,7 +7,9 @@ import { withModules } from "./test-server.mjs";
 import { withStorageDom } from "./dom-test-environment.mjs";
 
 await withModules(async (load) => {
-  const { HomeAssistantHostSessionProvider } = await load("/packages/engine/src/index.ts");
+  const { HomeAssistantHostSessionProvider, createEmptyRuntimeBindingProfile } = await load(
+    "/packages/engine/src/index.ts",
+  );
   const { WorkspaceApplication } = await load("/apps/web/src/workspaces/WorkspaceApplication.tsx");
   const { initializeWorkspaces } = await load("/apps/web/src/workspaces/initialize-workspaces.ts");
   const { exportWorkspaceBackup } = await load("/apps/web/src/workspaces/workspace-transfer.ts");
@@ -39,6 +41,15 @@ await withModules(async (load) => {
     let saved;
     if (["saved", "error", "local"].includes(mode)) {
       const entry = await repository.createBlank("Saved HA home");
+      if (savedOrigin) {
+        const profile = createEmptyRuntimeBindingProfile(entry.metadata.id);
+        entry.record.bindings[savedOrigin] = {
+          draft: { ...profile, weatherSource: "weather.draft" },
+          published: { ...profile, weatherSource: "weather.published" },
+          manualRoomIds: [],
+          manualSlotIds: [],
+        };
+      }
       saved = {
         home_id: entry.metadata.id,
         name: "Saved HA home",
@@ -188,8 +199,41 @@ await withModules(async (load) => {
       }),
   );
 
+  startupTest("native restore after a URL change uses the current host", () =>
+    withStorageDom(async (dom) => {
+      const h = await dom.mount(mount, {
+        mode: "saved",
+        path: "/workspaces",
+        savedOrigin: "https://old-ha.test",
+      });
+      const prompts = [];
+      dom.window.confirm = (message) => {
+        prompts.push(message);
+        return true;
+      };
+      await dom.until(() => dom.document.querySelector(".workspace-card--suggested"));
+      await act(async () =>
+        dom.document.querySelector(".workspace-card--suggested button").click(),
+      );
+      const opened = () => h.router.state.location.pathname === `/workspaces/${h.savedId}`;
+      await dom.until(opened);
+      const current = dom.window.location.origin;
+      assert.equal(prompts.length, 1);
+      assert.ok(prompts[0].includes("https://old-ha.test") && prompts[0].includes(current));
+      const entry = await h.repository.read(h.savedId);
+      assert.equal(entry.metadata.homeAssistantUrl, current);
+      assert.deepEqual(Object.keys(entry.record.bindings), [current]);
+      assert.equal(entry.record.bindings[current].draft.weatherSource, "weather.draft");
+      assert.equal(entry.record.bindings[current].published.weatherSource, "weather.published");
+      assert.equal((await readSyncCursor(indexedDB, current, h.savedId)).enabled, true);
+      assert.equal(await readSyncCursor(indexedDB, "https://old-ha.test", h.savedId), null);
+      assert.ok(!h.requests.includes("cabane/workspaces/put"));
+    }, "http://192.168.1.12:8123/cabane"),
+  );
+
   startupTest("a remote card can delete a rejected saved home without restoring it", () =>
     withStorageDom(async (dom) => {
+      dom.window.confirm = () => false;
       const h = await dom.mount(mount, {
         mode: "saved",
         path: "/workspaces",
@@ -201,7 +245,10 @@ await withModules(async (load) => {
       await act(async () =>
         dom.document.querySelector('[aria-label="Add Saved HA home from Home Assistant"]').click(),
       );
-      await dom.until(() => dom.document.body.textContent.includes("different Home Assistant"));
+      await dom.until(() => dom.document.body.textContent.includes("Address change cancelled"));
+      assert.equal(await h.repository.read(h.savedId), null);
+      assert.equal(await readSyncCursor(indexedDB, window.location.origin, h.savedId), null);
+      assert.ok(!h.requests.includes("cabane/workspaces/delete"));
       const card = dom.document.querySelector(".workspace-card--suggested");
       await act(async () =>
         [...card.querySelectorAll("button")]

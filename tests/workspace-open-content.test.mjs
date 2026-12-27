@@ -36,6 +36,15 @@ await withModules(async (load) => {
               ),
             );
           } else assert.equal(entry, null);
+          if (options.wrongOrigin) {
+            assert.match(dom.document.body.textContent, /different Home Assistant address/);
+            await dom.click("Try again");
+            await dom.until(() => harness.getOpened());
+            assert.equal(
+              (await harness.repository.read(harness.id)).metadata.homeAssistantUrl,
+              "https://ha.test",
+            );
+          }
         }
       }));
   }

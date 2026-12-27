@@ -21,28 +21,31 @@ export function WorkspaceOpenContent({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
-  const open = useCallback(async () => {
-    setBusy(true);
-    setError(null);
-    setConflict(false);
-    try {
-      const status = await coordinator.openRemote(target.homeId, target.origin);
-      if (status.kind === "conflict") {
-        setConflict(true);
-        setError("This browser has different changes. Review the copies before syncing.");
-        return;
+  const open = useCallback(
+    async (mode: "interactive" | "background") => {
+      setBusy(true);
+      setError(null);
+      setConflict(false);
+      try {
+        const status = await coordinator.openRemote(target.homeId, target.origin, mode);
+        if (status.kind === "conflict") {
+          setConflict(true);
+          setError("This browser has different changes. Review the copies before syncing.");
+          return;
+        }
+        await onOpened(target.homeId);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not open this saved home.");
+      } finally {
+        setBusy(false);
       }
-      await onOpened(target.homeId);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not open this saved home.");
-    } finally {
-      setBusy(false);
-    }
-  }, [coordinator, target.homeId, target.origin, onOpened]);
+    },
+    [coordinator, target.homeId, target.origin, onOpened],
+  );
   useEffect(() => {
     if (runtime.status === "connected" && !started.current) {
       started.current = true;
-      void open();
+      void open("background");
     }
   }, [runtime.status, open]);
   const connecting = ["authenticating", "connecting", "reconnecting"].includes(runtime.status);
@@ -64,7 +67,7 @@ export function WorkspaceOpenContent({
             </button>
           </>
         ) : error && !conflict ? (
-          <button className="ha-primary" onClick={() => void open()}>
+          <button className="ha-primary" onClick={() => void open("interactive")}>
             Try again
           </button>
         ) : null}

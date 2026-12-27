@@ -2,7 +2,7 @@
 
 ## Install the integration
 
-Requires Home Assistant 2024.7 or newer, HACS, and HTTPS.
+Requires Home Assistant 2024.7 or newer and HACS. HTTPS is recommended.
 
 1. In **HACS → ⋮ → Custom repositories**, add `https://github.com/cabane-app/cabane-home-assistant` as an **Integration**.
 2. Download **Cabane**, then restart Home Assistant.
@@ -63,10 +63,22 @@ The website and native panel have separate browser storage. Save your home to
 Home Assistant, then open it from the other client, or transfer a private file
 backup.
 
+## Recover a saved home after an address change
+
+Open Cabane in the Home Assistant sidebar at the new address. Select your saved
+home in **Workspaces** or use **Import workspace → From Home Assistant**.
+Confirm the two addresses only if they belong to the same installation. Cancel
+if you are unsure. Cabane moves the saved device mappings to the new address
+unless the backup already has mappings there, in which case it uses those.
+
+Opening the home leaves the server copy untouched. Check the home and devices,
+then use **Manage saved copy → Save a copy now** to store the new address.
+Unsynced browser edits remain at the old address.
+
 ## Keep a file backup
 
 In **Backups**, choose **Export backup** to download a full private workspace file. It includes mappings but never sign-in credentials.
 **Import backup** replaces this workspace’s draft. Open the editor to review and save it before it affects the published home.
 To import a backup of a different home, use **Workspaces → Import → From a file**.
 
-Use HTTPS for Cabane and Home Assistant. HTTP development is supported only when both URLs are loopback addresses on the same machine.
+The native panel can use the current Home Assistant session over local HTTP. The standalone website requires HTTPS except when both addresses are loopback addresses on the same machine.

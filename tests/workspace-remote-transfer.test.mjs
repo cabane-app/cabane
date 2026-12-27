@@ -144,3 +144,43 @@ test("sync cursor is origin scoped and restore rejects invalid data", async () =
     });
   });
 });
+
+test("an address change requires the exact home and preserves existing destination mappings", async () => {
+  await withModules(async (load) => {
+    const { createWorkspaceRepository, createEmptyRuntimeBindingProfile } = await load(
+      "/packages/engine/src/index.ts",
+    );
+    const { ownerProjectRegistries } = await load("/apps/web/src/project-runtime.ts");
+    const { exportWorkspaceBackup } = await load("/apps/web/src/workspaces/workspace-transfer.ts");
+    const { restoreRemoteWorkspace } = await load(
+      "/apps/web/src/workspaces/workspace-remote-transfer.ts",
+    );
+    const repository = createWorkspaceRepository(new IDBFactory(), ownerProjectRegistries);
+    const { record, metadata } = await repository.createBlank("Home");
+    const saved = "https://old.test";
+    const current = "https://new.test";
+    const profile = createEmptyRuntimeBindingProfile(metadata.id);
+    for (const [origin, weatherSource] of [
+      [saved, "weather.old"],
+      [current, "weather.new"],
+    ]) {
+      record.bindings[origin] = {
+        draft: { ...profile, weatherSource },
+        published: profile,
+        manualRoomIds: [],
+        manualSlotIds: [],
+      };
+    }
+    const backup = exportWorkspaceBackup({ ...metadata, homeAssistantUrl: saved }, record);
+    const restore = (homeId, confirm) =>
+      restoreRemoteWorkspace(repository, backup, record.revision, homeId, current, confirm);
+    assert.throws(() => restore("wrong-id", assert.fail), /different workspace/);
+    assert.throws(() => restore(metadata.id), /different Home Assistant address/);
+    const restored = await restore(metadata.id, (from, to, moveMappings) => {
+      assert.deepEqual([from, to, moveMappings], [saved, current, false]);
+      return true;
+    });
+    assert.equal(restored.metadata.homeAssistantUrl, current);
+    assert.deepEqual(restored.record.bindings, record.bindings);
+  });
+});

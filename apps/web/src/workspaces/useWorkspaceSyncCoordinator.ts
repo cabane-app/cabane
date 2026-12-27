@@ -15,6 +15,15 @@ import {
 import { exportWorkspaceBackup } from "./workspace-transfer";
 import { restoreRemoteWorkspace } from "./workspace-remote-transfer";
 
+function confirmAddressChange(saved: string, current: string, moveMappings: boolean) {
+  const action = moveMappings
+    ? "Open this home and move its device mappings to the current address?"
+    : "Open this home using the current address and its own device mappings?";
+  return window.confirm(
+    `Is this the same Home Assistant?\n\nSaved address: ${saved}\nCurrent address: ${current}\n\n${action} Only continue if you recognize both addresses.`,
+  );
+}
+
 export function useWorkspaceSyncCoordinator(
   repository: WorkspaceRepository,
   origin?: string | null,
@@ -40,14 +49,19 @@ export function useWorkspaceSyncCoordinator(
         },
         fingerprint: (entry) => fingerprintWorkspace(entry.metadata, entry.record!),
         serialize: (entry) => exportWorkspaceBackup(entry.metadata, entry.record!),
-        restore: (document, revision, homeId) =>
-          restoreRemoteWorkspace(
+        restore: (document, revision, homeId, mode) => {
+          if (!runtime.origin || (origin && origin !== runtime.origin)) {
+            throw new Error("Reconnect to the selected Home Assistant before restoring this home.");
+          }
+          return restoreRemoteWorkspace(
             repository,
             document,
             revision,
             homeId,
-            origin ?? runtime.origin ?? undefined,
-          ),
+            runtime.origin,
+            mode === "interactive" ? confirmAddressChange : undefined,
+          );
+        },
       }),
     [client, repository, origin, runtime.origin],
   );
