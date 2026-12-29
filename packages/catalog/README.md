@@ -681,10 +681,10 @@ existing 0.88 horizontal footprint scale (the nominal 120 cm tabletop therefore
 renders at 105.6 cm). Dimensions and all model/placement IDs remain compatible
 with saved instances. Floor contact is now Y=0.
 
-All detail is procedural and cel-shaded, with 1.5 mm timber outlines. Repeated
-rush cords, frame members, mat coils, and foliage are batched into 26 solid
-meshes totaling 60,168 triangles. No source photo, textures, or downloaded model
-assets are included.
+The procedural geometry uses 28 meshes and 38,572 triangles. Four chairs share
+the same curved oak rails, tapered supports, and woven rush strands. Recoloring
+affects only the seats. Default uses the engine's oak, rattan, ceramic, and leaf
+finishes. Sims retains the cel-shaded palette. No reference photo is bundled.
 
 ## Garden lantern pole
 

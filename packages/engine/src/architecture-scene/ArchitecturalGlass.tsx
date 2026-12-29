@@ -11,6 +11,13 @@ const glassIncidence: MeshStandardMaterial["onBeforeCompile"] = (shader) => {
     vec3 glassView = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
     float grazing = pow(1.0 - clamp(dot(normal, glassView), 0.0, 1.0), 5.0);
     diffuseColor.a *= 1.0 + 3.0 * (1.0 - roughness) * (1.0 - roughness) * grazing;
+    #ifdef CABANE_INTERIOR
+      if (cabaneWalk) {
+        float frost=smoothstep(.22,.54,roughness);
+        outgoingLight+=day*vec3(1.,.97,.91)*mix(.42,1.8,frost);
+        diffuseColor.a*=mix(.67,1.15,frost);
+      }
+    #endif
     #include <opaque_fragment>`,
   );
 };

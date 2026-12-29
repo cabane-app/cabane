@@ -1,13 +1,13 @@
 import { RecessedPanel } from "./recessed-panel";
-import { Outlines, ToonMaterial } from "@cabane/engine";
+import { Outlines, ToonMaterial, type ToonMaterialProps } from "@cabane/engine";
 
 export type KitchenVector3 = readonly [number, number, number];
 
 export const KITCHEN_CREAM = "#eee9de";
 export const KITCHEN_CREAM_LIGHT = "#f5f2eb";
-export const KITCHEN_STONE = "#eee8dc";
-export const KITCHEN_OAK = "#b77b43";
-export const KITCHEN_BRASS = "#b78332";
+export const KITCHEN_STONE = "#ede9e2";
+export const KITCHEN_OAK = "#c69e75";
+export const KITCHEN_BRASS = "#c4a06b";
 export const KITCHEN_DARK = "#292b2a";
 const KITCHEN_OUTLINE = "#665c50";
 
@@ -16,18 +16,18 @@ export function KitchenBox({
   position,
   color,
   outline = KITCHEN_OUTLINE,
-  receiveShadow = false,
+  finish,
 }: {
   readonly size: KitchenVector3;
   readonly position: KitchenVector3;
   readonly color: string;
   readonly outline?: string;
-  readonly receiveShadow?: boolean;
+  readonly finish?: ToonMaterialProps["finish"];
 }) {
   return (
-    <mesh position={position} castShadow receiveShadow={receiveShadow}>
+    <mesh position={position} castShadow receiveShadow>
       <boxGeometry args={[...size]} />
-      <ToonMaterial color={color} />
+      <ToonMaterial color={color} finish={finish} />
       <Outlines thickness={0.0015} color={outline} screenspace={false} />
     </mesh>
   );

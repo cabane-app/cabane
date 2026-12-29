@@ -16,7 +16,7 @@ export function MasonryBoundary({
   width,
   miters,
 }: BoundaryDimensions & { miters?: MasonryMiters | undefined }) {
-  const stone = useScannedFinish("travertine", "grounds");
+  const stone = useScannedFinish("masonry", "grounds");
   const { from, to } = miters ?? {};
   const geometry = useMemo(
     () => masonryGeometry({ length, height, width }, { from, to }),

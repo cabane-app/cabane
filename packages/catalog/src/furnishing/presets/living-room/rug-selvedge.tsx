@@ -42,7 +42,7 @@ export function RugSelvedge({ color }: { color: string }) {
   useEffect(() => () => fringe.dispose(), [fringe]);
   return (
     <mesh name="rug-warp-ends" geometry={fringe} receiveShadow>
-      <ToonMaterial color={color} />
+      <ToonMaterial finish="linen" color={color} />
     </mesh>
   );
 }

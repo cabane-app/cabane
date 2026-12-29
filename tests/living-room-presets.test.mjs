@@ -47,6 +47,25 @@ await withModules(async (load) => {
     }
   });
 
+  test("the wishbone chair rail presents its top face to a viewer above it", async () => {
+    const definition = furnishing.stableFurnishingRegistry["dining-set"];
+    const renderer = await create(
+      createElement(definition.component, { size: definition.defaultSize }),
+    );
+    try {
+      const rail = renderer.scene.instance.getObjectByName("continuous-bentwood-back-and-arms");
+      rail.updateWorldMatrix(true, false);
+      rail.geometry.computeBoundingBox();
+      const bounds = rail.geometry.boundingBox;
+      const origin = rail.localToWorld(new Vector3(0, bounds.max.y + 0.1, bounds.min.z + 0.018));
+      const [hit] = new Raycaster(origin, new Vector3(0, -1, 0)).intersectObject(rail, false);
+      // Reversed winding leaves the opening visible through to the underside.
+      assert.ok(hit && Math.abs(hit.distance - 0.1) < 0.001);
+    } finally {
+      await renderer.unmount();
+    }
+  });
+
   test("living-room case has six doors and genuinely open arched fronts", async () => {
     let renderer = await create(
       createElement(furnishing.stableFurnishingRegistry["six-door-oak-sideboard"].component),

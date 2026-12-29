@@ -128,7 +128,7 @@ Wood and stone floors use 2K colour, displacement and roughness sources. All are
 - Jenelle van Heerden's [White Oak Veneer](https://polyhaven.com/a/white_oak_veneer) and [American Walnut Veneer](https://polyhaven.com/a/american_walnut_veneer) supply the grain for the 3.6 m plank repeats. Cabane arranges the scans into staggered 18 cm boards and grades them for the oak and walnut presets.
 - Timber door joinery uses a neutral monochrome grade of the White Oak Veneer scan so each door retains its selected stain.
 - [Herringbone Parquet](https://polyhaven.com/a/herringbone_parquet), photographed by Sergej Majboroda and processed by Jenelle van Heerden, supplies the 3.4 m parquet repeat.
-- Rob Tuytel's [Marble 01](https://polyhaven.com/a/marble_01) supplies the mineral detail for the limestone and travertine finishes. The limestone retains the scanned 1.5 m layout. The travertine uses individual stone crops in a 60 cm square layout.
+- Rob Tuytel's [Marble 01](https://polyhaven.com/a/marble_01) supplies the mineral detail for the 1.5 m limestone layout and the square crops used on coursed masonry.
 - Rob Tuytel's [White Plaster 02](https://polyhaven.com/a/white_plaster_02) supplies a neutral 1 m repeat that takes the authored wall color.
 - Charlotte Baglioni's [Grass Ground](https://polyhaven.com/a/grass_ground) supplies the 2.5 m turf repeat. Cabane grades the diffuse scan to retain the home's authored ground color.
 - [Wood Chips](https://polyhaven.com/a/wood_chips) by eye-candy.xyz supplies the 2 m pine bark repeat. [Gravel Floor 02](https://polyhaven.com/a/gravel_floor_02), photographed by Dimitrios Savva and processed by Jenelle van Heerden, supplies the 2 m gravel repeat. Cabane grades the diffuse and occlusion scans for the garden palette and uses reduced OpenGL normal maps for surface relief.
@@ -136,6 +136,11 @@ Wood and stone floors use 2K colour, displacement and roughness sources. All are
 The architectural reflection probe is a 256 × 128 linear-light reduction of
 Sergej Majboroda’s [Studio Small 09](https://polyhaven.com/a/studio_small_09),
 bundled under [CC0](https://polyhaven.com/license).
+
+Additional WebP finishes use these [CC0](https://polyhaven.com/license) Poly Haven materials.
+
+- The mixed-format travertine floor combines individual stones from [Floor Tiles 02](https://polyhaven.com/a/floor_tiles_02) and [Marble 01](https://polyhaven.com/a/marble_01). The 2K diffuse, occlusion, OpenGL normal and roughness scans were cropped, rearranged and graded into a 3.654 m repeat with matching relief and roughness maps.
+- [Rough Linen](https://polyhaven.com/a/rough_linen), [White Oak Veneer](https://polyhaven.com/a/white_oak_veneer), [White Marble](https://polyhaven.com/a/white_marble) and [White Plaster 02](https://polyhaven.com/a/white_plaster_02) supply the neutral surface detail for textiles, woven supports, wood, stone and unglazed clay. Their reduced maps combine tonal variation with available surface relief for use with the catalog's own colors.
 
 ## Countryside landscape
 

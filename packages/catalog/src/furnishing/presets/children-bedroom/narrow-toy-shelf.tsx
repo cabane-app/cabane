@@ -1,64 +1,30 @@
-import { Outlines, ToonMaterial } from "@cabane/engine";
-import { RoundedFurniturePanel } from "../construction";
-import { ToyShelfCase } from "./toy-shelf-case";
-import { ToyLocomotive } from "./toy-locomotive";
-
-function ShelfBear() {
-  return (
-    <group position={[-0.055, 0.73, 0]}>
-      <mesh position={[0, 0.055, 0]} scale={[0.08, 0.09, 0.065]} castShadow>
-        <sphereGeometry args={[1, 16, 10]} />
-        <ToonMaterial color="#c88e78" />
-        <Outlines color="#6f5147" thickness={0.0012} screenspace={false} />
-      </mesh>
-      <mesh position={[0, 0.16, 0]} scale={[0.065, 0.06, 0.055]} castShadow>
-        <sphereGeometry args={[1, 16, 10]} />
-        <ToonMaterial color="#d19a83" />
-      </mesh>
-      <mesh position={[0, 0.143, -0.047]} scale={[0.035, 0.024, 0.02]}>
-        <sphereGeometry args={[1, 10, 8]} />
-        <ToonMaterial color="#e6c5ac" />
-      </mesh>
-      {[-0.024, 0.024].map((x) => (
-        <mesh key={x} position={[x, 0.174, -0.05]}>
-          <sphereGeometry args={[0.007, 8, 6]} />
-          <ToonMaterial color="#503f38" />
-        </mesh>
-      ))}
-      {[-0.045, 0.045].map((x) => (
-        <mesh key={x} position={[x, 0.2, 0]}>
-          <sphereGeometry args={[0.025, 10, 8]} />
-          <ToonMaterial color="#b77868" />
-        </mesh>
-      ))}
-    </group>
-  );
-}
+import { RoundedBox, ToonMaterial } from "@cabane/engine";
+import { ShelfPlush } from "./shelf-plush";
+import { blushBear, oatBear } from "./nursery-plush";
+import { ToyTrain } from "./toy-train";
 
 function StackingToy() {
   return (
-    <group position={[-0.02, 0.05, 0]}>
-      <RoundedFurniturePanel
-        size={[0.18, 0.027, 0.14]}
-        position={[0, 0.0135, 0]}
-        radius={0.01}
-        color="#c39b6e"
-        outline={false}
-      />
-      {[0.055, 0.045, 0.035].map((radius, index) => (
+    <group position={[0.055, 0.049, -0.013]}>
+      {[0.075, 0.062, 0.049, 0.036].map((radius, index) => (
         <mesh
           key={radius}
-          position={[0, 0.044 + index * 0.035, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
+          position={[0, 0.023 + index * 0.044, 0]}
+          rotation-x={Math.PI / 2}
           castShadow
+          receiveShadow
         >
-          <torusGeometry args={[radius, 0.018, 7, 18]} />
-          <ToonMaterial color={["#d49590", "#ddb873", "#90aa9d"][index]} />
+          <torusGeometry args={[radius, 0.022, 8, 18]} />
+          <ToonMaterial finish="oak" color={["#cc8172", "#dfac67", "#9eafa2", "#e9dbc7"][index]} />
         </mesh>
       ))}
-      <mesh position={[0, 0.08, 0]}>
-        <cylinderGeometry args={[0.01, 0.014, 0.156, 8]} />
-        <ToonMaterial color="#9b6f48" />
+      <mesh position={[0, 0.099, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.015, 0.02, 0.198, 12]} />
+        <ToonMaterial finish="oak" color="#ae794b" />
+      </mesh>
+      <mesh position={[0, 0.198, 0]} castShadow receiveShadow>
+        <sphereGeometry args={[0.029, 12, 8]} />
+        <ToonMaterial finish="oak" color="#b58460" />
       </mesh>
     </group>
   );
@@ -67,10 +33,60 @@ function StackingToy() {
 export function ChildrenBedroomNarrowToyShelf() {
   return (
     <group name="etagere-jouets-etroite-photo" userData={{ walkCollider: true }}>
-      <ToyShelfCase />
+      <mesh position={[0, 0.537, 0.1325]} castShadow receiveShadow>
+        <boxGeometry args={[0.424, 0.98, 0.025]} />
+        <ToonMaterial color="#e1dacf" />
+      </mesh>
+      {[-0.2315, 0.2315].map((x) => (
+        <RoundedBox
+          key={x}
+          position={[x, 0.5125, 0]}
+          args={[0.042, 1.025, 0.28]}
+          radius={0.005}
+          smoothness={1}
+          bevelSegments={1}
+          castShadow
+          receiveShadow
+        >
+          <ToonMaterial color="#f4eee6" />
+        </RoundedBox>
+      ))}
+      {[0.025, 0.346, 0.67].map((y) => (
+        <RoundedBox
+          key={y}
+          args={[0.424, 0.05, 0.278]}
+          position={[0, y, 0]}
+          radius={0.005}
+          smoothness={1}
+          bevelSegments={1}
+          castShadow
+          receiveShadow
+        >
+          <ToonMaterial color="#f3ede3" />
+        </RoundedBox>
+      ))}
+      <RoundedBox
+        args={[0.505, 0.04, 0.28]}
+        position={[0, 1.045, 0]}
+        radius={0.005}
+        smoothness={1}
+        bevelSegments={1}
+        castShadow
+        receiveShadow
+      >
+        <ToonMaterial finish="oak" color="#d0a479" />
+      </RoundedBox>
       <StackingToy />
-      <ToyLocomotive />
-      <ShelfBear />
+      <group position={[0, 0.371, -0.028]}>
+        <ToyTrain />
+      </group>
+      <ShelfPlush
+        geometry={blushBear}
+        position={[-0.088, 0.694, -0.034]}
+        facing={2.84}
+        scale={1.29}
+      />
+      <ShelfPlush geometry={oatBear} position={[0.087, 0.694, -0.016]} facing={3.32} scale={1.05} />
     </group>
   );
 }

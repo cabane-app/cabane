@@ -194,7 +194,8 @@ export const DioramaGround = memo(function DioramaGround({
         ) : (
           <ArchitecturalMaterial
             key={`${turf ? "turf" : "plain"}-${groundContact ? "contact" : "flat"}`}
-            feature="grounds" turf
+            feature="grounds"
+            turf
             color={color}
             map={turf ?? null}
             roughness={1}

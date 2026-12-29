@@ -1,34 +1,53 @@
-import { RoundedFurniturePanel } from "../../construction";
-import { ToonMaterial } from "@cabane/engine";
+import { RoundedBox, ToonMaterial } from "@cabane/engine";
+import { Shape } from "three";
+
+const fox = new Shape();
+fox.moveTo(-0.175, 0.151);
+fox.lineTo(0.175, 0.151);
+fox.lineTo(0.175, 0.03);
+fox.quadraticCurveTo(0.108, 0.039, 0.019, -0.128);
+fox.lineTo(-0.019, -0.128);
+fox.quadraticCurveTo(-0.108, 0.039, -0.175, 0.03);
+fox.closePath();
+
+const ear = new Shape();
+ear.moveTo(0, 0.021);
+ear.lineTo(0.016, -0.012);
+ear.lineTo(-0.016, -0.012);
+ear.closePath();
 
 export function FoxFabricBin({ color }: { color?: string | undefined } = {}) {
   return (
-    <group position={[-0.195, 0.565, 0.04]}>
-      <RoundedFurniturePanel
-        size={[0.31, 0.28, 0.285]}
-        color={color ?? "#a95f59"}
-        radius={0.017}
-        outlineColor="#85554f"
-      />
-      {[-0.095, 0.095].map((x) => (
-        <mesh key={x} position={[x, 0.102, 0.134]} rotation={[0, 0, x < 0 ? -0.22 : 0.22]}>
-          <coneGeometry args={[0.049, 0.093, 4]} />
-          <ToonMaterial color={color ?? "#a95f59"} />
-        </mesh>
-      ))}
-      {[-0.065, 0.065].map((x) => (
-        <mesh key={x} position={[x, 0.045, 0.15]}>
-          <sphereGeometry args={[0.014, 10, 6]} />
-          <ToonMaterial color="#3f3634" />
-        </mesh>
-      ))}
-      <mesh position={[0, -0.035, 0.15]} scale={[1.35, 0.75, 0.55]}>
-        <sphereGeometry args={[0.07, 14, 8]} />
-        <ToonMaterial color="#ead9ca" />
+    <group position={[-0.198, 0.56, 0.034]}>
+      <RoundedBox
+        args={[0.352, 0.318, 0.299]}
+        radius={0.009}
+        smoothness={1}
+        bevelSegments={1}
+        castShadow
+        receiveShadow
+      >
+        <ToonMaterial color="#f0ddca" finish="linen" />
+      </RoundedBox>
+      <mesh position-z={0.151} receiveShadow>
+        <shapeGeometry args={[fox, 8]} />
+        <ToonMaterial color={color ?? "#a95f59"} finish="linen" />
       </mesh>
-      <mesh position={[0, -0.025, 0.191]}>
-        <sphereGeometry args={[0.012, 10, 6]} />
-        <ToonMaterial color="#4a3b39" />
+      {[-0.11, 0.11].map((x) => (
+        <mesh key={x} position={[x, 0.07, 0.152]} rotation-z={x < 0 ? 0.27 : -0.27} receiveShadow>
+          <shapeGeometry args={[ear]} />
+          <ToonMaterial color="#e5c4ad" finish="linen" />
+        </mesh>
+      ))}
+      {[-0.094, 0.094].map((x) => (
+        <mesh key={x} position={[x, -0.084, 0.149]} rotation-z={Math.PI * 1.16} scale-y={0.65}>
+          <torusGeometry args={[0.024, 0.003, 5, 9, Math.PI * 0.68]} />
+          <ToonMaterial color="#503b32" />
+        </mesh>
+      ))}
+      <mesh position={[0, -0.127, 0.151]} scale={[1.3, 1, 0.7]}>
+        <sphereGeometry args={[0.013, 8, 6]} />
+        <ToonMaterial color="#382d29" />
       </mesh>
     </group>
   );

@@ -1,51 +1,34 @@
 import { ToonMaterial } from "@cabane/engine";
-import { BoxGeometry, ExtrudeGeometry, Shape, type BufferGeometry } from "three";
+import { DoubleSide, PlaneGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-// Cross-section of a folded clamp, looking down on the wall-side stile.
-const jaw = new Shape();
-jaw.moveTo(0.422, -0.023);
-jaw.lineTo(0.429, -0.028);
-jaw.lineTo(0.473, -0.028);
-jaw.lineTo(0.473, 0.012);
-jaw.lineTo(0.428, 0.012);
-jaw.lineTo(0.422, 0.008);
-jaw.lineTo(0.422, 0.003);
-jaw.lineTo(0.458, 0.003);
-jaw.lineTo(0.458, -0.006);
-jaw.lineTo(0.422, -0.006);
-jaw.closePath();
-const mounts: BufferGeometry[] = [0.68, 1.72].map((y) =>
-  new ExtrudeGeometry(jaw, { depth: 0.073, bevelEnabled: false })
-    .rotateX(Math.PI / 2)
-    .translate(0, y + 0.0365, 0),
-);
-mounts.push(new BoxGeometry(0.012, 1.41, 0.017).toNonIndexed().translate(0.459, 1.25, -0.001));
-const hardware = mergeGeometries(mounts);
-mounts.forEach((part) => part.dispose());
-
-const edge = new Shape();
-edge.moveTo(-0.46, 0.54);
-edge.lineTo(0.456, 0.54);
-edge.lineTo(0.456, 0.544);
-edge.lineTo(-0.456, 0.544);
-edge.lineTo(-0.456, 1.96);
-edge.lineTo(-0.46, 1.96);
-edge.closePath();
+// The narrow exposed edges have a longer optical path than the face of the glass.
+const edges = mergeGeometries([
+  new PlaneGeometry(0.008, 1.395).rotateY(-Math.PI / 2).translate(-0.46, 1.2625, 0),
+  new PlaneGeometry(0.899, 0.008).rotateX(-Math.PI / 2).translate(-0.0105, 1.96, 0),
+]);
 
 export function TransparentBathScreen() {
   return (
     <group name="family-bathroom-transparent-bath-screen">
-      <mesh position={[0, 1.252, -0.0015]} receiveShadow>
-        <boxGeometry args={[0.912, 1.416, 0.011]} />
-        <ToonMaterial color="#9bcbd2" transparent opacity={0.48} depthWrite={false} />
+      <mesh name="clear-bath-glass" position={[-0.008, 1.2625, 0]}>
+        <planeGeometry args={[0.904, 1.395]} />
+        <ToonMaterial
+          color="#dcebe6"
+          finish="glass"
+          side={DoubleSide}
+          forceSinglePass
+          transparent
+          opacity={0.115}
+          depthWrite={false}
+        />
       </mesh>
-      <mesh name="polished-glass-edge" position-z={-0.0075}>
-        <extrudeGeometry args={[edge, { depth: 0.012, bevelEnabled: false }]} />
-        <ToonMaterial color="#85b8bc" transparent opacity={0.48} depthWrite={false} />
+      <mesh geometry={edges} dispose={null}>
+        <ToonMaterial color="#8ba9a4" side={DoubleSide} />
       </mesh>
-      <mesh geometry={hardware} name="wall-clamps-and-stile" castShadow>
-        <ToonMaterial color="#929b99" />
+      <mesh name="bath-screen-channel" position={[0.456, 1.25, -0.008]} castShadow>
+        <boxGeometry args={[0.034, 1.42, 0.04]} />
+        <ToonMaterial color="#b4b1a9" finish="metal" />
       </mesh>
     </group>
   );

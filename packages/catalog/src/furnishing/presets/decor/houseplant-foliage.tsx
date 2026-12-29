@@ -56,7 +56,8 @@ function blade({ start, tip, width, arch, roll = 0, color }: Blade, profile: num
         .addScaledVector(across, side * width * spread)
         .addScaledVector(normal, spread * width * (0.24 * ridge + (side === 0 ? 0.035 : 0)));
       positions.push(...vertex.toArray());
-      colors.push(...hue.clone().multiplyScalar([0.82, 0.95, 1.2, 1.02, 0.95][column]).toArray());
+      const light = (0.77 + 0.32 * t) * [0.84, 0.98, 1.3, 1.05, 0.95][column];
+      colors.push(hue.r * light, hue.g * light, hue.b * light);
       if (column < ribs.length - 1 && row < profile.length - 1) {
         const i = row * ribs.length + column;
         indices.push(i, i + 5, i + 1, i + 1, i + 5, i + 6);
@@ -106,7 +107,7 @@ export function HouseplantFoliage({ growth }: { growth: HouseplantGrowth }) {
         <ToonMaterial color={growth.bark} />
       </mesh>
       <mesh geometry={geometry.blades} castShadow receiveShadow>
-        <ToonMaterial side={DoubleSide} vertexColors />
+        <ToonMaterial finish="leaf" side={DoubleSide} vertexColors />
       </mesh>
     </>
   );

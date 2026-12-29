@@ -75,7 +75,8 @@ const LawnMargins = memo(function LawnMargins({ floor, groundColor, wallContact 
                 ) : (
                   <ArchitecturalMaterial
                     key={`${i === 0 && turf ? "turf" : "plain"}-${wallContact && !terrain ? "contact" : "flat"}`}
-                    feature="grounds" turf={i === 0}
+                    feature="grounds"
+                    turf={i === 0}
                     color={i === 0 ? groundColor : DEFAULT_TERRAIN_GRASS_COLOR}
                     map={i === 0 ? (turf ?? null) : null}
                     roughness={1}

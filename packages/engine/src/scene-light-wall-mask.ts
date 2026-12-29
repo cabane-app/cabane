@@ -11,6 +11,14 @@ import {
   type WebGLRenderer,
 } from "three";
 import { createContext } from "react";
+import { PlanarMirror } from "./planar-mirror";
+import {
+  applyInteriorShading,
+  bindInterior,
+  interiorUniforms,
+  interiors,
+  type InteriorLighting,
+} from "./interior-shader";
 
 export type SceneLightWallPlane = readonly [number, number, number, number];
 export const SceneLightWallMaskContext = createContext<SceneLightWallMask | null>(null);
@@ -99,6 +107,9 @@ const uploadedPlanes = new WeakMap<object, Vector4[]>();
 /** Clip each source at its wall's inner face, retaining illumination around the bulb. */
 export class SceneLightWallMask {
   private readonly materials = new Set<Material>();
+  private readonly mirror = new PlanarMirror();
+  private readonly faces: Mesh[] = [];
+  readonly lighting: InteriorLighting = {};
 
   prepareMaterial(material: Material) {
     if (this.materials.has(material)) return;
@@ -120,6 +131,10 @@ export class SceneLightWallMask {
         onDispose: () => {},
       };
       const installed = patch;
+      const details =
+        "isMeshToonMaterial" in material || "isMeshStandardMaterial" in material
+          ? interiorUniforms()
+          : null;
       let planes: Vector4[] = [];
       const pointLightLimit = { value: 0 };
       let properties: { currentProgram?: object } | undefined;
@@ -136,6 +151,7 @@ export class SceneLightWallMask {
       };
       material.onBeforeRender = function (renderer, scene, camera, geometry, object, group) {
         onBeforeRender.call(this, renderer, scene, camera, geometry, object, group);
+        if (details) bindInterior(details, scene, this);
         // Shared imported materials can also render in another canvas or an unmasked preview.
         const frame = lightsForFrame(renderer, scene, camera);
         planes = frame.planes;
@@ -146,6 +162,7 @@ export class SceneLightWallMask {
       };
       material.onBeforeCompile = function (shader, renderer) {
         onBeforeCompile.call(this, shader, renderer);
+        if (details) applyInteriorShading(shader, details);
         shader.uniforms.cabaneLightWallPlanes = uniform;
         const useLoop =
           shader.numPointLights > 8 &&
@@ -183,9 +200,17 @@ export class SceneLightWallMask {
   }
 
   prepare(scene: Scene, observe?: (material: Material) => void) {
+    this.faces.length = 0;
     scene.traverseVisible((object) => {
       if (!(object instanceof Mesh)) return;
       const mesh = object as Mesh<BufferGeometry, Material | Material[]>;
+      if (
+        this.lighting.windows &&
+        !Array.isArray(mesh.material) &&
+        mesh.material.userData.cabaneFinish === "mirror" &&
+        mesh.material.visible
+      )
+        this.faces.push(mesh);
       for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
         this.prepareMaterial(material);
         observe?.(material);
@@ -195,10 +220,25 @@ export class SceneLightWallMask {
 
   render(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     this.prepare(scene);
-    renderer.render(scene, camera);
+    interiors.set(scene, this.lighting);
+    try {
+      if (this.faces.length && this.lighting.windows)
+        this.lighting.mirror = this.mirror.render(
+          renderer,
+          scene,
+          camera,
+          this.faces,
+          this.lighting.windows,
+        );
+      renderer.render(scene, camera);
+    } finally {
+      this.lighting.mirror = undefined;
+      interiors.delete(scene);
+    }
   }
 
   dispose() {
+    this.mirror.dispose();
     for (const material of this.materials) {
       const patch = patches.get(material);
       if (!patch) continue;

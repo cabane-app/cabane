@@ -30,11 +30,11 @@ export function FamilyBathroomBathtub() {
           <group key={x} position={[x, 0, 0]}>
             <mesh castShadow>
               <latheGeometry args={[tapBody, 16]} />
-              <ToonMaterial color="#858d8b" />
+              <ToonMaterial color="#a6a8a6" finish="metal" />
             </mesh>
             <mesh position={[0, 0.134, 0]} castShadow>
               <cylinderGeometry args={[0.027, 0.023, 0.025, 12]} />
-              <ToonMaterial color="#a8afac" />
+              <ToonMaterial color="#c2c1bd" finish="metal" />
             </mesh>
             <mesh
               position={[x < 0 ? -0.028 : 0.028, 0.147, 0]}
@@ -42,21 +42,21 @@ export function FamilyBathroomBathtub() {
               castShadow
             >
               <cylinderGeometry args={[0.009, 0.012, 0.075, 12]} />
-              <ToonMaterial color="#eeeae3" />
+              <ToonMaterial color="#eeeae3" finish="ceramic" />
             </mesh>
           </group>
         ))}
         <mesh castShadow>
           <latheGeometry args={[tapBody, 16]} />
-          <ToonMaterial color="#858d8b" />
+          <ToonMaterial color="#a6a8a6" finish="metal" />
         </mesh>
         <mesh castShadow>
           <tubeGeometry args={[spout, 24, 0.017, 12, false]} />
-          <ToonMaterial color="#939d99" />
+          <ToonMaterial color="#c2c1bd" finish="metal" />
         </mesh>
         <mesh position={[0, 0.151, 0.179]}>
           <cylinderGeometry args={[0.018, 0.016, 0.013, 14]} />
-          <ToonMaterial color="#727d79" />
+          <ToonMaterial color="#727d79" finish="metal" />
         </mesh>
       </group>
     </group>

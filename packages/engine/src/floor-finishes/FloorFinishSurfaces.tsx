@@ -107,7 +107,9 @@ function FinishSurface({
   const solid = variant === "scene" && finish.kind === "solid";
   const scan = useScannedFinish(solid ? "painted-plaster" : scanId);
   const relief = useScannedFinish(
-    scanId === "pine-bark" || scanId === "gravel" ? `${scanId}-normal` : undefined,
+    scanId === "pine-bark" || scanId === "gravel" || scanId === "travertine"
+      ? `${scanId}-normal`
+      : undefined,
   );
   const surface = useScannedFinish(scanId, "finishes", "surface");
   const texture =
@@ -241,9 +243,9 @@ function FinishSurface({
         emphasis={emphasis * tintScale}
         reducedMotion={reducedMotion}
         {...(surface && {
-          bumpMap: surface,
+          bumpMap: scanId === "travertine" ? null : surface,
           roughnessMap: surface,
-          bumpScale: scanId === "limestone" || scanId === "travertine" ? 0.004 : 0.0014,
+          bumpScale: scanId === "limestone" ? 0.004 : 0.0014,
         })}
         {...omitUndefinedProperties({ map: texture ?? undefined, normalMap: relief ?? undefined })}
         side={DoubleSide}

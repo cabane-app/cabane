@@ -1,4 +1,10 @@
-import { omitUndefinedProperties, Outlines, RoundedBox, ToonMaterial } from "@cabane/engine";
+import {
+  omitUndefinedProperties,
+  Outlines,
+  RoundedBox,
+  ToonMaterial,
+  type ToonMaterialProps,
+} from "@cabane/engine";
 import { useCallback } from "react";
 import type { Mesh } from "three";
 import { OakVeneerMaterial, projectOakGrain, type GrainAxis } from "./oak-veneer";
@@ -11,6 +17,7 @@ export function RoundedFurniturePanel({
   color,
   grain,
   grainOffset = position[0] + position[1] + position[2],
+  finish,
   radius = 0.006,
   outline = true,
   outlineColor = "#716657",
@@ -24,6 +31,7 @@ export function RoundedFurniturePanel({
   color: string;
   grain?: GrainAxis | undefined;
   grainOffset?: number;
+  finish?: ToonMaterialProps["finish"];
   radius?: number;
   outline?: boolean;
   outlineColor?: string;
@@ -53,7 +61,7 @@ export function RoundedFurniturePanel({
       castShadow
       receiveShadow
     >
-      {grain ? <OakVeneerMaterial color={color} /> : <ToonMaterial color={color} />}
+      {grain ? <OakVeneerMaterial color={color} /> : <ToonMaterial color={color} finish={finish} />}
       {outline && <Outlines color={outlineColor} thickness={0.0015} screenspace={false} />}
     </RoundedBox>
   );

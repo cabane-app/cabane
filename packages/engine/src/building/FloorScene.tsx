@@ -180,7 +180,13 @@ export const FloorScene = memo(function FloorScene({
       name="floor-scene"
       userData={{ editorVisualOnly: interactionMode === "editor" }}
     >
-      {contactEnabled && <ItemContactShadows floor={floor} items={manifest.sceneItems} />}
+      {contactEnabled && (
+        <ItemContactShadows
+          floor={floor}
+          items={manifest.sceneItems}
+          walk={walkMode && sceneLightingEnabled}
+        />
+      )}
       {onWalkDeviceTargetChange && (
         <WalkDeviceTargeting active={walkMode} onTargetChange={onWalkDeviceTargetChange} />
       )}

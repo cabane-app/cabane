@@ -70,6 +70,7 @@ export function isToonBatchCompatible(
     mesh.type !== "Mesh" ||
     Array.isArray(material) ||
     !material.isMeshToonMaterial ||
+    material.userData.cabaneFinish === "mirror" ||
     !material.visible ||
     transparent ||
     opacity !== 1 ||

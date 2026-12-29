@@ -22,14 +22,20 @@ import pineBarkUrl from "./assets/finishes/pine-bark.webp?url";
 import pineBarkNormalUrl from "./assets/finishes/pine-bark-normal.webp?url";
 import plasterUrl from "./assets/finishes/painted-plaster.webp?url";
 import wallPaintUrl from "./assets/finishes/wall-paint.webp?url";
-import travertineUrl from "./assets/finishes/travertine.webp?url";
 import turfFringeMaskUrl from "./assets/finishes/turf-fringe-mask.webp?url";
 import walnutUrl from "./assets/finishes/walnut.webp?url";
 import walnutSurfaceUrl from "./assets/finishes/walnut-surface.webp?url";
 import oakSurfaceUrl from "./assets/finishes/oak-surface.webp?url";
 import limestoneSurfaceUrl from "./assets/finishes/limestone-surface.webp?url";
-import travertineSurfaceUrl from "./assets/finishes/travertine-surface.webp?url";
 import herringboneSurfaceUrl from "./assets/finishes/herringbone-surface.webp?url";
+import masonryUrl from "./assets/finishes/travertine.webp?url";
+import travertineUrl from "./assets/finishes/travertine-floor.webp?url";
+import travertineNormalUrl from "./assets/finishes/travertine-normal.webp?url";
+import travertineRoughnessUrl from "./assets/finishes/travertine-roughness.webp?url";
+import linenDetailUrl from "./assets/finishes/surface-linen.webp?url";
+import stoneDetailUrl from "./assets/finishes/surface-stone.webp?url";
+import oakDetailUrl from "./assets/finishes/surface-oak.webp?url";
+import plasterDetailUrl from "./assets/finishes/surface-plaster.webp?url";
 import { floorFinishPreset } from "./floor-finishes/presets";
 import { useGraphicsFeature } from "./graphics-features";
 import { SceneStyleContext } from "./scene-style";
@@ -102,6 +108,8 @@ export function useNativeHedgeMap(kind: "foliage" | "ivy" = "foliage") {
 }
 const gravelRepeat = floorFinishPreset("gravel").repeatMeters / 2;
 const barkRepeat = floorFinishPreset("pine-bark").repeatMeters / 2;
+// Nine interlocking French-pattern modules, each six 20.3 cm units square.
+const travertineRepeat = floorFinishPreset("travertine").repeatMeters / (18 * 0.203);
 const herringboneRepeat = floorFinishPreset("oak-herringbone").repeatMeters / 3.4;
 const limestoneRepeat = floorFinishPreset("limestone").repeatMeters / 1.5;
 const oakSurface = scan(oakSurfaceUrl, 1, NoColorSpace);
@@ -110,10 +118,16 @@ const surfaceSources: Partial<Record<ScanId, ReturnType<typeof scan>>> = {
   "light-oak-horizontal": oakSurface,
   "dark-walnut": scan(walnutSurfaceUrl, 1, NoColorSpace),
   limestone: scan(limestoneSurfaceUrl, limestoneRepeat, NoColorSpace),
-  travertine: scan(travertineSurfaceUrl, 1, NoColorSpace),
+  travertine: scan(travertineRoughnessUrl, travertineRepeat, NoColorSpace),
   "oak-herringbone": scan(herringboneSurfaceUrl, herringboneRepeat, NoColorSpace),
 };
 type ScanId =
+  | "masonry"
+  | "travertine-normal"
+  | "surface-linen"
+  | "surface-stone"
+  | "surface-oak"
+  | "surface-plaster"
   | FloorPatternPresetId
   | "painted-plaster"
   | "wall-paint"
@@ -123,6 +137,10 @@ type ScanId =
   | "gravel-normal"
   | "pine-bark-normal";
 const sources: Partial<Record<ScanId, ReturnType<typeof scan>>> = {
+  "surface-linen": scan(linenDetailUrl, 1, NoColorSpace),
+  "surface-stone": scan(stoneDetailUrl, 1, NoColorSpace),
+  "surface-oak": scan(oakDetailUrl, 1, NoColorSpace),
+  "surface-plaster": scan(plasterDetailUrl, 1, NoColorSpace),
   "light-oak": oak,
   "light-oak-horizontal": oak,
   "dark-walnut": scan(walnutUrl),
@@ -133,7 +151,9 @@ const sources: Partial<Record<ScanId, ReturnType<typeof scan>>> = {
   "gravel-normal": scan(gravelNormalUrl, gravelRepeat, NoColorSpace),
   "pine-bark": scan(pineBarkUrl, barkRepeat),
   "pine-bark-normal": scan(pineBarkNormalUrl, barkRepeat, NoColorSpace),
-  travertine: scan(travertineUrl),
+  masonry: scan(masonryUrl),
+  travertine: scan(travertineUrl, travertineRepeat),
+  "travertine-normal": scan(travertineNormalUrl, travertineRepeat, NoColorSpace),
   "painted-plaster": scan(plasterUrl),
   "wall-paint": scan(wallPaintUrl),
   "joinery-oak": scan(joineryOakUrl),

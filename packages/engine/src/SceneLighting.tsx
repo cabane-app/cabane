@@ -52,8 +52,8 @@ export function SolarLighting({
   const studioDaylight = useGraphicsFeature("lighting");
   const studio = studioDaylight && style === "default";
   const solar = useMemo(
-    () => deriveSolarLighting(sunState, mode, northAngleDegrees, studioDaylight, style),
-    [mode, sunState, northAngleDegrees, studioDaylight, style],
+    () => deriveSolarLighting(sunState, mode, northAngleDegrees, studioDaylight, style, walkMode),
+    [mode, sunState, northAngleDegrees, studioDaylight, style, walkMode],
   );
   const target = useMemo(
     () => styleSolarLighting(weatherSolarLighting(solar, weather), style),
@@ -186,7 +186,9 @@ export function SolarLighting({
         // PCF shaders need a valid depth texture even when the sun starts dark.
         shadow-needsUpdate={true}
         shadow-intensity={studio ? 0.95 : studioDaylight ? 0.77 : 0.62}
-        shadow-radius={studio ? (shadowMapSize / 1024) * 1.2 : studioDaylight ? 3 : 2}
+        shadow-radius={
+          studio ? (shadowMapSize / 1024) * (walkMode ? 0.72 : 1.2) : studioDaylight ? 3 : 2
+        }
         shadow-mapSize-width={shadowMapSize}
         shadow-mapSize-height={shadowMapSize}
         shadow-camera-left={-frame.radius}

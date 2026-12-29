@@ -1,64 +1,97 @@
 import { ToonMaterial } from "@cabane/engine";
-import { BufferGeometry, DoubleSide, Float32BufferAttribute } from "three";
+import {
+  BoxGeometry,
+  DoubleSide,
+  LatheGeometry,
+  SphereGeometry,
+  TorusGeometry,
+  Vector2,
+} from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import {
+  headingCenter,
+  headingWidth,
+  linenPanel,
+  pleats,
+  tieCenter,
+  tieHeight,
+} from "./linen-panel";
 
-// A continuous drape narrows at the tie, then falls outward toward the hem.
-function makeDrape() {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  const columns = 40;
-  const rows = 32;
-  for (let row = 0; row <= rows; row++) {
-    const t = row / rows;
-    const gathering = Math.exp(-Math.pow((t - 0.32) / 0.16, 2));
-    const width = 0.3 - 0.22 * gathering;
-    const center = 0.43 + 0.055 * gathering;
-    for (let column = 0; column <= columns; column++) {
-      const u = column / columns;
-      const fold = Math.sin(u * Math.PI * 10);
-      positions.push(
-        center + (u - 0.5) * width,
-        t * 2.4,
-        0.07 + fold * (0.023 - gathering * 0.012),
-      );
-      if (row === rows || column === columns) continue;
-      const a = row * (columns + 1) + column;
-      const b = a + columns + 1;
-      indices.push(a, a + 1, b, a + 1, b + 1, b);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
+const drops = [linenPanel(-1, true), linenPanel(1, true)];
+
+// Hang the ring's inner edge on the top of the rail.
+const rodY = 2.378;
+const rings = Array.from({ length: pleats }, (_, i) =>
+  new TorusGeometry(0.028, 0.005, 4, 12)
+    .rotateY(Math.PI / 2)
+    .translate(headingCenter + headingWidth * ((i + 0.5) / pleats - 0.5), rodY - 0.011, 0.06),
+);
+const fixing = new BoxGeometry(0.016, 0.03, 0.067).translate(0.589, rodY, 0.0335);
+const hardware = mergeGeometries([...rings, fixing]);
+for (const part of [...rings, fixing]) part.dispose();
+
+// Flatten the oval where the linen presses into the front and back of the sash.
+const band = new LatheGeometry(
+  [0.062, 0.065, 0.066, 0.065, 0.062].map((r, i) => new Vector2(r, (i - 2) * 0.013)),
+  20,
+);
+const coordinates = band.getAttribute("position");
+for (let i = 0; i < coordinates.count; i++) {
+  const x = coordinates.getX(i);
+  const z = coordinates.getZ(i);
+  coordinates.setXYZ(i, x, coordinates.getY(i) + 0.13 * x - 0.1 * z, z * 0.64);
 }
-const drapeGeometry = makeDrape();
+band.computeVertexNormals();
 
-/** Two linen panels on a pale rod, gathered with round cord tiebacks. */
+const knot = new SphereGeometry(0.016, 8, 6).translate(0, 0, 0.044);
+const cords = [-1, 1].map((side) =>
+  new LatheGeometry(
+    [
+      new Vector2(0, -0.151),
+      new Vector2(0.012, -0.151),
+      new Vector2(0.008, -0.121),
+      new Vector2(0.006, -0.104),
+      new Vector2(0.007, -0.1),
+      new Vector2(0.004, -0.096),
+      new Vector2(0.004, 0),
+    ],
+    8,
+  )
+    .scale(1, side < 0 ? 0.85 : 1, 1)
+    .rotateZ(0.085 * side)
+    .translate(0.003 * side, 0, 0.044),
+);
+const tassels = mergeGeometries([knot, ...cords]);
+for (const part of [knot, ...cords]) part.dispose();
+
 export function TiedLinenPair({ color }: { color?: string | undefined }) {
   return (
     <group name="tied-linen-pair">
-      <mesh position={[0, 2.365, 0.06]} rotation={[0, 0, Math.PI / 2]} castShadow>
+      <mesh position={[0, rodY, 0.06]} rotation={[0, 0, Math.PI / 2]} castShadow>
         <cylinderGeometry args={[0.012, 0.012, 1.2, 12]} />
         <ToonMaterial color="#e4dfd3" />
       </mesh>
-      {[-1, 1].map((side) => (
+      {[-1, 1].map((side, i) => (
         <group key={side} scale={[side, 1, 1]}>
-          <mesh geometry={drapeGeometry} castShadow receiveShadow>
-            <ToonMaterial color={color ?? "#c5b395"} side={DoubleSide} />
+          <mesh name="gathered-linen" geometry={drops[i]} castShadow receiveShadow>
+            <ToonMaterial
+              color={color ?? "#e4d7c2"}
+              finish="linen"
+              side={DoubleSide}
+              vertexColors
+            />
           </mesh>
-          <mesh position={[0.54, 2.35, 0.03]} castShadow>
-            <boxGeometry args={[0.024, 0.05, 0.06]} />
-            <ToonMaterial color="#e4dfd3" />
+          <mesh name="heading-rings" geometry={hardware} castShadow>
+            <ToonMaterial color="#bea786" finish="metal" />
           </mesh>
-          <mesh position={[0.485, 0.768, 0.07]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <torusGeometry args={[0.043, 0.004, 6, 20]} />
-            <ToonMaterial color="#d8cdb9" />
-          </mesh>
-          <mesh position={[0.485, 0.768, 0.113]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.024, 0.024, 0.014, 16]} />
-            <ToonMaterial color="#ddd3c0" />
-          </mesh>
+          <group position={[tieCenter, tieHeight, 0.06]}>
+            <mesh name="linen-sash" geometry={band} castShadow receiveShadow>
+              <ToonMaterial color={color ?? "#dac8ac"} finish="linen" side={DoubleSide} />
+            </mesh>
+            <mesh name="knotted-tieback" geometry={tassels} castShadow receiveShadow>
+              <ToonMaterial color="#ddd1bb" finish="linen" />
+            </mesh>
+          </group>
         </group>
       ))}
     </group>

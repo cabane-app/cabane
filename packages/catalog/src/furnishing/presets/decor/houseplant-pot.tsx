@@ -1,41 +1,45 @@
+import { finishTurnedProfile } from "../construction";
 import { Outlines, ToonMaterial } from "@cabane/engine";
-import { Vector2 } from "three";
+import { LatheGeometry, Vector2 } from "three";
 
 const profile = [
   [0, 0],
-  [0.62, 0],
-  [0.66, 0.026],
-  [0.66, 0.074],
-  [0.71, 0.09],
-  [0.75, 0.16],
-  [0.91, 0.73],
-  [0.91, 0.78],
-  [0.97, 0.8],
-  [1, 0.87],
-  [1, 0.94],
-  [0.99, 0.975],
-  [0.97, 1],
-  [0.88, 1],
-  [0.862, 0.965],
+  [0.72, 0],
+  [0.756, 0.015],
+  [0.756, 0.041],
+  [0.804, 0.056],
+  [0.84, 0.094],
+  [0.976, 0.865],
+  [0.987, 0.908],
+  [1, 0.921],
+  [1, 0.962],
+  [0.988, 0.99],
+  [0.961, 1],
+  [0.909, 1],
+  [0.889, 0.987],
+  [0.883, 0.956],
   [0.84, 0.82],
 ].map(([r, y]) => new Vector2(r, y));
+
+const shell = finishTurnedProfile(new LatheGeometry(profile, 24));
 
 export function HouseplantPot({
   radius,
   height,
   color,
   outline,
+  glazed = false,
 }: {
   radius: number;
   height: number;
   color: string;
   outline: string;
+  glazed?: boolean;
 }) {
   return (
     <group scale={[radius, height, radius]}>
-      <mesh castShadow receiveShadow>
-        <latheGeometry args={[profile, 24]} />
-        <ToonMaterial color={color} />
+      <mesh geometry={shell} castShadow receiveShadow>
+        <ToonMaterial finish={glazed ? "ceramic" : "terracotta"} color={color} />
         <Outlines color={outline} thickness={0.0015} screenspace={false} />
       </mesh>
       <mesh position={[0, 0.87, 0]} receiveShadow>

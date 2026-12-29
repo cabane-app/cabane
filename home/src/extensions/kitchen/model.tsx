@@ -5,14 +5,21 @@ import { IntegratedMicrowave } from "./integrated-microwave";
 import { KitchenSink } from "./kitchen-sink";
 import { KitchenPeninsula } from "./kitchen-peninsula";
 
+// Only the assembly scale changes. Keep the milled buffers across live scene updates.
+const fixtures = (
+  <>
+    <KitchenCabinetry />
+    <OvenAndHob />
+    <IntegratedMicrowave />
+    <KitchenSink />
+    <KitchenPeninsula />
+  </>
+);
+
 function EquippedKitchenModel({ size }: SceneModelProps) {
   return (
     <group name="equipped-kitchen-model" scale={[size[0] / 3.89, size[1] / 2.23, size[2] / 2.54]}>
-      <KitchenCabinetry />
-      <OvenAndHob />
-      <IntegratedMicrowave />
-      <KitchenSink />
-      <KitchenPeninsula />
+      {fixtures}
     </group>
   );
 }

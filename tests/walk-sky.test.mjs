@@ -106,7 +106,9 @@ await withModules(async (load) => {
       const direction = sun.position.clone().sub(sun.target.position).normalize();
       assert.ok(
         direction.distanceTo(
-          new Vector3(...deriveSolarLighting(undefined, "day", 90).sunPosition).normalize(),
+          new Vector3(
+            ...deriveSolarLighting(undefined, "day", 90, true, "default", true).sunPosition,
+          ).normalize(),
         ) < 1e-6,
       );
       assert.ok(
@@ -183,7 +185,7 @@ await withModules(async (load) => {
         assert.equal(sky.castShadow, false);
         assert.equal(sky.frustumCulled, false);
         await renderer.advanceFrames(180, 1 / 60);
-        const expected = deriveSolarLighting(input.sunState, input.mode);
+        const expected = deriveSolarLighting(input.sunState, input.mode, 0, true, "default", true);
         assert.equal(sun.castShadow, true, "day and night use the same shadow shader");
         assert.equal(sun.shadow.autoUpdate, expected.sunIntensity > 0);
         sun.shadow.needsUpdate = false;

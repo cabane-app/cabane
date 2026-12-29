@@ -69,15 +69,21 @@ export function FamilyBathShell() {
   return (
     <>
       <mesh geometry={shell} castShadow receiveShadow>
-        <ToonMaterial color="#eeeae3" />
+        <ToonMaterial color="#f4f0e9" finish="ceramic" />
         <Outlines color="#b4b0a9" thickness={0.0014} screenspace={false} />
       </mesh>
+      {[-1, 0, 1].map((panel) => (
+        <mesh key={panel} name="tiled-apron" position={[panel * 0.538, 0.262, 0.38]} receiveShadow>
+          <boxGeometry args={[0.536, 0.516, 0.02]} />
+          <ToonMaterial color="#cdbca7" finish="stone" />
+        </mesh>
+      ))}
       <mesh geometry={water} receiveShadow>
         <ToonMaterial color="#c7d9d9" transparent opacity={0.62} />
       </mesh>
       <mesh position={[0.43, 0.139, 0]}>
         <cylinderGeometry args={[0.03, 0.034, 0.006, 20]} />
-        <ToonMaterial color="#99a3a0" />
+        <ToonMaterial color="#99a3a0" finish="metal" />
       </mesh>
     </>
   );

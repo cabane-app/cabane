@@ -1,52 +1,29 @@
 import { ToonMaterial } from "@cabane/engine";
-import { LatheGeometry, Vector2 } from "three";
-import { CabinetPiece, cabinetBoard, joinCabinetParts } from "../construction/cabinet-joinery";
-import { oakGrainTexture } from "../construction/oak-grain-texture";
-import { shelfBoards } from "./wall-shelf-boards";
-
-const tiers = [
-  [0, 0],
-  [0.34, 0.28],
-] as const;
-const boards = shelfBoards(tiers);
-// Upturned brass tabs support the shelves at the wall and serve as book stops.
-const tabs = joinCabinetParts(
-  tiers.map(([y, z]) => cabinetBoard(0.018, 0.108, 0.24, -0.141, y + 0.07, z, 0.006)),
-);
-
-// Turned ceramic keepsakes. A broad belly tapers into a short neck and recessed mouth.
-const keepsake = new LatheGeometry(
-  [
-    [0, 0],
-    [0.045, 0],
-    [0.083, 0.037],
-    [0.095, 0.08],
-    [0.091, 0.112],
-    [0.072, 0.14],
-    [0.037, 0.165],
-    [0.042, 0.175],
-    [0.041, 0.183],
-    [0.031, 0.183],
-    [0.03, 0.159],
-    [0, 0.151],
-  ].map(([r, y]) => new Vector2(r, y)),
-  12,
-);
+import { blushBear, oatBear } from "./nursery-plush";
 
 export function TwoTierWallShelves() {
   return (
     <group name="etagere-murale-bedroom-two-photo">
-      <CabinetPiece geometry={boards} color="#bd8960" map={oakGrainTexture} outline="#826246" />
-      <CabinetPiece name="two-tier-wall-tabs" geometry={tabs} color="#9f8466" />
-      {tiers.map(([y, z], i) => (
-        <mesh
-          key={y}
-          geometry={keepsake}
-          position={[0.08, y + 0.022, z + (i === 0 ? -0.08 : 0.08)]}
-          castShadow
-        >
-          <ToonMaterial color={i === 0 ? "#eee1d5" : "#d3a89c"} />
-        </mesh>
+      {[
+        { y: 0, z: 0, toy: oatBear },
+        { y: 0.34, z: 0.28, toy: blushBear },
+      ].map(({ y, z, toy }, index) => (
+        <group key={y} position={[0, y, z]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[0.3, 0.045, 0.58]} />
+            <ToonMaterial color="#b48258" finish="oak-horizontal" />
+          </mesh>
+          <mesh
+            position={[0.10675, 0.02, index === 0 ? -0.08 : 0.08]}
+            rotation-y={Math.PI / 2}
+            geometry={toy}
+            dispose={null}
+            castShadow
+            receiveShadow
+          >
+            <ToonMaterial finish="linen" vertexColors />
+          </mesh>
+        </group>
       ))}
     </group>
   );

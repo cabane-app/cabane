@@ -25,11 +25,11 @@ export function NightstandDrawer() {
     <group position-y={0.376}>
       <mesh position={[0, -0.016, 0.013]} castShadow>
         <boxGeometry args={[0.378, 0.13, 0.298]} />
-        <ToonMaterial color="#a88860" />
+        <ToonMaterial color="#84664a" finish="oak-horizontal" />
       </mesh>
       <mesh name="nightstand-drawer" position-z={0.163} castShadow receiveShadow>
         <extrudeGeometry args={[front, options]} />
-        <ToonMaterial color="#d6b584" />
+        <ToonMaterial color="#c5a888" finish="oak-horizontal" />
         <Outlines color="#aa8d68" thickness={0.0015} screenspace={false} />
       </mesh>
     </group>

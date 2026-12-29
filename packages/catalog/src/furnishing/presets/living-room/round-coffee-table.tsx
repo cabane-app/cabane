@@ -84,19 +84,19 @@ export function RoundCoffeeTable() {
     <group name="petite-table-basse-salon-custom" userData={{ walkCollider: true }}>
       <group scale={[1, 1, 0.9]}>
         <mesh geometry={edge} castShadow receiveShadow>
-          <ToonMaterial color="#d0a16a" />
+          <ToonMaterial color="#b48b60" finish="oak" />
           <Outlines color="#876342" thickness={0.0015} screenspace={false} />
         </mesh>
         <mesh geometry={face} castShadow receiveShadow>
-          <ToonMaterial color="#ddb27f" />
+          <ToonMaterial color="#cda179" finish="oak" />
         </mesh>
-        <mesh geometry={apron} castShadow>
-          <ToonMaterial color="#9b7045" />
+        <mesh geometry={apron} castShadow receiveShadow>
+          <ToonMaterial color="#9b7045" finish="oak" />
         </mesh>
         {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((angle) => (
           <group key={angle} rotation={[0, angle, 0]}>
-            <mesh geometry={spindle} castShadow>
-              <ToonMaterial color="#b9854f" />
+            <mesh geometry={spindle} castShadow receiveShadow>
+              <ToonMaterial color="#b9854f" finish="oak" />
             </mesh>
           </group>
         ))}

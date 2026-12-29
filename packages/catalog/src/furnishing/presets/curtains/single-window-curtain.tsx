@@ -1,7 +1,10 @@
-import { Outlines, ToonMaterial } from "@cabane/engine";
+import { Outlines, RoundedBox, ToonMaterial } from "@cabane/engine";
 import type { SceneModelProps } from "@cabane/engine";
-
+import { DoubleSide } from "three";
+import { linenPanel } from "./linen-panel";
 import { TiedLinenPair } from "./tied-linen-pair";
+
+const panel = linenPanel(1, false);
 
 /** One window's track and a single panel, gathered toward the selected side. */
 export function SingleWindowCurtain({ size, variant, color }: SceneModelProps) {
@@ -15,22 +18,27 @@ export function SingleWindowCurtain({ size, variant, color }: SceneModelProps) {
   const side = variant === "right" ? 1 : -1;
   return (
     <group name="single-window-curtain" scale={[size[0] / 1.2, size[1] / 2.4, size[2] / 0.12]}>
-      <mesh position={[0, 2.36, 0.06]} castShadow>
-        <boxGeometry args={[1.2, 0.08, 0.12]} />
+      <RoundedBox
+        position={[0, 2.36, 0.06]}
+        args={[1.2, 0.08, 0.12]}
+        smoothness={2}
+        bevelSegments={1}
+        radius={0.006}
+        castShadow
+      >
         <ToonMaterial color="#dedbd3" />
         <Outlines color="#aaa399" thickness={0.0015} screenspace={false} />
+      </RoundedBox>
+      <mesh
+        name="pleated-linen"
+        scale-x={side}
+        geometry={panel}
+
+        castShadow
+        receiveShadow
+      >
+        <ToonMaterial color={color ?? "#d8c8ad"} finish="linen" side={DoubleSide} vertexColors />
       </mesh>
-      <mesh position={[side * 0.37, 1.16, 0.075]} castShadow receiveShadow>
-        <boxGeometry args={[0.42, 2.32, 0.05]} />
-        <ToonMaterial color={color ?? "#d8c8ad"} />
-        <Outlines color="#a4957e" thickness={0.0015} screenspace={false} />
-      </mesh>
-      {[-0.15, -0.05, 0.05, 0.15].map((x) => (
-        <mesh key={x} position={[side * 0.37 + x, 1.16, 0.102]} castShadow>
-          <boxGeometry args={[0.018, 2.3, 0.012]} />
-          <ToonMaterial color={color ?? "#c4b497"} />
-        </mesh>
-      ))}
     </group>
   );
 }

@@ -192,25 +192,39 @@ await withModules(async (load) => {
     }
   });
 
-  test("keeps stools and pendants outside the equipped-kitchen assembly", async () => {
+  test("the fitted kitchen retains its buffers on live updates and excludes stools and pendants", async () => {
     const definition = homeExtensions.furnishingModels["equipped-kitchen"];
-    const renderer = await create(
+    const kitchen = () =>
       createElement(definition.component, {
-        size: definition.defaultSize,
+        size: [...definition.defaultSize],
         entityStatesBySlotId: {},
         reducedMotion: true,
         walkMode: false,
         onInteract: () => undefined,
-      }),
-    );
-    assert.equal(
-      renderer.scene.findAll((node) => /tabouret|suspension-rotin/.test(node.props.name ?? ""))
-        .length,
-      0,
-    );
-    assert.ok(
-      renderer.scene.findAll((node) => node.props.name === "equipped-kitchen-model").length === 1,
-    );
-    await renderer.unmount();
+      });
+    const renderer = await create(kitchen());
+    try {
+      const separate = /tabouret|suspension-rotin|counter-stool|rattan-bell-pendant/;
+      assert.equal(
+        renderer.scene.findAll((node) => separate.test(node.props.name ?? "")).length,
+        0,
+      );
+      assert.equal(
+        renderer.scene.findAll((node) => node.props.name === "equipped-kitchen-model").length,
+        1,
+      );
+      const positions = new Map();
+      renderer.scene.instance.traverse((mesh) => {
+        if (mesh.isMesh) positions.set(mesh, mesh.geometry.attributes.position);
+      });
+      assert.ok(positions.size > 0);
+      await renderer.update(kitchen());
+      renderer.scene.instance.traverse((mesh) => {
+        if (mesh.isMesh)
+          assert.equal(positions.get(mesh), mesh.geometry.attributes.position, mesh.name);
+      });
+    } finally {
+      await renderer.unmount();
+    }
   });
 });

@@ -57,6 +57,9 @@ await withModules(async (load) => {
       "dining-chair-leg",
       "armchair-foot",
       "ottoman-foot",
+      "square-oak-foot",
+      "oak-chaise-rail",
+      "oak-front-rail",
       "pole",
       "finial",
       "wishbone-chair-joined-frame",
@@ -69,8 +72,10 @@ await withModules(async (load) => {
     for (const [modelId, variant] of [
       ["single-bed", "rose"],
       ["double-bed", "cozy-sage"],
+      ["sectional-sofa", "cozy"],
       ["neutral-area-rug", "persian"],
       ["neutral-area-rug", "fluffy"],
+      ["neutral-area-rug", "terracotta"],
     ]) {
       cases.push({ ...cases.find((entry) => entry.modelId === modelId), variant });
     }

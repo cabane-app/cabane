@@ -1,85 +1,103 @@
-import { ToonMaterial, RoundedBox } from "@cabane/engine";
-import { RoundedFurniturePanel } from "../../construction";
-import { linenWeaveTexture } from "../../construction/linen-weave-texture";
+import { RoundedBox, ToonMaterial } from "@cabane/engine";
 import { TaperedChangingLeg } from "./tapered-changing-leg";
 import { WickerFront } from "./wicker-front";
-import { CREAM, CREAM_LIGHT, OUTLINE } from "./changing-table-finish";
+import { CREAM, CREAM_LIGHT, WICKER } from "./changing-table-finish";
 
 export function ChangingTable({ color }: { color?: string | undefined } = {}) {
+  const legs = [
+    [-0.31, -0.15],
+    [0.31, -0.15],
+    [-0.31, 0.15],
+    [0.31, 0.15],
+  ] as const;
   return (
     <group name="meuble-a-langer-bedroom-two-custom" userData={{ walkCollider: true }}>
-      {[-0.31, 0.31].flatMap((x) =>
-        [-0.15, 0.15].map((z) => <TaperedChangingLeg key={`${x}-${z}`} x={x} z={z} />),
-      )}
-      <RoundedFurniturePanel
-        size={[0.74, 0.57, 0.42]}
-        position={[0, 0.48, 0]}
-        color={CREAM}
-        radius={0.018}
-        outlineColor={OUTLINE}
-      />
-      <RoundedFurniturePanel
-        size={[0.625, 0.13, 0.03]}
-        position={[0, 0.658, 0.215]}
-        color="#dfd8cf"
-        outline={false}
-        radius={0.013}
-      />
-      <RoundedFurniturePanel
-        size={[0.59, 0.105, 0.018]}
-        position={[0, 0.656, 0.231]}
-        color={CREAM_LIGHT}
-        outline={false}
-      />
-      <RoundedFurniturePanel
-        size={[0.14, 0.023, 0.025]}
-        position={[0, 0.668, 0.2495]}
-        color="#ad9478"
-        radius={0.01}
-        outline={false}
-      />
-      <WickerFront />
-      <RoundedFurniturePanel
-        size={[0.81, 0.075, 0.47]}
-        position={[0, 0.79, 0]}
-        color={CREAM_LIGHT}
-        radius={0.018}
-        outlineColor={OUTLINE}
-      />
+      {legs.map(([x, z]) => (
+        <TaperedChangingLeg key={`${x}-${z}`} x={x} z={z} />
+      ))}
       <RoundedBox
-        args={[0.685, 0.066, 0.39]}
-        radius={0.03}
-        smoothness={2}
+        args={[0.74, 0.398, 0.43]}
+        position={[0, 0.4, 0]}
+        radius={0.006}
+        smoothness={1}
         bevelSegments={1}
-        position={[0, 0.854, 0.005]}
         castShadow
         receiveShadow
       >
-        <ToonMaterial color={color ?? "#dfbbb7"} map={linenWeaveTexture} />
+        <ToonMaterial color={CREAM} />
       </RoundedBox>
-      {[-0.313, 0.313].map((x) => (
+      <WickerFront />
+      {[-0.356, 0.356].map((x) => (
+        <mesh key={x} position={[x, 0.682, 0]} castShadow receiveShadow>
+          <boxGeometry args={[0.028, 0.166, 0.43]} />
+          <ToonMaterial color={CREAM} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0.682, -0.203]} castShadow receiveShadow>
+        <boxGeometry args={[0.684, 0.166, 0.021]} />
+        <ToonMaterial color="#d7ccc1" />
+      </mesh>
+      {["#ead6c1", "#f5ece1", "#dcb3a6"].map((tone, i) => (
         <RoundedBox
-          key={x}
-          args={[0.088, 0.086, 0.384]}
-          radius={0.04}
-          smoothness={2}
+          key={tone}
+          args={[0.266, 0.039, 0.251]}
+          position={[-0.176 + i * 0.005, 0.618 + i * 0.039, 0.052]}
+          rotation-y={(i - 1) * 0.051}
+          radius={0.018}
+          smoothness={1}
           bevelSegments={1}
-          position={[x, 0.901, 0.005]}
           castShadow
           receiveShadow
         >
-          <ToonMaterial color={color ?? "#efd7d1"} map={linenWeaveTexture} />
+          <ToonMaterial color={tone} finish="linen" />
         </RoundedBox>
       ))}
-      {[-0.168, 0.178].map((z) => (
-        <RoundedFurniturePanel
-          key={z}
-          size={[0.58, 0.045, 0.046]}
-          position={[0, 0.884, z]}
-          color={color ?? "#efd7d1"}
-          outline={false}
-          radius={0.021}
-        />
+      <RoundedBox
+        args={[0.287, 0.121, 0.304]}
+        position={[0.166, 0.66, 0.04]}
+        radius={0.014}
+        smoothness={1}
+        bevelSegments={1}
+        castShadow
+        receiveShadow
+      >
+        <ToonMaterial color={WICKER} finish="rattan" />
+      </RoundedBox>
+      <RoundedBox
+        args={[0.81, 0.048, 0.47]}
+        position={[0, 0.789, 0]}
+        radius={0.008}
+        smoothness={1}
+        bevelSegments={1}
+        castShadow
+        receiveShadow
+      >
+        <ToonMaterial color={CREAM_LIGHT} />
+      </RoundedBox>
+      <RoundedBox
+        args={[0.725, 0.066, 0.424]}
+        position={[0, 0.846, 0.005]}
+        radius={0.024}
+        smoothness={2}
+        bevelSegments={2}
+        castShadow
+        receiveShadow
+      >
+        <ToonMaterial finish="linen" color={color ?? "#dfbbb7"} />
+      </RoundedBox>
+      {[-0.326, 0.326].map((x) => (
+        <RoundedBox
+          key={x}
+          args={[0.076, 0.081, 0.413]}
+          position={[x, 0.9035, 0.005]}
+          radius={0.034}
+          smoothness={2}
+          bevelSegments={2}
+          castShadow
+          receiveShadow
+        >
+          <ToonMaterial finish="linen" color={color ?? "#efd4c9"} />
+        </RoundedBox>
       ))}
     </group>
   );

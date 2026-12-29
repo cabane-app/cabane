@@ -49,13 +49,27 @@ export type ToonMaterialProps = Omit<
   ComponentProps<"meshToonMaterial">,
   "gradientMap" | "onUpdate"
 > & {
+  /** Physical finish on the authored tint. Geometry does not need UVs. */
+  finish?:
+    | "linen"
+    | "oak"
+    | "oak-horizontal"
+    | "stone"
+    | "ceramic"
+    | "metal"
+    | "mirror"
+    | "glass"
+    | "rattan"
+    | "leaf"
+    | "terracotta"
+    | undefined;
   onUpdate?: (material: MeshToonMaterial) => void;
 };
 
 /** Local colour lift for interactive device models, preserving their live state. */
 export const DeviceHoverContext = createContext(false);
 
-export function ToonMaterial(props: ToonMaterialProps) {
+export function ToonMaterial({ finish, ...props }: ToonMaterialProps) {
   const style = useContext(SceneStyleContext);
   const invalidate = useThree((state) => state.invalidate);
   useEffect(() => {
@@ -66,14 +80,18 @@ export function ToonMaterial(props: ToonMaterialProps) {
   const { onUpdate: authoredUpdate } = props;
   const onUpdate = useCallback(
     (material: MeshToonMaterial) => {
-      if (material.userData.cabaneSceneStyle !== style) {
+      if (
+        material.userData.cabaneSceneStyle !== style ||
+        material.userData.cabaneFinish !== finish
+      ) {
         material.userData.cabaneSceneStyle = style;
+        material.userData.cabaneFinish = finish;
         material.needsUpdate = true;
       }
       authoredUpdate?.(material);
       lightWalls?.prepareMaterial(material);
     },
-    [authoredUpdate, lightWalls, style],
+    [authoredUpdate, lightWalls, style, finish],
   );
   let color = style === "sims" ? simsMaterialColor(props.color ?? "white") : props.color;
   if (hovered) {
@@ -90,7 +108,13 @@ export function ToonMaterial(props: ToonMaterialProps) {
       {...props}
       onUpdate={onUpdate}
       {...omitUndefinedProperties({ color: color })}
-      defines={style === "sims" ? { ...props.defines, FLAT_SHADED: "" } : { ...props.defines }}
+      defines={
+        style === "sims"
+          ? { ...props.defines, FLAT_SHADED: "" }
+          : finish
+            ? { ...props.defines, [`CABANE_${finish.toUpperCase().replace("-", "_")}`]: 1 }
+            : { ...props.defines }
+      }
       gradientMap={style === "sims" ? simsGradient : toonGradient}
     />
   );

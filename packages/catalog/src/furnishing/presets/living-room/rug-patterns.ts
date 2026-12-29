@@ -1,5 +1,4 @@
 type ColorfulRugVariant =
-  | "terracotta"
   | "sage"
   | "sage-woven"
   | "ocean"
@@ -34,18 +33,6 @@ export const COLORFUL_RUG_VARIANTS: Readonly<
     }
   >
 > = {
-  terracotta: {
-    field: "#dfcdb6",
-    outline: "#8d5d49",
-    border: "#a85f45",
-    blocks: [
-      [-0.54, -0.66, 0.34, 0.84, "#c97858"],
-      [0, 0, 0.46, 0.62, "#9d5945"],
-      [0.54, 0.66, 0.34, 0.84, "#c97858"],
-      [-0.5, 0.78, 0.26, 0.3, "#eddcc6"],
-      [0.5, -0.78, 0.26, 0.3, "#eddcc6"],
-    ],
-  },
   "sage-woven": { field: "#8e9b79", outline: "#667455", border: "#a6ae8d", blocks: [] },
   sage: {
     field: "#d7d5bd",

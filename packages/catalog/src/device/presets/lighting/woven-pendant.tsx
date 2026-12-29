@@ -1,61 +1,63 @@
 import { lightBrightnessRatio, ToonMaterial } from "@cabane/engine";
 import type { HomeDeviceModelProps } from "@cabane/engine";
+import { DoubleSide, Vector2 } from "three";
 import { connectedLightFinish } from "./connected-light-finish";
+import { binding, ribs, shade } from "./woven-pendant-shade";
 
-import { lampProfile } from "./shade-frame";
-import { PlaitedShade } from "./plaited-shade";
-
-const crown = lampProfile([
-  [0.025, -0.439],
-  [0.031, -0.436],
-  [0.029, -0.413],
-  [0.049, -0.404],
-  [0.066, -0.393],
-  [0.069, -0.385],
-  [0.065, -0.379],
-  [0.043, -0.375],
-  [0.022, -0.365],
-  [0.015, -0.349],
-  [0.004, -0.348],
-]);
-const hem = lampProfile([
-  [0.415, -0.573],
-  [0.419, -0.579],
-  [0.423, -0.58],
-  [0.429, -0.576],
-  [0.43, -0.57],
-  [0.425, -0.564],
-  [0.415, -0.562],
-  [0.411, -0.567],
-  [0.415, -0.573],
-]);
+const socket = [
+  [0, -0.436],
+  [0.023, -0.436],
+  [0.023, -0.416],
+  [0.012, -0.407],
+  [0.012, -0.311],
+  [0.024, -0.307],
+  [0.024, -0.294],
+  [0, -0.294],
+].map(([r, y]) => new Vector2(r, y));
 
 export function WovenPendantGeometry({ brightness = 0 }: { readonly brightness?: number }) {
   return (
     <group name="woven-pendant">
-      <mesh castShadow position={[0, -0.013, 0]}>
-        <cylinderGeometry args={[0.051, 0.039, 0.026, 24]} />
-        <ToonMaterial color="#705a48" />
+      <mesh position={[0, -0.15, 0]}>
+        <cylinderGeometry args={[0.004, 0.004, 0.3, 8]} />
+        <ToonMaterial color="#a3967e" />
       </mesh>
-      <mesh position={[0, -0.185, 0]}>
-        <cylinderGeometry args={[0.005, 0.005, 0.35, 10]} />
-        <ToonMaterial color="#5b5147" />
+      <mesh>
+        <latheGeometry args={[socket, 12]} />
+        <ToonMaterial finish="metal" color="#8c7355" />
       </mesh>
-      <group scale={[0.847 / 0.86, 1, 1]}>
-        <PlaitedShade hand={1} color="#c79868" />
-        <PlaitedShade hand={-1} color="#b38659" />
-        <mesh castShadow>
-          <latheGeometry args={[hem, 36]} />
-          <ToonMaterial color="#97734b" />
-        </mesh>
-      </group>
-      <mesh castShadow>
-        <latheGeometry args={[crown, 28]} />
-        <ToonMaterial color="#9b7952" />
+      <mesh name="scalloped-cane" geometry={shade} dispose={null} castShadow receiveShadow>
+        <ToonMaterial
+          finish="rattan"
+          color="#c6a579"
+          transparent
+          opacity={0.91}
+          side={DoubleSide}
+          forceSinglePass
+          depthWrite={false}
+        />
       </mesh>
-      <mesh position={[0, -0.47, 0]}>
-        <sphereGeometry args={[0.055, 12, 8]} />
-        <ToonMaterial color="#f2d69a" emissive="#d49b48" emissiveIntensity={brightness} />
+      <mesh name="shade-ribs" geometry={ribs} dispose={null}>
+        <ToonMaterial finish="rattan" color="#896340" side={DoubleSide} />
+      </mesh>
+      <mesh name="bound-brim" geometry={binding} dispose={null} castShadow>
+        <ToonMaterial finish="rattan" color="#ad8253" />
+      </mesh>
+      <mesh position={[0, -0.482, 0]} scale-y={1.16}>
+        <sphereGeometry args={[0.051, 12, 8]} />
+        <ToonMaterial
+          color="#f9edda"
+          finish="glass"
+          transparent
+          opacity={0.55}
+          depthWrite={false}
+          emissive="#d49b48"
+          emissiveIntensity={brightness}
+        />
+      </mesh>
+      <mesh position={[0, -0.462, 0]}>
+        <cylinderGeometry args={[0.004, 0.007, 0.061, 8]} />
+        <ToonMaterial color="#c39258" emissive="#ffb562" emissiveIntensity={brightness} />
       </mesh>
     </group>
   );

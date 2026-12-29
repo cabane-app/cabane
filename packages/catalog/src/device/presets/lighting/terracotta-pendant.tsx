@@ -1,87 +1,31 @@
-import { lightBrightnessRatio, ToonMaterial } from "@cabane/engine";
+import { lightBrightnessRatio, Outlines, ToonMaterial } from "@cabane/engine";
 import type { HomeDeviceModelProps } from "@cabane/engine";
+import { Vector2 } from "three";
 import { StatusBeacon } from "../../visuals/device-visual-state";
 
-import { lampProfile } from "./shade-frame";
-import { spunSlip } from "./shade-finishes";
+const TERRACOTTA = "#be7151";
+const TERRACOTTA_DARK = "#9e5435";
 
-const shell = lampProfile([
-  [0.311, 0.102],
-  [0.304, 0.111],
-  [0.296, 0.12],
-  [0.259, 0.157],
-  [0.21, 0.198],
-  [0.155, 0.245],
-  [0.111, 0.289],
-  [0.081, 0.325],
-  [0.067, 0.35],
-  [0.06, 0.371],
-  [0.046, 0.38],
-  [0.032, 0.381],
-]);
-const oxideSkirt = lampProfile([
-  [0.326, 0.056],
-  [0.33, 0.062],
-  [0.328, 0.075],
-  [0.322, 0.087],
-  [0.319, 0.092],
-]);
-const ochreBand = lampProfile([
-  [0.319, 0.092],
-  [0.316, 0.096],
-  [0.311, 0.102],
-]);
-const lining = lampProfile([
-  [0.032, 0.369],
-  [0.052, 0.362],
-  [0.06, 0.345],
-  [0.073, 0.321],
-  [0.101, 0.282],
-  [0.146, 0.235],
-  [0.201, 0.187],
-  [0.251, 0.146],
-  [0.288, 0.11],
-  [0.309, 0.085],
-  [0.317, 0.065],
-  [0.317, 0.056],
-]);
-const lip = lampProfile([
-  [0.317, 0.056],
-  [0.317, 0.051],
-  [0.32, 0.047],
-  [0.324, 0.047],
-  [0.327, 0.051],
-  [0.326, 0.056],
-]);
-const canopy = lampProfile([
-  [0.005, 0.568],
-  [0.016, 0.571],
-  [0.018, 0.584],
-  [0.05, 0.594],
-  [0.067, 0.606],
-  [0.075, 0.625],
-  [0.075, 0.637],
-  [0.071, 0.64],
-  [0, 0.64],
-]);
-const holder = lampProfile([
-  [0.025, 0.111],
-  [0.034, 0.12],
-  [0.034, 0.145],
-  [0.022, 0.157],
-  [0.013, 0.165],
-  [0.013, 0.364],
-  [0.042, 0.37],
-  [0.043, 0.381],
-  [0.025, 0.393],
-  [0.016, 0.41],
-  [0.016, 0.417],
-  [0.005, 0.418],
-]);
-
-const TERRACOTTA = "#ad5436";
-const TERRACOTTA_LIGHT = "#c86a46";
-const TERRACOTTA_DARK = "#6f321f";
+// Turn one continuous clay wall from the rounded lip to the shoulder and back.
+const shade = [
+  new Vector2(0.315, 0.06),
+  new Vector2(0.319, 0.068),
+  new Vector2(0.316, 0.097),
+  new Vector2(0.303, 0.135),
+  new Vector2(0.273, 0.172),
+  new Vector2(0.217, 0.211),
+  new Vector2(0.116, 0.262),
+  new Vector2(0.075, 0.291),
+  new Vector2(0.047, 0.319),
+  new Vector2(0.04, 0.31),
+  new Vector2(0.104, 0.255),
+  new Vector2(0.209, 0.2),
+  new Vector2(0.265, 0.162),
+  new Vector2(0.292, 0.13),
+  new Vector2(0.304, 0.094),
+  new Vector2(0.306, 0.063),
+  new Vector2(0.315, 0.06),
+];
 
 const bulbColor = (visualState: HomeDeviceModelProps["visualState"]) => {
   switch (visualState) {
@@ -102,47 +46,37 @@ export function TerracottaPendantModel({ state, visualState }: HomeDeviceModelPr
 
   return (
     <group name="catalog-terracotta-pendant">
-      <mesh castShadow>
-        <latheGeometry args={[canopy, 28]} />
-        <ToonMaterial color={TERRACOTTA_DARK} />
+      <mesh castShadow position={[0, 0.608, 0]}>
+        <cylinderGeometry args={[0.055, 0.075, 0.064, 24]} />
+        <ToonMaterial color={TERRACOTTA_DARK} finish="terracotta" />
+        <Outlines color="#43251d" thickness={0.005} screenspace={false} />
       </mesh>
-      <mesh position={[0, 0.494, 0]} castShadow>
-        <cylinderGeometry args={[0.006, 0.006, 0.17, 10]} />
+      <mesh castShadow position={[0, 0.49, 0]}>
+        <cylinderGeometry args={[0.007, 0.007, 0.19, 10]} />
         <ToonMaterial color="#574b44" />
       </mesh>
-      <mesh castShadow>
-        <latheGeometry args={[holder, 24]} />
-        <ToonMaterial color="#766151" />
+      <mesh castShadow receiveShadow position={[0, 0.355, 0]}>
+        <cylinderGeometry args={[0.045, 0.052, 0.106, 28]} />
+        <ToonMaterial color={TERRACOTTA} finish="terracotta" />
       </mesh>
-      <mesh name="thrown-ceramic-shade" castShadow>
-        <latheGeometry args={[shell, 40]} />
-        <ToonMaterial color={TERRACOTTA} map={spunSlip} />
+      <mesh name="turned-clay-shade" castShadow receiveShadow>
+        <latheGeometry args={[shade, 36]} />
+        <ToonMaterial color={TERRACOTTA} finish="terracotta" />
+        <Outlines color={TERRACOTTA_DARK} thickness={0.003} screenspace={false} />
       </mesh>
-      <mesh name="iron-oxide-skirt" castShadow>
-        <latheGeometry args={[oxideSkirt, 40]} />
-        <ToonMaterial color="#93442f" map={spunSlip} />
-      </mesh>
-      <mesh name="ochre-slip-band" castShadow>
-        <latheGeometry args={[ochreBand, 40]} />
-        <ToonMaterial color="#dcaa73" />
-      </mesh>
-      <mesh name="slip-glazed-interior">
-        <latheGeometry args={[lining, 40]} />
-        <ToonMaterial color="#efd4ad" />
-      </mesh>
-      <mesh name="painted-ceramic-hem" castShadow>
-        <latheGeometry args={[lip, 40]} />
-        <ToonMaterial color={TERRACOTTA_LIGHT} />
+      <mesh position={[0, 0.224, 0]} receiveShadow>
+        <cylinderGeometry args={[0.021, 0.035, 0.236, 18]} />
+        <ToonMaterial color="#6f5c49" finish="metal" />
       </mesh>
       <mesh name="terracotta-pendant-emitter" position={[0, 0.065, 0]}>
-        <sphereGeometry args={[0.065, 20, 14]} />
+        <sphereGeometry args={[0.066, 20, 14]} />
         <ToonMaterial
           color={bulb.color}
           emissive={bulb.emissive}
           emissiveIntensity={bulb.intensity * brightness}
         />
       </mesh>
-      <StatusBeacon visualState={visualState} position={[0.062, 0.616, 0]} scale={0.6} />
+      <StatusBeacon visualState={visualState} position={[0.07, 0.515, 0]} scale={0.6} />
     </group>
   );
 }

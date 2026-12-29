@@ -5,6 +5,7 @@ export const pottedPlantDefinition = defineFurnishingModel({
   component: ({ size, variant }) => (
     <group scale={[size[0] / 0.615, size[1] / 1.105, size[2] / 0.44]}>
       <PottedPlant
+        glazed={variant === "white" || variant === "sage"}
         {...(variant === "white"
           ? { potColor: "#eeeae1", potOutlineColor: "#a6a399" }
           : variant === "sage"

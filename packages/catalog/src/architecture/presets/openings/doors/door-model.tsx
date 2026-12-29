@@ -14,7 +14,7 @@ import { AnimatedOpeningLeaf } from "../animation/animated-opening-leaf";
 import { DoorFrame } from "./door-frame";
 import { DoorLeaf } from "./door-leaf";
 import type { OpeningModelProps } from "../opening-model-props";
-import { PlankDoorRail } from "./plank-door-rail";
+import { PLANK_DOOR_WALL_GAP_METERS, PlankDoorRail } from "./plank-door-rail";
 import { PLANK_DOOR_LEAF_DEPTH_METERS } from "./plank-door-leaf";
 import {
   GARDEN_GATE_HINGE_OFFSET_METERS,
@@ -22,8 +22,6 @@ import {
 } from "./garden-gate-leaf";
 import { gardenGateColor } from "../../../door-presets";
 import { DOOR_FRAME_EXTRA_DEPTH_METERS } from "./door-frame-dimensions";
-
-const PLANK_DOOR_WALL_GAP_METERS = 0.004;
 
 export function DoorModel({
   wall,
@@ -58,7 +56,13 @@ export function DoorModel({
   const paired = opening.leafCount === 2;
   const variant = opening.variant;
   const gate = isGardenGate(variant);
-  const wallFrameDepth = wall.thicknessMeters + DOOR_FRAME_EXTRA_DEPTH_METERS;
+  const frontMountedPlankDoor = opening.operation === "sliding" && opening.variant === "plank";
+  // Keep the casing 1 mm clear of the sliding slab on either wall face.
+  const wallFrameDepth =
+    wall.thicknessMeters +
+    (frontMountedPlankDoor
+      ? 2 * (PLANK_DOOR_WALL_GAP_METERS - 0.001)
+      : DOOR_FRAME_EXTRA_DEPTH_METERS);
   const frameDepth = gate ? Math.min(0.09, wallFrameDepth) : wallFrameDepth;
   // Opposing door leaves meet at the center instead of each losing clearance.
   const concealed = opening.variant === "concealed";
@@ -119,7 +123,6 @@ export function DoorModel({
     0.08,
     opening.openingHeightMeters - (flush || concealed ? 0.026 : 0.03),
   );
-  const frontMountedPlankDoor = opening.operation === "sliding" && opening.variant === "plank";
   const plankLeafCenterZ =
     wall.thicknessMeters / 2 + PLANK_DOOR_WALL_GAP_METERS + PLANK_DOOR_LEAF_DEPTH_METERS / 2;
 

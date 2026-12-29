@@ -31,9 +31,32 @@ export const contourFragmentShader = /* glsl */ `
                 * (1.0 - smoothstep(vec2(0.10), vec2(0.42), gap));
     return dot(max(horizon.xz + horizon.yw - 0.06, vec2(0.0)), weight);
   }
+  // Four horizon samples at a common radius. Integer offsets ensure each
+  // opposite pair lands on the same slope even with nearest depth sampling.
+  float ring(float center, float unit, vec2 delta) {
+    delta=round(delta);
+    vec2 a=delta*texel,b=vec2(-delta.y,delta.x)*texel;
+    if (any(lessThan(min(vUv,1.-vUv),max(abs(a),abs(b))))) return 0.;
+    vec4 depth=vec4(distanceAt(vUv-a),distanceAt(vUv+a),distanceAt(vUv-b),distanceAt(vUv+b));
+    return cavity(center-depth,unit*length(delta));
+  }
+  float softContact(float center, float unit, float tight) {
+    // Interleave offsets across the footprint to avoid a hard repeated outline
+    // at a fixed distance from furniture. No previous frame is required.
+    float noise=fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
+    float angle=1.5708*noise;
+    vec2 axis=vec2(cos(angle),sin(angle));
+    mat2 turn=mat2(.825,.565,-.565,.825);
+    float footprint=clamp(.19/unit,4.,68.);
+    float inner=ring(center,unit,axis*max(1.5,footprint*(.06+.14*noise)));
+    float mid=ring(center,unit,(turn*axis)*footprint*(.48-.23*noise));
+    float outer=ring(center,unit,(turn*turn*axis)*footprint*(.56+.44*noise));
+    return 1.-min(.47,.055*tight+.094*inner+.083*mid+.064*outer);
+  }
   float contact(float center, vec4 neighbors) {
     float unit = pixelScale * (perspective ? center : 1.0);
     float tight = cavity(center - neighbors, unit);
+    if(perspective) return softContact(center,unit,tight);
     // Reuse the four contour samples, then reach diagonally about 10 cm.
     // Cap the footprint on close-ups, with no noise or temporal history.
     float stride = clamp(floor(0.07 / unit + 0.5), 1.0, 7.0);

@@ -28,6 +28,7 @@ export function DoubleBed({
           <>
             <RoundedFurniturePanel
               name="double-bed-headboard"
+              finish="oak"
               size={[1.7, 0.88, 0.08]}
               position={[0, 0.66, -1.03]}
               color="#c9a571"
@@ -38,6 +39,7 @@ export function DoubleBed({
               <RoundedFurniturePanel
                 key={x}
                 name="double-bed-padded-headboard"
+                finish="linen"
                 size={[0.512, 0.6, 0.09]}
                 position={[x, 0.755, -0.977]}
                 color={color ?? "#d4c6af"}
@@ -50,21 +52,23 @@ export function DoubleBed({
       </group>
       <group name="double-bed-low-collider" userData={{ walkCollider: true, walkSupport: true }}>
         <mesh name="double-bed-feet" geometry={bedFeet} dispose={null} castShadow receiveShadow>
-          <ToonMaterial color="#b58d5e" />
+          <ToonMaterial finish="oak" color="#b58d5e" />
         </mesh>
         <RoundedFurniturePanel
           size={[1.7, 0.165, 2.15]}
+          finish="linen"
           position={[0, 0.2475, 0]}
-          color="#cfaa76"
+          color="#b89674"
           radius={0.025}
           outlineColor="#a68358"
         />
         <mesh name="double-bed-recessed-apron" position={[0, 0.147, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.627, 0.072, 2.061]} />
-          <ToonMaterial color="#a88257" />
+          <ToonMaterial finish="oak" color="#a88257" />
         </mesh>
         <RoundedFurniturePanel
           name="double-bed-160x200-mattress"
+          finish="linen"
           size={[1.6, 0.2, 2]}
           position={[0, 0.43, 0.035]}
           color="#efebe0"
@@ -84,6 +88,7 @@ export function DoubleBed({
             />
             <RoundedFurniturePanel
               name="double-bed-folded-sheet"
+              finish="linen"
               size={[1.603, 0.052, 0.181]}
               position={[0, 0.617, -0.413]}
               color="#ece5d6"

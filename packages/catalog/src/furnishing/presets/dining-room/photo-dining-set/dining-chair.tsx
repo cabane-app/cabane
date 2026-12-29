@@ -5,8 +5,8 @@ import { bentwood, DiningOakMesh, timber, WovenDiningSeat } from "./dining-const
 import { wishboneSplat } from "./wishbone-splat";
 
 const members: BufferGeometry[] = [-1, 1].flatMap((s) => [
-  timber([s * 0.222, 0, 0.182], [s * 0.211, 0.671, 0.13], 0.013, 0.019),
-  timber([s * 0.205, 0, -0.181], [s * 0.191, 0.748, -0.174], 0.013, 0.021),
+  timber([s * 0.222, 0, 0.182], [s * 0.228, 0.676, 0.111], 0.013, 0.019),
+  timber([s * 0.205, 0, -0.181], [s * 0.193, 0.764, -0.174], 0.013, 0.021),
   timber([s * 0.205, 0.425, -0.168], [s * 0.216, 0.425, 0.171], 0.019),
   timber([s * 0.212, 0.235, -0.166], [s * 0.216, 0.235, 0.163], 0.011),
 ]);
@@ -31,8 +31,8 @@ export function CustomDiningChair({
   return (
     <group name="chaise-repas-cannee-custom" position={position} rotation={[0, rotationY, 0]}>
       <DiningOakMesh name="wishbone-chair-joined-frame" geometry={frame} />
-      <DiningOakMesh name="continuous-bentwood-back-and-arms" geometry={rail} color="#cba16b" />
-      <DiningOakMesh name="carved-wishbone-splat" geometry={wishboneSplat} color="#c49a64" />
+      <DiningOakMesh name="continuous-bentwood-back-and-arms" geometry={rail} color="#c79e72" />
+      <DiningOakMesh name="carved-wishbone-splat" geometry={wishboneSplat} color="#c09a6f" />
       <WovenDiningSeat color={color} />
     </group>
   );

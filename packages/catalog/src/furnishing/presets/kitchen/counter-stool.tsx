@@ -1,7 +1,11 @@
 import { Outlines, ToonMaterial, type SceneItemSize } from "@cabane/engine";
-import { RoundedFurniturePanel } from "../construction";
-
-import { stoolBentBack, stoolFootrails, stoolFrame } from "./counter-stool-frame";
+import {
+  stoolBentBack,
+  stoolCushion,
+  stoolFootrails,
+  stoolFrame,
+  stoolSeatPan,
+} from "./counter-stool-frame";
 
 export const COUNTER_STOOL_SIZE = [0.48, 0.92, 0.5] as const;
 
@@ -20,7 +24,7 @@ export function CounterStool({
       userData={{ walkCollider: true }}
     >
       <mesh name="counter-stool-leg" geometry={stoolFrame} dispose={null} castShadow receiveShadow>
-        <ToonMaterial color="#b58b5b" />
+        <ToonMaterial color="#96673e" finish="oak" />
       </mesh>
       <mesh
         name="counter-stool-footrail"
@@ -29,24 +33,17 @@ export function CounterStool({
         castShadow
         receiveShadow
       >
-        <ToonMaterial color="#9b754e" />
+        <ToonMaterial color="#89623e" finish="oak" />
       </mesh>
-      <RoundedFurniturePanel
-        name="counter-stool-seat-pan"
-        size={[0.46, 0.042, 0.45]}
-        position={[0, 0.604, 0.006]}
-        color="#c7a271"
-        radius={0.02}
-        outline={false}
-      />
-      <RoundedFurniturePanel
-        name="counter-stool-seat"
-        size={[0.48, 0.075, 0.47]}
-        position={[0, 0.6525, 0.015]}
-        color={color ?? "#d9cbb4"}
-        radius={0.035}
-        outlineColor="#a2947d"
-      />
+      <group position-z={0.01} dispose={null}>
+        <mesh name="counter-stool-seat-pan" geometry={stoolSeatPan} castShadow receiveShadow>
+          <ToonMaterial color="#986c47" finish="oak" />
+        </mesh>
+        <mesh name="counter-stool-seat" geometry={stoolCushion} castShadow receiveShadow>
+          <ToonMaterial color={color ?? "#d9cbb4"} finish="linen" />
+          <Outlines color="#a2947d" thickness={0.0015} screenspace={false} />
+        </mesh>
+      </group>
       <mesh
         name="counter-stool-back"
         geometry={stoolBentBack}
@@ -55,7 +52,7 @@ export function CounterStool({
         castShadow
         receiveShadow
       >
-        <ToonMaterial color="#d0ad78" />
+        <ToonMaterial color="#a9774e" finish="oak" />
         <Outlines color="#95784f" thickness={0.0015} screenspace={false} />
       </mesh>
     </group>

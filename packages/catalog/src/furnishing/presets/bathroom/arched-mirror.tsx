@@ -1,6 +1,6 @@
 import { MirrorFaceJoinery } from "./mirror-face-joinery";
 import { Outlines, ToonMaterial } from "@cabane/engine";
-import { Path, Shape } from "three";
+import { DoubleSide, Path, Shape } from "three";
 
 function arch(inset: number) {
   const radius = 0.27 - inset;
@@ -35,7 +35,7 @@ export function ArchedMirror() {
             },
           ]}
         />
-        <ToonMaterial color="#875d42" />
+        <ToonMaterial color="#977052" finish="oak" />
         <Outlines color="#72513d" thickness={0.0013} screenspace={false} />
       </mesh>
       <MirrorFaceJoinery />
@@ -53,13 +53,11 @@ export function ArchedMirror() {
             },
           ]}
         />
-        <ToonMaterial color="#a47753" />
+        <ToonMaterial color="#b18860" finish="oak" />
       </mesh>
-      <mesh name="recessed-arched-glass" position={[0, 0, -0.02]}>
-        <extrudeGeometry
-          args={[silver, { depth: 0.032, bevelEnabled: false, curveSegments: 12 }]}
-        />
-        <ToonMaterial color="#b8cbca" />
+      <mesh name="recessed-arched-glass" position={[0, 0, 0.012]}>
+        <shapeGeometry args={[silver, 24]} />
+        <ToonMaterial color="#dbd6ca" finish="mirror" side={DoubleSide} />
       </mesh>
     </group>
   );

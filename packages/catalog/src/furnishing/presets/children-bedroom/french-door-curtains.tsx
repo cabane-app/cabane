@@ -1,69 +1,78 @@
 import { ToonMaterial } from "@cabane/engine";
-import { BufferGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute } from "three";
-import { linenWeaveTexture } from "../construction/linen-weave-texture";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, TorusGeometry } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-const rod = new CylinderGeometry(0.025, 0.025, 1.76, 16)
-  .rotateZ(Math.PI / 2)
-  .translate(0, 2.26, 0.015);
-
-// One continuous panel per side. The wider bottom hem hangs in shallow scallops;
-// the doubled heading gathers into a pocket on the rod.
-function curtainPanel(side: number) {
-  const positions: number[] = [],
-    uvs: number[] = [],
-    colors: number[] = [],
-    indices: number[] = [];
-  const rows = [0, 0.017, 0.021, 0.14, 0.37, 0.62, 0.84, 0.957, 0.963, 0.994, 1];
-  const columns = 40;
-  for (const [row, v] of rows.entries()) {
-    for (let col = 0; col <= columns; col++) {
-      const u = col / columns;
-      const wave = Math.cos(8 * Math.PI * u + 0.35 * Math.sin(Math.PI * v) * Math.sin(Math.PI * u));
-      const center = side * (0.76 - 0.035 * v);
-      const width = 0.38 - 0.091 * v + 0.013 * Math.sin(2 * Math.PI * v);
-      const x = center + (u - 0.5) * width;
-      const y = 0.08 + v * 2.196 + (1 - v) ** 4 * (wave + 1) * 0.005;
-      const z = 0.04 - 0.012 * v + (0.026 - 0.014 * v) * wave;
-      const seam = v === 0.021 || v === 0.957 || col === 1 || col === columns - 1;
-      const tint = seam ? 0.87 : v <= 0.017 || v >= 0.963 ? 0.95 : 1;
-      positions.push(x, y, z);
-      uvs.push(u * 1.4, v * 6);
-      colors.push(tint, tint, tint);
-      if (row && col) {
-        const d = row * (columns + 1) + col,
-          a = d - columns - 2;
-        indices.push(a, a + 1, d, a, d, d - 1);
+// The rod fixes the pleats at the heading. The hem spreads and ripples under its own weight.
+function linenDrop(hand: number) {
+  const vertices: number[] = [];
+  const tones: number[] = [];
+  const indices: number[] = [];
+  const rows = [0, 0.01, 0.032, 0.04, 0.15, 0.34, 0.6, 0.8, 0.9, 0.96, 0.97, 0.995, 1];
+  const steps = 40;
+  for (const [j, t] of rows.entries()) {
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const phase = u * 8 * Math.PI + t * (0.32 * hand + 0.51 * Math.sin(u * 5 + hand));
+      const pleat = -Math.cos(phase);
+      const gathers = Math.sin(2 * phase + hand + t * 5);
+      const x = (u - 0.5) * (0.324 + 0.056 * t) + hand * 0.009 * Math.sin(t * Math.PI);
+      const hem = t ** 9 * (0.005 + 0.005 * pleat);
+      const y = 2.249 - t * 2.169 + hem;
+      const z = 0.0308 + 0.0328 * pleat + (0.003 * gathers + 0.001) * t;
+      vertices.push(x, y, z);
+      const seam = i === 1 || i === steps - 1 || j === 2 || j === rows.length - 3;
+      const tint = (0.86 + 0.14 * pleat) * (seam ? 0.9 : 1);
+      tones.push(tint, tint, tint);
+      if (i && j) {
+        const a = j * (steps + 1) + i;
+        indices.push(a - steps - 2, a - 1, a, a, a - steps - 1, a - steps - 2);
       }
     }
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
-  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
+  const cloth = new BufferGeometry();
+  cloth.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+  cloth.setAttribute("color", new Float32BufferAttribute(tones, 3));
+  cloth.setIndex(indices);
+  cloth.computeVertexNormals();
+  return cloth;
 }
 
-const panels = [-1, 1].map(curtainPanel);
+const drops = [linenDrop(-1), linenDrop(1)];
+const rings = Array.from({ length: 5 }, (_, i) =>
+  new TorusGeometry(0.021, 0.004, 4, 12)
+    .rotateY(Math.PI / 2)
+    .translate((i - 2) * 0.081, 2.26, 0.015),
+);
+const eyelets = mergeGeometries(rings);
+rings.forEach((g) => g.dispose());
 
 export function ChildrenBedroomFrenchDoorCurtains({ color }: { color?: string | undefined } = {}) {
   return (
     <group name="rideaux-porte-fenetre-chambre-enfant">
-      <mesh name="curtain-rod" geometry={rod} castShadow>
-        <ToonMaterial color="#d9d2c8" />
+      <mesh position={[0, 2.26, 0.015]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.013, 0.013, 1.9, 12]} />
+        <ToonMaterial color="#efe8da" />
       </mesh>
-      {panels.map((panel, i) => (
-        <mesh key={i} name="curtain-panel" geometry={panel} castShadow receiveShadow>
-          <ToonMaterial
-            color={color ?? "#d8d0c4"}
-            map={linenWeaveTexture}
-            vertexColors
-            side={DoubleSide}
-            transparent
-            opacity={0.9}
-          />
-        </mesh>
+      {[-0.76, 0.76].map((x, i) => (
+        <group key={x} position-x={x}>
+          <mesh
+            name="pleated-linen-drop"
+            geometry={drops[i]}
+            dispose={null}
+            castShadow
+            receiveShadow
+          >
+            <ToonMaterial
+              color={color ?? "#d8d0c4"}
+              finish="linen"
+              side={DoubleSide}
+              vertexColors
+            />
+          </mesh>
+          <mesh geometry={eyelets} dispose={null} castShadow receiveShadow>
+            <ToonMaterial color="#c8b49b" finish="metal" />
+          </mesh>
+        </group>
       ))}
     </group>
   );

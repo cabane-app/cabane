@@ -1,12 +1,7 @@
-import { ToonMaterial } from "@cabane/engine";
+import { CupboardInterior, GlazedUpperDoor } from "./glazed-cupboard";
+import { CounterAccessories } from "./counter-accessories";
 import { BrassCabinetHandle } from "./brass-cabinet-handle";
-import {
-  KITCHEN_CREAM,
-  KITCHEN_CREAM_LIGHT,
-  KITCHEN_STONE,
-  KitchenBox,
-  KitchenPanel,
-} from "./kitchen-finish";
+import { KITCHEN_CREAM, KitchenBox, KitchenPanel } from "./kitchen-finish";
 import { KitchenWorktop } from "./kitchen-worktop";
 
 export const KITCHEN_CEILING_MOUNT_OFFSET = 0.55;
@@ -53,69 +48,12 @@ function TallPantry() {
   );
 }
 
-function GlazedUpperDoor({
-  width,
-  position,
-}: {
-  readonly width: number;
-  readonly position: readonly [number, number, number];
-}) {
-  const height = 0.64;
-  const frame = 0.028;
-
-  return (
-    <group position={position}>
-      <mesh position={[0, 0, -0.021]}>
-        <boxGeometry args={[width - 0.035, height - 0.035, 0.032]} />
-        <ToonMaterial color="#69685f" />
-      </mesh>
-      <mesh position={[0, 0, 0.002]}>
-        <boxGeometry args={[width - 0.045, height - 0.045, 0.008]} />
-        <ToonMaterial color="#c9cfca" transparent opacity={0.24} depthWrite={false} side={2} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <KitchenBox
-          key={`vertical-${side}`}
-          size={[frame, height, 0.07]}
-          position={[side * (width / 2 - frame / 2), 0, -0.004]}
-          color={KITCHEN_CREAM_LIGHT}
-          outline="#a49c90"
-        />
-      ))}
-      {[-1, 1].map((side) => (
-        <KitchenBox
-          key={`edge-${side}`}
-          size={[width - frame * 2, frame, 0.026]}
-          position={[0, side * (height / 2 - frame / 2), 0.018]}
-          color={KITCHEN_CREAM_LIGHT}
-          outline="#a49c90"
-        />
-      ))}
-      <KitchenBox
-        size={[frame * 0.8, height - frame * 2, 0.024]}
-        position={[0, 0, 0.02]}
-        color={KITCHEN_CREAM_LIGHT}
-        outline="#a49c90"
-      />
-      {[-1, 1].map((row) => (
-        <KitchenBox
-          key={`row-${row}`}
-          size={[width - frame * 2, frame * 0.8, 0.018]}
-          position={[0, row * (height / 6), 0.02]}
-          color={KITCHEN_CREAM_LIGHT}
-          outline="#a49c90"
-        />
-      ))}
-    </group>
-  );
-}
-
 function BaseDoor({ center, width }: { readonly center: number; readonly width: number }) {
   return (
     <group position={[center, 0, 0.31]}>
       <KitchenPanel width={width - 0.008} height={0.536} position={[0, 0.367, 0.291]} />
-      <KitchenPanel width={width - 0.008} height={0.181} position={[0, 0.732, 0.291]} />
-      <BrassCabinetHandle position={[0, 0.735, 0.331]} />
+      <KitchenPanel width={width - 0.008} height={0.233} position={[0, 0.758, 0.291]} />
+      <BrassCabinetHandle position={[0, 0.78, 0.331]} />
       <BrassCabinetHandle position={[0, 0.578, 0.331]} />
     </group>
   );
@@ -126,7 +64,7 @@ function UpperDoor({ cabinet }: { readonly cabinet: (typeof upperCabinets)[numbe
   if (cabinet.kind === "glass") {
     return (
       <group position={[cabinet.center, KITCHEN_CEILING_MOUNT_OFFSET, 0.25]}>
-        <GlazedUpperDoor width={cabinet.width - 0.006} position={[0, 1.35, 0.235]} />
+        <GlazedUpperDoor width={cabinet.width - 0.006} />
         <BrassCabinetHandle
           position={[cabinet.handleSide * (cabinet.width / 2 - 0.017), 1.13, 0.303]}
           vertical
@@ -151,29 +89,42 @@ export function KitchenCabinetry() {
       <TallPantry />
       <KitchenBox size={[2.91, 0.095, 0.45]} position={[2.245, 0.0475, 0.265]} color="#94877a" />
       <KitchenBox size={[2.93, 0.635, 0.56]} position={[2.245, 0.41, 0.31]} color={KITCHEN_CREAM} />
-      <KitchenBox size={[1.5, 0.108, 0.56]} position={[1.53, 0.78, 0.31]} color={KITCHEN_CREAM} />
-      <KitchenBox size={[0.9, 0.108, 0.56]} position={[3.26, 0.78, 0.31]} color={KITCHEN_CREAM} />
-      <KitchenBox size={[0.53, 0.108, 0.06]} position={[2.545, 0.78, 0.56]} color={KITCHEN_CREAM} />
+      <KitchenBox
+        size={[1.5, 0.1595, 0.56]}
+        position={[1.53, 0.80575, 0.31]}
+        color={KITCHEN_CREAM}
+      />
+      <KitchenBox
+        size={[0.9, 0.1595, 0.56]}
+        position={[3.26, 0.80575, 0.31]}
+        color={KITCHEN_CREAM}
+      />
+      <KitchenBox
+        size={[0.53, 0.1595, 0.06]}
+        position={[2.545, 0.80575, 0.56]}
+        color={KITCHEN_CREAM}
+      />
       {baseCabinets
         .filter((cabinet) => cabinet.kind === "door")
         .map((cabinet) => (
           <BaseDoor key={cabinet.center} center={cabinet.center} width={cabinet.width - 0.006} />
         ))}
       <KitchenBox
-        size={[3.04, UPPER_CABINET_HEIGHT, 0.4]}
-        position={[2.3, UPPER_CABINET_CENTER_Y, 0.25]}
+        size={[1.61, UPPER_CABINET_HEIGHT, 0.4]}
+        position={[1.585, UPPER_CABINET_CENTER_Y, 0.25]}
+        color={KITCHEN_CREAM}
+      />
+      <CupboardInterior y={UPPER_CABINET_CENTER_Y} />
+      <KitchenBox
+        size={[0.23, UPPER_CABINET_HEIGHT, 0.4]}
+        position={[3.705, UPPER_CABINET_CENTER_Y, 0.25]}
         color={KITCHEN_CREAM}
       />
       {upperCabinets.map((cabinet) => (
         <UpperDoor key={cabinet.center} cabinet={cabinet} />
       ))}
       <KitchenWorktop />
-      <KitchenBox
-        size={[2.98, 0.19, 0.035]}
-        position={[2.27, 1.005, 0.035]}
-        color={KITCHEN_STONE}
-        outline="#94897d"
-      />
+      <CounterAccessories />
     </group>
   );
 }

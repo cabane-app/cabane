@@ -32,7 +32,7 @@ export function NightstandBase() {
       castShadow
       receiveShadow
     >
-      <ToonMaterial color="#b99262" />
+      <ToonMaterial color="#9d7e5d" finish="oak" />
     </mesh>
   );
 }

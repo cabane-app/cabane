@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useContext, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { BufferGeometry, DataTexture, Mesh, Object3D, ShaderMaterial } from "three";
 import { contactFragment, contactVertex } from "./contact-shader";
@@ -8,20 +8,26 @@ import { observeSceneWalkColliders } from "../navigation/scene-walk-colliders";
 import { useTerrainSurface } from "../terrain/TerrainSurface";
 import type { packItemContacts } from "./contact-geometry";
 import { FloorContactBake } from "./floor-contact-bake";
+import { SceneLightWallMaskContext } from "../scene-light-wall-mask";
+import { bakeAmbientVolume } from "./ambient-volume";
 
 type ContactUniforms = { outlines: { value: DataTexture | null } };
 
 export function ItemContactShadows({
   floor,
   items,
+  walk,
 }: {
   floor: FloorSpec;
   items: readonly SceneItemSpec[];
+  walk?: boolean;
 }) {
   const meshRef =
     useRef<Mesh<BufferGeometry, ShaderMaterial & { uniforms: ContactUniforms }>>(null);
   const uniforms = useMemo<ContactUniforms>(() => ({ outlines: { value: null } }), []);
   const job = useRef<ReturnType<FloorContactBake["update"]> | null>(null);
+  const lighting = useContext(SceneLightWallMaskContext)?.lighting;
+  const volume = useRef<ReturnType<typeof bakeAmbientVolume> | null>(null);
   const active = useRef<ReturnType<typeof packItemContacts> | null>(null);
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
@@ -71,6 +77,7 @@ export function ItemContactShadows({
       )
         cache.current = { root, floor, terrain, bake: new FloorContactBake(root) };
       job.current = cache.current.bake.update(layout);
+      volume.current = null;
       invalidate();
     };
     schedule(false);
@@ -78,14 +85,45 @@ export function ItemContactShadows({
     return observeSceneWalkColliders(scene, () => schedule(true));
   }, [scene, invalidate, floor, layout, terrain]);
 
+  useLayoutEffect(() => {
+    if (!walk || !lighting) return;
+    return () => {
+      volume.current = null;
+      lighting.occlusion?.dispose();
+      lighting.occlusion = undefined;
+    };
+  }, [walk, lighting, floor, layout, terrain]);
+
   useFrame(() => {
     const mesh = meshRef.current;
-    if (!job.current || !mesh) return;
+    if (!mesh) return;
     const deadline = performance.now() + 3;
+    if (!job.current) {
+      if (!walk || !lighting?.windows || !cache.current) return;
+      if (!volume.current) {
+        if (lighting.occlusion) return;
+        volume.current = bakeAmbientVolume(cache.current.bake.furnishings(), lighting.windows);
+      }
+      do {
+        const step = volume.current.next();
+        if (step.done) {
+          lighting.occlusion?.dispose();
+          lighting.occlusion = step.value;
+          volume.current = null;
+          return;
+        }
+      } while (performance.now() < deadline);
+      invalidate();
+      return;
+    }
     do {
       const part = job.current.next();
       if (part.done) {
         job.current = null;
+        if (walk && lighting?.windows && cache.current) {
+          volume.current = bakeAmbientVolume(cache.current.bake.furnishings(), lighting.windows);
+          invalidate();
+        }
         if (part.value) {
           const previous = active.current;
           active.current = part.value;

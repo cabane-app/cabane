@@ -12,41 +12,49 @@ const growth: HouseplantGrowth = {
 };
 // Aspidistra petioles rise independently from the soil; older outer blades arch outward.
 for (const [i, [x, y, z]] of [
-  [-0.32, 0.67, 0.03],
-  [0.28, 0.73, 0.12],
+  [-0.32, 0.605, 0.03],
+  [0.28, 0.67, 0.12],
   [-0.19, 0.79, -0.18],
   [0.19, 0.88, -0.16],
   [-0.12, 0.9, 0.19],
-  [-0.08, 1.08, -0.12],
-  [0.14, 1.0, 0.08],
+  [-0.146, 0.961, -0.12],
+  [0.174, 0.91, 0.115],
   [0.04, 0.73, 0.22],
-  [0.02, 0.98, -0.2],
+  [0.061, 0.923, -0.2],
   [-0.24, 0.8, 0.125],
   [0.21, 0.63, -0.04],
-  [0.075, 1.04, -0.035],
+  [0.112, 0.988, -0.035],
 ].entries()) {
-  const start: Point = [x * 0.33, 0.42 + (y - 0.62) * 0.62, z * 0.33];
+  const start: Point = [x * 0.21, 0.52 + (y - 0.62) * 0.45, z * 0.21];
   growth.stems.push([[x * 0.13, 0.31, z * 0.13], start, 0.009, 0.005]);
   growth.leaves.push({
     start,
     tip: [x, y, z],
-    width: 0.052 + 0.008 * (i % 3),
-    arch: 0.067 + 0.032 * (i % 3),
+    width: 0.039 + 0.007 * (i % 3),
+    arch: 0.121 + 0.038 * (i % 3),
     roll: 0.28 + Math.sin(i * 2.4) * 0.72,
-    color: ["#66885c", "#789767", "#608259"][i % 3],
+    color: ["#738d40", "#7d9849", "#6b8641"][i % 3],
   });
 }
 
 export function PottedPlant({
-  potColor = "#c6785e",
+  potColor = "#bd9072",
+  glazed = false,
   potOutlineColor = "#75493c",
 }: {
   potColor?: string;
+  glazed?: boolean;
   potOutlineColor?: string;
 }) {
   return (
     <group name="potted-plant">
-      <HouseplantPot radius={0.22} height={0.36} color={potColor} outline={potOutlineColor} />
+      <HouseplantPot
+        radius={0.22}
+        height={0.36}
+        color={potColor}
+        outline={potOutlineColor}
+        glazed={glazed}
+      />
       <HouseplantFoliage growth={growth} />
     </group>
   );

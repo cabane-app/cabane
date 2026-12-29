@@ -1,6 +1,5 @@
 import { ToonMaterial } from "@cabane/engine";
-import { BoxGeometry, Path, Shape } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { ExtrudeGeometry, Path, Shape } from "three";
 
 function framedDoor(width: number, height: number, stile: number) {
   const half = width / 2,
@@ -22,12 +21,27 @@ function framedDoor(width: number, height: number, stile: number) {
 }
 
 const slattedFrame = framedDoor(0.49, 0.616, 0.038);
+const pull = new Path();
+pull.absarc(0.226, 0.176, 0.012, 0, 2 * Math.PI, true);
+slattedFrame.holes.push(pull);
 const panelFrame = framedDoor(0.366, 0.657, 0.04);
-const louvers = mergeGeometries(
-  Array.from({ length: 8 }, (_, i) =>
-    new BoxGeometry(0.42, 0.067, 0.017).rotateX(-0.27).translate(0, (i - 3.5) * 0.065, 0.005),
-  ),
-);
+// A pitched blade with a thin eased nose casts a separate shadow on the next blade.
+const blades = Array.from({ length: 14 }, (_, i) => {
+  const y = (i - 6.5) * 0.0385;
+  const blade = new Shape();
+  blade.moveTo(-0.003, y + 0.0185);
+  blade.lineTo(-0.012, y + 0.0185);
+  blade.lineTo(-0.025, y - 0.014);
+  blade.lineTo(-0.024, y - 0.018);
+  blade.lineTo(-0.021, y - 0.019);
+  blade.lineTo(-0.003, y - 0.014);
+  blade.closePath();
+  return blade;
+});
+const louvers = new ExtrudeGeometry(blades, { depth: 0.414, bevelEnabled: false })
+  .rotateY(Math.PI / 2)
+  .translate(-0.207, 0, 0);
+
 export function VanityDoor({ louvered = false, color }: { louvered?: boolean; color: string }) {
   return (
     <group>
@@ -44,11 +58,11 @@ export function VanityDoor({ louvered = false, color }: { louvered?: boolean; co
             },
           ]}
         />
-        <ToonMaterial color={color} />
+        <ToonMaterial color={color} finish="oak" />
       </mesh>
       {louvered ? (
         <mesh geometry={louvers} castShadow receiveShadow>
-          <ToonMaterial color="#a87550" />
+          <ToonMaterial color="#b9895b" finish="oak" />
         </mesh>
       ) : (
         <mesh position={[0, 0, 0.001]} receiveShadow>

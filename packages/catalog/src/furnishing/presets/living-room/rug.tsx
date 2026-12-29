@@ -1,6 +1,7 @@
 import { ToonMaterial, type SceneItemSize } from "@cabane/engine";
 import { RugSelvedge } from "./rug-selvedge";
 import { FluffyRugLayers } from "./fluffy-rug-layers";
+import { RoseRugArches } from "./rose-rug-arches";
 import { RoundedFurniturePanel } from "../construction";
 
 export const NEUTRAL_AREA_RUG_SIZE = [2, 0.015, 3] as const;
@@ -16,6 +17,7 @@ function NeutralRugLayers({ color }: { color?: string | undefined }) {
     <>
       <RoundedFurniturePanel
         name="area-rug-field"
+        finish="linen"
         size={[2, 0.01, 2.934]}
         position={[0, 0.005, 0]}
         color={color ?? "#d8cfbd"}
@@ -26,14 +28,14 @@ function NeutralRugLayers({ color }: { color?: string | undefined }) {
       {/* Border tops at 12 mm; bands top at 15 mm, avoiding coplanar faces. */}
       <mesh name="area-rug-border" position={[0, 0.011, 0]} receiveShadow>
         <boxGeometry args={[1.91, 0.002, 2.91]} />
-        <ToonMaterial color={color ?? "#c5b79f"} />
+        <ToonMaterial finish="linen" color={color ?? "#c5b79f"} />
       </mesh>
       {[-0.74, 0.74].map((x) => (
         <group key={x}>
           {[-0.055, 0, 0.055].map((offset, j) => (
             <mesh key={offset} position={[x + offset, 0.013, 0]} receiveShadow>
               <boxGeometry args={[j === 1 ? 0.043 : 0.014, 0.004, 2.77]} />
-              <ToonMaterial color={j === 1 ? "#aaa48d" : "#d6c8af"} />
+              <ToonMaterial finish="linen" color={j === 1 ? "#aaa48d" : "#d6c8af"} />
             </mesh>
           ))}
         </group>
@@ -49,7 +51,7 @@ function NeutralRugLayers({ color }: { color?: string | undefined }) {
                 receiveShadow
               >
                 <boxGeometry args={[0.018, 0.004, 0.365]} />
-                <ToonMaterial color="#aaa48d" />
+                <ToonMaterial finish="linen" color="#aaa48d" />
               </mesh>
             )),
           )}
@@ -73,6 +75,7 @@ function ColorfulRugLayers({
       {/* Field top is 13 mm. Every colored overlay is 2 mm thick and tops at 15 mm. */}
       <RoundedFurniturePanel
         name="area-rug-field"
+        finish="linen"
         size={[2, 0.013, 2.934]}
         position={[0, 0.0065, 0]}
         color={color ?? style.field}
@@ -82,13 +85,13 @@ function ColorfulRugLayers({
       {[-0.945, 0.945].map((x) => (
         <mesh key={`side-${x}`} name="area-rug-border-side" position={[x, 0.014, 0]} receiveShadow>
           <boxGeometry args={[0.06, 0.002, 2.91]} />
-          <ToonMaterial color={style.border} />
+          <ToonMaterial finish="linen" color={style.border} />
         </mesh>
       ))}
       {[-1.425, 1.425].map((z) => (
         <mesh key={`end-${z}`} name="area-rug-border-end" position={[0, 0.014, z]} receiveShadow>
           <boxGeometry args={[1.83, 0.002, 0.06]} />
-          <ToonMaterial color={style.border} />
+          <ToonMaterial finish="linen" color={style.border} />
         </mesh>
       ))}
       {style.blocks.map(([x, z, width, depth, color, angle = 0], index) => (
@@ -100,7 +103,7 @@ function ColorfulRugLayers({
           receiveShadow
         >
           <boxGeometry args={[width, 0.002, depth]} />
-          <ToonMaterial color={color} />
+          <ToonMaterial finish="linen" color={color} />
         </mesh>
       ))}
     </>
@@ -119,7 +122,12 @@ export function NeutralAreaRug({
 }) {
   return (
     <group name="neutral-area-rug" scale={[size[0] / 2, size[1] / 0.015, size[2] / 3]}>
-      {variant === "fluffy" ? (
+      {variant === "terracotta" ? (
+        <>
+          <FluffyRugLayers color={color ?? "#d79b91"} raisedPattern />
+          <RoseRugArches />
+        </>
+      ) : variant === "fluffy" ? (
         <FluffyRugLayers color={color} />
       ) : isColorfulRugVariant(variant) ? (
         <ColorfulRugLayers variant={variant} color={color} />

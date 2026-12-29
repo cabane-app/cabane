@@ -1,6 +1,7 @@
 import { useGraphicsFeature } from "./graphics-features";
 import { DashboardRenderFailureContext, DashboardSceneReadyContext } from "./DashboardSceneReady";
 import { SceneEnvironment } from "./SceneEnvironment";
+import { SurfaceScans } from "./InteriorLighting";
 import { SceneStyleContext, useSceneStyle } from "./scene-style";
 import { ImportedContourMask } from "./imported-models/contour-mask";
 import { contourFragmentShader } from "./scene-contour-shader";
@@ -123,7 +124,6 @@ function SceneContourPass({
     return () => gl.domElement.removeEventListener("webglcontextrestored", restored);
   }, [gl, resources, prepareMaterials]);
   useEffect(() => {
-    resources.material.uniforms.inkStrength.value = detailedFinishes ? 0.35 : 0.72;
     resources.material.uniforms.simsStyle.value = style === "sims";
     resources.material.uniforms.studioLighting.value = studioLighting && style === "default";
     resources.material.uniforms.contactShading.value = contactShading && style === "default";
@@ -156,6 +156,11 @@ function SceneContourPass({
     material.uniforms.nearPlane.value = lens.near;
     material.uniforms.farPlane.value = lens.far;
     material.uniforms.perspective.value = Boolean(lens.isPerspectiveCamera);
+    material.uniforms.inkStrength.value = detailedFinishes
+      ? lens.isPerspectiveCamera
+        ? 0.1
+        : 0.35
+      : 0.72;
     // Sample symmetrically at fractional DPR. Half-texel ties in nearest depth
     // filtering can otherwise pick different distances on opposite slopes.
     const step = Math.max(1, Math.round(gl.getPixelRatio()));
@@ -244,6 +249,7 @@ export function StylizedScene({
   const style = useSceneStyle();
   const studioLighting = useGraphicsFeature("lighting");
   const dashboardReady = useContext(DashboardSceneReadyContext);
+  const finishes = useGraphicsFeature("finishes");
   const lightWalls = useMemo(() => new SceneLightWallMask(), []);
   const environmentPending = useRef(true);
   useEffect(() => () => lightWalls.dispose(), [lightWalls]);
@@ -254,6 +260,7 @@ export function StylizedScene({
           {(active || prepareMaterials) && studioLighting && style === "default" && (
             <SceneEnvironment active={active} pending={environmentPending} />
           )}
+          {active && finishes && style === "default" && <SurfaceScans />}
           {children}
         </SceneStyleContext.Provider>
         {enabled && (

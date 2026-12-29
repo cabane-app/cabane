@@ -29,6 +29,12 @@ export class FloorContactBake {
 
   constructor(private readonly floor: Object3D) {}
 
+  *furnishings() {
+    for (const { root, receiver } of this.items.values()) {
+      if (receiver && !root.userData.deviceBindingId) yield receiver;
+    }
+  }
+
   private invalidateSupports(bounds: Box3 | undefined) {
     if (!bounds || bounds.isEmpty() || this.pendingProjections.size === this.items.size) return;
     for (const item of this.items.values()) {

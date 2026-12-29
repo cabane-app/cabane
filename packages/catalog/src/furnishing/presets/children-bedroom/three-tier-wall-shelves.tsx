@@ -1,39 +1,43 @@
-import { CabinetPiece, cabinetBoard, joinCabinetParts } from "../construction/cabinet-joinery";
-import { oakGrainTexture } from "../construction/oak-grain-texture";
-import { seatedBears } from "./shelf-plush";
-import { shelfBoards } from "./wall-shelf-boards";
-
-const tiers = [
-  [0, 0],
-  [0.36, 0.15],
-  [0.72, 0.3],
-] as const;
-const boards = shelfBoards(tiers);
-// Twin continuous mounting standards pass through all three treads.
-const standards = joinCabinetParts(
-  [0.035, 0.24].map((z) => cabinetBoard(0.026, 0.81, 0.032, -0.137, 0.396, z, 0.005)),
-);
-const lips = joinCabinetParts(
-  tiers.map(([y, z]) => cabinetBoard(0.019, 0.025, 0.552, 0.13, y + 0.03, z, 0.006)),
-);
-const toyColors = [["#d79d9c"], ["#e3c0b2"], ["#9eafa2", "#d6a06c"]];
-
-const bears = seatedBears(
-  tiers.flatMap(([y, z], tier) =>
-    toyColors[tier].map((color, i) => ({
-      color,
-      position: [0.068, y + 0.022, z + (i === 0 ? -0.13 : 0.13)] as [number, number, number],
-    })),
-  ),
-);
+import { ToonMaterial } from "@cabane/engine";
+import { ShelfPlush } from "./shelf-plush";
+import { ToyTrain } from "./toy-train";
+import { blushBear, oatBear, storageGiraffe } from "./nursery-plush";
 
 export function ThreeTierWallShelves() {
   return (
     <group name="etageres-murales-bedroom-three-photo">
-      <CabinetPiece geometry={boards} color="#bd895d" map={oakGrainTexture} outline="#806047" />
-      <CabinetPiece name="three-tier-wall-standards" geometry={standards} color="#967355" />
-      <CabinetPiece geometry={lips} color="#c99b6d" />
-      {bears}
+      {[0, 0.36, 0.72].map((y, index) => (
+        <group key={y} position={[0, y, index * 0.15]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[0.3, 0.045, 0.58]} />
+            <ToonMaterial color="#b78257" finish="oak-horizontal" />
+          </mesh>
+          <mesh position={[0.136, 0.037, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.022, 0.03, 0.563]} />
+            <ToonMaterial color="#cc986a" finish="oak-horizontal" />
+          </mesh>
+        </group>
+      ))}
+      <group position={[0.031, 0.022, 0]} rotation-y={-Math.PI / 2}>
+        <ToyTrain />
+      </group>
+      <ShelfPlush geometry={oatBear} position={[0.046, 0.382, -0.01]} facing={1.23} />
+      <ShelfPlush geometry={blushBear} position={[0.047, 0.382, 0.15]} facing={1.07} />
+      <ShelfPlush
+        geometry={storageGiraffe}
+        position={[0.015, 0.385, 0.302]}
+        facing={1.35}
+        scale={0.46}
+      />
+      <ShelfPlush geometry={blushBear} position={[0.041, 0.742, 0.44]} facing={1.19} scale={1.21} />
+      <mesh position={[0.018, 0.771, 0.166]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.034, 0.055, 0.057, 16]} />
+        <ToonMaterial finish="oak-horizontal" color="#815039" />
+      </mesh>
+      <mesh position={[0.018, 0.846, 0.166]} castShadow receiveShadow>
+        <sphereGeometry args={[0.058, 12, 8]} />
+        <ToonMaterial finish="ceramic" color="#f0ddbd" />
+      </mesh>
     </group>
   );
 }

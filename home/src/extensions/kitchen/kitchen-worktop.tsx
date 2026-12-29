@@ -1,11 +1,11 @@
 import { ToonMaterial } from "@cabane/engine";
 import { KITCHEN_STONE, type KitchenVector3 } from "./kitchen-finish";
-import { MilledSurface, type Face } from "./milled-surface";
+import { block, MilledSurface, type Face } from "./milled-surface";
 
 type Point = readonly [number, number];
 const top = 0.9175,
-  bottom = 0.8325,
-  edge = 0.005;
+  bottom = 0.8855,
+  edge = 0.003;
 // Insets are applied to all exposed contours, including the sink's cut edge.
 function perimeter(e: number): Point[] {
   return [
@@ -32,7 +32,13 @@ function opening(e: number): Point[] {
 function at([x, z]: Point, y: number): KitchenVector3 {
   return [x, y, z];
 }
-const faces: Face[] = [];
+// Wrap the upstand around the stepped corner, leaving the full-depth return clear.
+const faces: Face[] = [
+  ...block([2.267, top + 0.08, 0.028], [2.974, 0.16, 0.024]),
+  ...block([3.742, top + 0.08, 0.148], [0.024, 0.16, 0.216]),
+  ...block([3.837, top + 0.08, 0.268], [0.214, 0.16, 0.024]),
+  ...block([3.932, top + 0.08, 0.957], [0.024, 0.16, 1.354]),
+];
 for (const outline of [perimeter, opening]) {
   const rim = outline(0),
     inset = outline(edge);
@@ -93,9 +99,9 @@ for (let i = 1; i < xs.length; i++)
   }
 export function KitchenWorktop() {
   return (
-    <mesh castShadow receiveShadow>
+    <mesh name="quartz-worktop" castShadow receiveShadow>
       <MilledSurface faces={faces} />
-      <ToonMaterial color={KITCHEN_STONE} />
+      <ToonMaterial color={KITCHEN_STONE} finish="stone" />
     </mesh>
   );
 }

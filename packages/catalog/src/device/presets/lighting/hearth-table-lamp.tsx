@@ -1,45 +1,74 @@
-import { Outlines, ToonMaterial } from "@cabane/engine";
-import type { HomeDeviceModelProps } from "@cabane/engine";
-import { Vector2 } from "three";
+import { Outlines, ToonMaterial, type HomeDeviceModelProps } from "@cabane/engine";
+import { DoubleSide, Vector2 } from "three";
 import { connectedLightBulbFinish } from "./connected-light-finish";
 
 export const HEARTH_TABLE_LAMP_SIZE = [0.15, 0.25, 0.15] as const;
 
-const baseProfile = [
+const profile = (points: [number, number][]) =>
+  points.map(([radius, height]) => new Vector2(radius, height));
+
+const baseProfile = profile([
   [0, 0.003],
-  [0.063, 0.003],
-  [0.071, 0.008],
+  [0.065, 0.003],
+  [0.071, 0.005],
+  [0.074, 0.009],
   [0.075, 0.014],
-  [0.075, 0.036],
-  [0.073, 0.041],
-  [0.044, 0.06],
-  [0.039, 0.065],
-  [0.039, 0.083],
-  [0.042, 0.085],
-  [0.042, 0.089],
-  [0, 0.089],
-].map(([radius, height]) => new Vector2(radius, height));
-const chimneyProfile = [
-  [0.033, 0.092],
-  [0.04, 0.096],
-  [0.047, 0.107],
-  [0.05, 0.12],
-  [0.05, 0.192],
-  [0.049, 0.204],
-  [0.044, 0.216],
-  [0.035, 0.227],
-  [0.029, 0.237],
-  [0.028, 0.248],
-].map(([radius, height]) => new Vector2(radius, height));
-const bulbProfile = [
-  [0.009, 0.1],
+  [0.075, 0.035],
+  [0.074, 0.04],
+  [0.071, 0.044],
+  [0.066, 0.046],
+  [0.044, 0.047],
+  [0.04, 0.049],
+  [0.039, 0.052],
+  [0, 0.052],
+]);
+
+const burnerProfile = profile([
+  [0.037, 0.051],
+  [0.037, 0.055],
+  [0.029, 0.057],
+  [0.025, 0.061],
+  [0.025, 0.074],
+  [0.028, 0.078],
+  [0.037, 0.081],
+  [0.04, 0.085],
+  [0.04, 0.09],
+  [0.036, 0.0915],
+  [0.034, 0.09],
+  [0.013, 0.09],
+  [0.011, 0.102],
+  [0, 0.102],
+]);
+
+// The open chimney flares at the lip, then curls back to catch grazing light.
+const chimneyProfile = profile([
+  [0.032, 0.089],
+  [0.033, 0.096],
+  [0.043, 0.107],
+  [0.049, 0.12],
+  [0.052, 0.137],
+  [0.052, 0.162],
+  [0.05, 0.18],
+  [0.045, 0.197],
+  [0.034, 0.217],
+  [0.03, 0.228],
+  [0.03, 0.236],
+  [0.033, 0.243],
+  [0.036, 0.246],
+  [0.035, 0.249],
+  [0.033, 0.25],
+  [0.031, 0.248],
+]);
+
+const bulbProfile = profile([
+  [0.009, 0.101],
   [0.014, 0.108],
   [0.017, 0.12],
   [0.016, 0.132],
   [0.012, 0.147],
   [0.006, 0.16],
   [0, 0.166],
-].map(([radius, height]) => new Vector2(radius, height));
+]);
 
 /** Surface-contact lantern with an open glass chimney and candle bulb. */
 export function HearthTableLampModel({ state, visualState }: HomeDeviceModelProps) {
@@ -47,35 +76,38 @@ export function HearthTableLampModel({ state, visualState }: HomeDeviceModelProp
   return (
     <group name={`device-state-${visualState}`}>
       <mesh position={[0, 0.002, 0]}>
-        <cylinderGeometry args={[0.064, 0.064, 0.004, 32]} />
-        <ToonMaterial color="#37362f" />
+        <cylinderGeometry args={[0.064, 0.064, 0.004, 24]} />
+        <ToonMaterial color="#554b3c" />
       </mesh>
-      <mesh name="hearth-base" castShadow>
-        <latheGeometry args={[baseProfile, 32]} />
-        <ToonMaterial color="#d6d0b9" />
+      <mesh name="hearth-base" castShadow receiveShadow>
+        <latheGeometry args={[baseProfile, 24]} />
+        <ToonMaterial color="#eae1cf" finish="ceramic" />
         <Outlines color="#8c8878" thickness={0.0005} screenspace={false} />
       </mesh>
-      <mesh position={[0, 0.091, 0]} castShadow>
-        <cylinderGeometry args={[0.035, 0.035, 0.004, 24]} />
-        <ToonMaterial color="#aa9153" />
+      <mesh name="hearth-burner" castShadow receiveShadow>
+        <latheGeometry args={[burnerProfile, 20]} />
+        <ToonMaterial color="#ce9d54" finish="metal" />
       </mesh>
-      <mesh position={[0, 0.097, 0]}>
-        <cylinderGeometry args={[0.011, 0.013, 0.009, 16]} />
-        <ToonMaterial color="#b59a59" />
-      </mesh>
-      <group position={[0.044, 0.074, 0]} rotation={[0, 0, -Math.PI / 2]}>
+      <group position={[0.025, 0.068, 0]} rotation={[0, 0, -Math.PI / 2]}>
         <mesh>
-          <cylinderGeometry args={[0.003, 0.003, 0.016, 12]} />
-          <ToonMaterial color="#9f8145" />
+          <cylinderGeometry args={[0.0025, 0.0025, 0.026, 10]} />
+          <ToonMaterial color="#9d7943" finish="metal" />
         </mesh>
-        <mesh position={[0, 0.009, 0]}>
-          <cylinderGeometry args={[0.008, 0.009, 0.004, 20]} />
-          <ToonMaterial color="#c0a361" />
+        <mesh position={[0, 0.013, 0]}>
+          <cylinderGeometry args={[0.008, 0.009, 0.004, 16]} />
+          <ToonMaterial color="#dcb26e" finish="metal" />
         </mesh>
       </group>
       <mesh name="hearth-bulb">
-        <latheGeometry args={[bulbProfile, 20]} />
-        <ToonMaterial color="#edc180" transparent opacity={0.42} depthWrite={false} side={2} />
+        <latheGeometry args={[bulbProfile, 16]} />
+        <ToonMaterial
+          color="#f0c991"
+          finish="glass"
+          transparent
+          opacity={0.33}
+          depthWrite={false}
+          side={DoubleSide}
+        />
       </mesh>
       {[-0.004, 0.004].map((x) => (
         <mesh key={x} name="hearth-filament" position={[x, 0.126, 0]}>
@@ -88,12 +120,15 @@ export function HearthTableLampModel({ state, visualState }: HomeDeviceModelProp
         </mesh>
       ))}
       <mesh name="hearth-chimney">
-        <latheGeometry args={[chimneyProfile, 32]} />
-        <ToonMaterial color="#e2e9df" transparent opacity={0.16} depthWrite={false} side={2} />
-      </mesh>
-      <mesh position={[0, 0.2485, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.028, 0.0015, 6, 32]} />
-        <ToonMaterial color="#bbc4b6" transparent opacity={0.55} depthWrite={false} />
+        <latheGeometry args={[chimneyProfile, 24]} />
+        <ToonMaterial
+          color="#e5eee7"
+          finish="glass"
+          transparent
+          opacity={0.14}
+          depthWrite={false}
+          side={DoubleSide}
+        />
       </mesh>
     </group>
   );

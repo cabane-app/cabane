@@ -1,4 +1,5 @@
 import { ApartmentFloors } from "./building/ApartmentFloors";
+import { WindowLighting } from "./InteriorLighting";
 import { TerrainSurfaceContext, useSceneTerrain } from "./terrain/TerrainSurface";
 import { DioramaFrameContext, DioramaGround } from "./architecture-scene/DioramaGround";
 import { homeGroundFrame, orbitDioramaFrame } from "./architecture-scene/diorama-frame";
@@ -85,6 +86,7 @@ export const ArchitectureScene = memo(function ArchitectureScene({
   );
   const style = useContext(SceneStyleContext);
   const contacts = useGraphicsFeature("contact");
+  const lighting = useGraphicsFeature("lighting");
   const framedGround = useGraphicsFeature("grounds");
   const inheritedFrame = useContext(DioramaFrameContext);
   const siteFrame = useMemo(
@@ -174,6 +176,9 @@ export const ArchitectureScene = memo(function ArchitectureScene({
     <SceneRoomSelection.Provider value={selectedRoomId}>
       <TerrainSurfaceContext.Provider value={view === "plan" ? null : terrain}>
         <group name="architecture-scene" position={[0, offset, 0]}>
+          {walkMode && lighting && style === "default" && viewedFloor && (
+            <WindowLighting floor={viewedFloor} elevation={activeElevation + offset} />
+          )}
           {apartmentFloor > 0 && lowest && contextBounds && view !== "plan" && (
             <>
               <ApartmentFloors floor={lowest} count={apartmentFloor} base={base} />

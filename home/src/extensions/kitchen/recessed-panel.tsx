@@ -1,4 +1,4 @@
-import { ToonMaterial } from "@cabane/engine";
+import { ToonMaterial, type ToonMaterialProps } from "@cabane/engine";
 import { MilledSurface, type Face } from "./milled-surface";
 import type { KitchenVector3 } from "./kitchen-finish";
 
@@ -7,12 +7,14 @@ export function RecessedPanel({
   rings,
   position,
   color,
+  finish,
   rotation = [0, 0, 0],
 }: {
   readonly rings: readonly KitchenVector3[];
   readonly position: KitchenVector3;
   readonly rotation?: KitchenVector3;
   readonly color: string;
+  readonly finish?: ToonMaterialProps["finish"];
 }) {
   const faces: Face[] = [];
   const corners = rings.map(
@@ -36,7 +38,7 @@ export function RecessedPanel({
   return (
     <mesh position={position} rotation={[...rotation]} castShadow receiveShadow>
       <MilledSurface faces={faces} />
-      <ToonMaterial color={color} />
+      <ToonMaterial color={color} finish={finish} />
     </mesh>
   );
 }

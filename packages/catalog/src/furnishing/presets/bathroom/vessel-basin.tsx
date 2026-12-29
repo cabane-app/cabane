@@ -26,17 +26,38 @@ const porcelain = [
   [0.022, 0.012],
 ].map(([r, y]) => new Vector2(r, y));
 
-export function VesselBasin({ color }: { color: string }) {
+// A slim straight-sided vessel with a radiused foot, rolled rim and a gentle fall to the waste.
+const cylinder = [
+  [0.048, 0],
+  [0.202, 0],
+  [0.208, 0.001],
+  [0.212, 0.004],
+  [0.213, 0.009],
+  [0.213, 0.139],
+  [0.212, 0.142],
+  [0.21, 0.143],
+  [0.207, 0.143],
+  [0.205, 0.142],
+  [0.204, 0.139],
+  [0.204, 0.055],
+  [0.201, 0.045],
+  [0.195, 0.039],
+  [0.182, 0.035],
+  [0.022, 0.025],
+  [0.022, 0.012],
+].map(([r, y]) => new Vector2(r, y));
+
+export function VesselBasin({ color, low = false }: { color: string; low?: boolean }) {
   return (
     <group name="vanity-vessel-basin">
       <mesh castShadow receiveShadow>
-        <latheGeometry args={[porcelain, 32]} />
-        <ToonMaterial color={color} />
+        <latheGeometry args={low ? [cylinder, 40] : [porcelain, 32]} />
+        <ToonMaterial color={color} finish="ceramic" />
         <Outlines color="#aca699" thickness={0.0012} screenspace={false} />
       </mesh>
       <mesh name="pop-up-drain" position={[0, 0.026, 0]}>
         <cylinderGeometry args={[0.025, 0.021, 0.006, 20]} />
-        <ToonMaterial color="#a4aca9" />
+        <ToonMaterial color="#a4aca9" finish="metal" />
       </mesh>
     </group>
   );

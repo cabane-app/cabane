@@ -1,27 +1,38 @@
-import { CylinderGeometry, ExtrudeGeometry, Shape } from "three";
+import { ExtrudeGeometry, Shape } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-const spindles = Array.from({ length: 15 }, (_, index) => {
-  const spindle = new CylinderGeometry(0.01, 0.012, 0.549, 10);
-  spindle.translate(0, 0.585, (index - 7) * 0.087);
-  return spindle;
-});
+// Octagonal section gives the lacquered slats a small highlight on each turned edge.
+const section = new Shape();
+section.moveTo(-0.009, -0.013);
+section.lineTo(-0.006, -0.016);
+section.lineTo(0.006, -0.016);
+section.lineTo(0.009, -0.013);
+section.lineTo(0.009, 0.013);
+section.lineTo(0.006, 0.016);
+section.lineTo(-0.006, 0.016);
+section.lineTo(-0.009, 0.013);
+section.closePath();
+const spindles = Array.from({ length: 16 }, (_, index) =>
+  new ExtrudeGeometry(section, { depth: 0.514, bevelEnabled: false })
+    .rotateX(-Math.PI / 2)
+    .translate(0, 0.345, (index - 7.5) * 0.084),
+);
 export const cribSpindles = mergeGeometries(spindles);
 spindles.forEach((spindle) => spindle.dispose());
 
-// One continuous end panel, with an arched crest and a swept cutaway below.
 const end = new Shape();
-end.moveTo(-0.346, 0.238);
-end.quadraticCurveTo(0, 0.315, 0.346, 0.238);
-end.lineTo(0.346, 0.857);
-end.bezierCurveTo(0.226, 0.866, 0.202, 0.945, 0, 0.945);
-end.bezierCurveTo(-0.202, 0.945, -0.226, 0.866, -0.346, 0.857);
+end.moveTo(-0.345, 0.228);
+end.lineTo(0.345, 0.228);
+end.lineTo(0.345, 0.895);
+end.quadraticCurveTo(0.345, 0.933, 0.299, 0.933);
+end.lineTo(-0.299, 0.933);
+end.quadraticCurveTo(-0.345, 0.933, -0.345, 0.895);
 end.closePath();
 export const cribEnd = new ExtrudeGeometry(end, {
   depth: 0.04,
-  curveSegments: 8,
+  curveSegments: 5,
   bevelEnabled: true,
-  bevelSegments: 1,
+  bevelSegments: 2,
   bevelSize: 0.005,
   bevelThickness: 0.005,
 });

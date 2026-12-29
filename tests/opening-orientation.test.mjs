@@ -259,6 +259,31 @@ await withModules(async (load) => {
           geometry.computeBoundingBox();
           const railLength = geometry.boundingBox.max.x - geometry.boundingBox.min.x;
           assert.ok(railLength >= travel * 2);
+          const openingRoot = renderer.scene.findByProps({ name: "opening-model-plank" }).instance;
+          openingRoot.updateWorldMatrix(true, true);
+          const local = openingRoot.matrixWorld.clone().invert();
+          const bounds = (mesh) => {
+            mesh.geometry.computeBoundingBox();
+            return mesh.geometry.boundingBox
+              .clone()
+              .applyMatrix4(local.clone().multiply(mesh.matrixWorld));
+          };
+          const runningSurface = bounds(bar.children[0].instance);
+          const wheels = renderer.scene.findAllByProps({ name: "opening-plank-roller" });
+          assert.equal(wheels.length, 2);
+          for (const wheel of wheels) {
+            const box = bounds(wheel.instance);
+            // RoundedBox carries a 10 µm arc at each corner.
+            assert.ok(Math.abs(box.min.y - runningSurface.max.y) < 1e-5, "Roller sits on the rail");
+            near(box.getCenter(new Vector3()).z, runningSurface.getCenter(new Vector3()).z);
+            assert.ok(box.min.x >= runningSurface.min.x && box.max.x <= runningSurface.max.x);
+          }
+          const timber = bounds(openingRoot.getObjectByName("opening-plank-timber"));
+          const casing = bounds(openingRoot.getObjectByName("opening-door-frame-casing"));
+          assert.ok(
+            side === 1 ? timber.min.z > casing.max.z : timber.max.z < casing.min.z,
+            "The moving planks must clear the jamb along the whole track",
+          );
           const symbol = openingPlanSymbol(opening, width, wall.thicknessMeters);
           assert.equal(Math.sign(symbol[2].from[1]), side);
           assert.equal(Math.sign(symbol[3].to[0] - symbol[3].from[0]), sign);

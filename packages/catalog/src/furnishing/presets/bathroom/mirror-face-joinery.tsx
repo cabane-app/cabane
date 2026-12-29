@@ -53,7 +53,7 @@ export function MirrorFaceJoinery() {
       castShadow
       receiveShadow
     >
-      <ToonMaterial color={i === 0 ? "#956c4f" : "#9a7254"} />
+      <ToonMaterial color={i === 0 ? "#ad8059" : "#b48a66"} finish="oak" />
     </mesh>
   ));
 }

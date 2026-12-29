@@ -83,6 +83,7 @@ export const deriveSolarLighting = (
   northAngleDegrees = 0,
   studioDaylight = true,
   style: SceneStyle = "default",
+  walkMode = false,
 ): SolarLightingState => {
   // A low three-quarter key lets the preview cast light through windows.
   // Live solar data always supplies both angles, in every style.
@@ -90,7 +91,7 @@ export const deriveSolarLighting = (
     ? { azimuth: 180, elevation: 35 }
     : style === "sims"
       ? { azimuth: 228, elevation: 42 }
-      : { azimuth: 25, elevation: 28 };
+      : { azimuth: walkMode ? 245 : 25, elevation: 28 };
   const effective =
     mode === "live"
       ? sunState
@@ -124,7 +125,10 @@ export const deriveSolarLighting = (
       SUN_DISTANCE * Math.sin(elevationRadians),
       -horizontalDistance * Math.cos(azimuthRadians),
     ],
-    sunIntensity: MAX_SUN_INTENSITY * sunlightProgress,
+    sunIntensity:
+      (walkMode && studioDaylight && style === "default" && mode === "day"
+        ? 4.1
+        : MAX_SUN_INTENSITY) * sunlightProgress,
     sunColor: studioDaylight
       ? mixColor(HORIZON_SUN, DAY_SUN, temperature)
       : mixColor(HORIZON_SUN, [255, 241, 218], sunlightProgress),

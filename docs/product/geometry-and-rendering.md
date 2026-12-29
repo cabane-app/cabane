@@ -285,6 +285,22 @@ disk. It reads the current interpolated solar light direction, color, and sky-fi
 intensity, including live data, forced day/night, and daylight fallback. The
 direction-only background has no translation parallax, depth writes, shadows, or
 interaction targets. It preserves architectural occlusion and the contour pass.
+
+Default Walk uses continuous diffuse shading. A bounded six-layer light field
+estimates daylight from exterior glazing on the active floor. Walls block this
+light except at open passages. This indirect approximation does not track the
+position of movable blinds or door leaves. Direct light still uses the sun map.
+A second, single-channel volume projects opaque furniture triangles downwards
+and broadens their shadows with distance from the surface. It is built in
+small batches alongside the existing contact footprints. The perspective
+depth pass samples three radii to soften small visible recesses.
+
+One nearby front-facing mirror in Default Walk can render a 320 × 512 reflection.
+Its off-axis lens clips geometry behind the glass. It shares the main shadow map
+and never recursively renders another mirror. Other mirrors retain their base finish.
+Catalog finishes use world-space texture projection in Default, including static
+batches. Neutral detail maps preserve the selected tint and fall back to the
+base color while loading. Sims keeps its toon shading.
 The sky dome is exclusive to Walk.
 
 Device rendering resolves stable models before compatible local extensions.
@@ -434,7 +450,8 @@ share this direction. No GPS or local astronomical calculation is used. Auto fal
 back to browser-local time (night from 18:00 to 06:00) if the state or angles are
 unusable; preferences identify the active Auto source. Forced day/night remain
 exterior-lighting previews, independent of lamp state. In Default, the day
-preview uses a 28° sun at 25° azimuth for directional light through windows.
+preview uses a 28° sun at 25° azimuth in Orbit and a stronger afternoon key at
+245° in Walk. Both previews follow the home's north angle.
 Low live sun stays warm after reaching full intensity, with cooler sky fill
 and a subdued blue night palette. Shadow filtering adjusts to the resolution
 of the sun map. Solar shadow framing encloses the building's floor scene
@@ -497,7 +514,9 @@ home interior palette. Explicit edgeColor continues to take precedence.
 
 Dark walnut and both light-oak directions use staggered 18 cm planks with scanned
 veneer grain and a 3.6 m repeat in the Default style. Parquet, limestone and
-travertine also use scaled scans. The plan, Sims and procedural fallback retain
+travertine also use scaled scans. The travertine finish combines 20.3, 40.6
+and 60.9 cm sides in a four-format pattern. Its color, normal and roughness
+maps share world-aligned coordinates. The plan, Sims and procedural fallback retain
 the generated patterns.
 
 Weather in Home adds Drei textured particle clouds and instanced shader-driven

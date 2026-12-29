@@ -18,15 +18,23 @@ await withModules(async (load) => {
 
   test("live rerenders retain procedural buffers instead of invalidating whole-scene batches", async () => {
     const replaced = [];
-    for (const modelId of [
-      "curved-three-seat-sofa",
-      "oak-dining-chair",
-      "leafy-planter",
-      "outdoor-fire-pit",
-      "flower-pot",
+    for (const [modelId, variant] of [
+      ["curved-three-seat-sofa"],
+      ["oak-dining-chair"],
+      ["leafy-planter"],
+      ["outdoor-fire-pit"],
+      ["flower-pot"],
+      ["sectional-sofa", "cozy"],
+      ["double-bed", "cozy-white-blue"],
+      ["neutral-area-rug", "fluffy"],
+      ["neutral-area-rug", "terracotta"],
     ]) {
       const definition = stableFurnishingRegistry[modelId];
-      const props = () => ({ size: [...definition.defaultSize], entityStatesBySlotId: {} });
+      const props = () => ({
+        size: [...definition.defaultSize],
+        variant,
+        entityStatesBySlotId: {},
+      });
       const renderer = await create(createElement(definition.component, props()));
       try {
         const originals = new Map();

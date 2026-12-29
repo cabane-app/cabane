@@ -1,3 +1,3 @@
-export const FRAME = "#efede8";
-export const FRAME_OUTLINE = "#77716a";
-export const WICKER_LIGHT = "#d4b181";
+export const FRAME = "#f4efe6";
+export const WICKER = "#b68857";
+export const WICKER_LIGHT = "#cda16d";

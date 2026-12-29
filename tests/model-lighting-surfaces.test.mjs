@@ -91,6 +91,13 @@ await withModules(async (load) => {
         const leg = part(root, "tv.leg.left.foot");
         assert.equal(api.modelLightingSurfaceAt(root, leg), settings.emissiveSurfaces[0]);
         assert.equal(leg.material.emissive.getHexString(), "ff0000");
+        // The feet used to project past the stand's front edge.
+        root.updateWorldMatrix(true, true);
+        for (const foot of [leg, part(root, "tv.leg.right.foot")]) {
+          const box = new THREE.Box3().setFromObject(foot, true);
+          assert.ok(Math.abs(box.min.y) < 0.001);
+          assert.ok(box.min.z >= -0.101 && box.max.z <= 0.081);
+        }
       }
     } finally {
       await scene.unmount();

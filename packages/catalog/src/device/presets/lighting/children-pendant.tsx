@@ -1,51 +1,24 @@
-import { lightBrightnessRatio, ToonMaterial } from "@cabane/engine";
-import type { HomeDeviceModelProps } from "@cabane/engine";
+import { lightBrightnessRatio, ToonMaterial, type HomeDeviceModelProps } from "@cabane/engine";
+import { DoubleSide, Vector2 } from "three";
 import { connectedLightFinish } from "./connected-light-finish";
 
-import { lampProfile, ShadeFrame } from "./shade-frame";
-import { ScallopedRushHem } from "./scalloped-rush-hem";
-import { splitCane } from "./shade-finishes";
-
-// Three rush hems step over one another like overlapping petals.
-const tiers = [
-  lampProfile([
-    [0.228, -0.263],
-    [0.234, -0.259],
-    [0.235, -0.253],
-    [0.216, -0.228],
-    [0.166, -0.19],
-    [0.1, -0.164],
-    [0.052, -0.157],
-  ]),
-  lampProfile([
-    [0.284, -0.367],
-    [0.29, -0.361],
-    [0.288, -0.348],
-    [0.273, -0.316],
-    [0.248, -0.284],
-    [0.222, -0.263],
-    [0.214, -0.257],
-  ]),
-];
-const spine = lampProfile([
-  [0.03, -0.153],
-  [0.119, -0.178],
-  [0.213, -0.253],
-  [0.274, -0.36],
-  [0.262, -0.405],
-]);
-const socket = lampProfile([
-  [0.023, -0.332],
-  [0.032, -0.328],
-  [0.032, -0.308],
-  [0.021, -0.302],
-  [0.017, -0.17],
-  [0.052, -0.165],
-  [0.055, -0.156],
-  [0.035, -0.144],
-  [0.014, -0.132],
-  [0.004, -0.123],
-]);
+// Nested cane drums, with a folded leading edge on both sides of each shade.
+const tiers = [0.172, 0.229, 0.29].map((radius, index) => {
+  const y = -0.479 + index * 0.098;
+  return [
+    new Vector2(radius - 0.008, y + 0.005),
+    new Vector2(radius - 0.006, y),
+    new Vector2(radius - 0.002, y),
+    new Vector2(radius, y + 0.003),
+    new Vector2(radius - 0.001, y + 0.007),
+    new Vector2(radius - 0.002, y + 0.104),
+    new Vector2(radius, y + 0.108),
+    new Vector2(radius - 0.002, y + 0.112),
+    new Vector2(radius - 0.006, y + 0.112),
+    new Vector2(radius - 0.01, y + 0.109),
+    new Vector2(index === 2 ? 0.043 : radius - 0.065, y + 0.097),
+  ];
+});
 
 export function ChildrenPendantGeometry({
   color = "#b88958",
@@ -56,29 +29,33 @@ export function ChildrenPendantGeometry({
 }) {
   return (
     <group name="suspension-rotin-etagee-chambre-enfant">
-      <mesh position={[0, -0.009, 0]} castShadow>
-        <cylinderGeometry args={[0.043, 0.035, 0.018, 24]} />
-        <ToonMaterial color="#d6c4a4" />
+      <mesh position={[0, -0.075, 0]} castShadow>
+        <cylinderGeometry args={[0.004, 0.004, 0.15, 8]} />
+        <ToonMaterial color="#dfd5c6" />
       </mesh>
-      <mesh position={[0, -0.072, 0]}>
-        <cylinderGeometry args={[0.005, 0.005, 0.13, 10]} />
-        <ToonMaterial color="#796955" />
+      <mesh position={[0, -0.163, 0]} castShadow>
+        <cylinderGeometry args={[0.045, 0.06, 0.055, 20]} />
+        <ToonMaterial color="#76533a" finish="oak" />
       </mesh>
-      <mesh castShadow>
-        <latheGeometry args={[socket, 20]} />
-        <ToonMaterial color="#926f48" />
-      </mesh>
-      <ShadeFrame path={spine} gauge={0.0035} color="#806142" />
       {tiers.map((profile, i) => (
-        <mesh name={`woven-tier-${i + 1}`} key={i} castShadow>
-          <latheGeometry args={[profile, 32]} />
-          <ToonMaterial color={color} map={splitCane} side={2} />
+        <mesh key={i} name="bound-woven-tier" castShadow receiveShadow>
+          <latheGeometry args={[profile, 40]} />
+          <ToonMaterial
+            color={color}
+            finish="rattan"
+            side={DoubleSide}
+            emissive="#ce8540"
+            emissiveIntensity={brightness * 0.4}
+          />
         </mesh>
       ))}
-      <ScallopedRushHem color={color} />
+      <mesh position={[0, -0.26, 0]}>
+        <cylinderGeometry args={[0.008, 0.024, 0.143, 12]} />
+        <ToonMaterial color="#b29773" finish="metal" />
+      </mesh>
       <mesh position={[0, -0.37, 0]}>
-        <sphereGeometry args={[0.052, 18, 12]} />
-        <ToonMaterial color="#f1d59b" emissive="#d49b48" emissiveIntensity={brightness} />
+        <sphereGeometry args={[0.052, 20, 12]} />
+        <ToonMaterial color="#f1dfba" emissive="#f7cf91" emissiveIntensity={brightness} />
       </mesh>
     </group>
   );

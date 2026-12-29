@@ -2,84 +2,68 @@ import { HouseplantFoliage, type HouseplantGrowth } from "./houseplant-foliage";
 import { HouseplantPot } from "./houseplant-pot";
 import type { Point } from "../outdoor/vegetation/geometry";
 
+const trunk: Point[] = [
+  [0, 0.29, 0],
+  [0.022, 0.67, 0.014],
+  [0.008, 1.1, -0.005],
+  [0.065, 1.41, 0.016],
+];
 const growth: HouseplantGrowth = {
   min: [-0.457, 0.29, -0.273],
   max: [0.444, 1.643, 0.23],
-  bark: "#72543a",
+  bark: "#927156",
   stems: [
-    [[0, 0.29, 0], [-0.035, 0.86, 0.01], 0.036, 0.022],
-    [[-0.035, 0.86, 0.01], [0.045, 1.25, -0.01], 0.024, 0.014],
-    [[0.045, 1.25, -0.01], [0.005, 1.55, 0], 0.015, 0.006],
+    [trunk[0], trunk[1], 0.017, 0.014],
+    [trunk[1], trunk[2], 0.014, 0.01],
+    [trunk[2], trunk[3], 0.01, 0.006],
   ],
-  bladeProfile: [0.025, 0.44, 0.77, 0.94, 1, 0.95, 0.83, 0.52, 0.035],
+  bladeProfile: [0.02, 0.58, 0.94, 1, 0.79, 0.43, 0.01],
   leaves: [],
 };
-// Rubber-plant leaves spiral around each tip; older blades hang beneath the new flush.
-for (const [i, [x, y, z]] of [
-  [-0.24, 0.81, 0.1],
-  [0.27, 0.95, -0.1],
-  [-0.13, 1.06, -0.19],
-  [0.16, 1.12, 0.17],
-  [-0.28, 1.21, 0.11],
-  [0.24, 1.33, -0.12],
-  [-0.14, 1.4, -0.17],
-  [0.13, 1.47, 0.14],
-  [-0.1, 1.54, 0.11],
-  [0.05, 1.62, -0.09],
+
+// A light, branched crown of hanging ficus leaves. New shoots stand higher
+// and show a paler green while the older outer blades hang below their tip.
+for (const [i, [branch, x, y, z]] of [
+  [1, 0.084, 0.945, 0.15],
+  [1, 0.207, 1.064, -0.096],
+  [1, 0.032, 1.13, -0.178],
+  [2, -0.25, 1.364, 0.002],
+  [2, 0.123, 1.34, 0.138],
+  [2, 0.256, 1.42, -0.071],
+  [3, 0.056, 1.515, -0.191],
+  [3, -0.03, 1.522, 0.122],
+  [3, 0.08, 1.622, 0.01],
 ].entries()) {
-  const height = Math.max(0.63, y - 0.23);
-  const t =
-    height < 0.86
-      ? (height - 0.29) / 0.57
-      : height < 1.25
-        ? (height - 0.86) / 0.39
-        : (height - 1.25) / 0.3;
-  const [a, b] = growth.stems[height < 0.86 ? 0 : height < 1.25 ? 1 : 2];
-  const base: Point = [a[0] + (b[0] - a[0]) * t, height, a[2] + (b[2] - a[2]) * t];
   const end: Point = [x, y, z];
-  growth.stems.push([base, end, 0.012, 0.006]);
-  for (const [j, turn] of [-1.29, 1.12, -0.58, 0.45].entries()) {
-    const t = 0.38 + j * 0.2;
-    const start: Point = [
-      base[0] + (x - base[0]) * t,
-      base[1] + (y - base[1]) * t,
-      base[2] + (z - base[2]) * t,
-    ];
-    const angle = Math.atan2(z, x) + turn + 0.16 * Math.sin(i * 2.3);
-    const length = 0.25 + 0.045 * Math.sin(i + j);
-    const petiole: Point = [
-      start[0] + Math.cos(angle) * 0.04,
-      start[1] + 0.017,
-      start[2] + Math.sin(angle) * 0.04,
-    ];
-    growth.stems.push([start, petiole, 0.0045, 0.0025]);
+  const base = trunk[branch];
+  const elbow: Point = [
+    0.39 * x + 0.61 * base[0],
+    0.37 * y + 0.63 * base[1],
+    0.5 * z + 0.5 * base[2],
+  ];
+  growth.stems.push([base, elbow, 0.0078, 0.0055], [elbow, end, 0.0055, 0.003]);
+  for (let j = 0; j < 6; j++) {
+    const angle = Math.atan2(z, x) + i * 0.19 + j * 2.39996;
+    const dx = Math.cos(angle),
+      dz = Math.sin(angle);
+    const length = 0.142 + 0.039 * Math.sin(i + j * 3.1);
+    const bud = j === 0 || j === 2 ? elbow : end;
+    const shoot: Point = [bud[0] + dx * 0.032, bud[1] + 0.012, bud[2] + dz * 0.032];
+    growth.stems.push([bud, shoot, 0.0027, 0.0015]);
     growth.leaves.push({
-      start: petiole,
-      tip: [
-        start[0] + Math.cos(angle) * length,
-        start[1] - 0.13 + 0.063 * j,
-        start[2] + Math.sin(angle) * length,
-      ],
-      width: 0.085 + 0.025 * Math.cos(i * 3 + j),
-      arch: 0.039 + 0.018 * Math.sin(i + j),
-      roll: 0.55 * Math.sin(i + j * 2) + 0.21,
-      color: ["#496b3a", "#638449", "#547b43", "#719053"][(i + j) % 4],
+      start: shoot,
+      tip: [bud[0] + dx * length, bud[1] - 0.158 + 0.023 * j, bud[2] + dz * length],
+      width: 0.036 + 0.008 * Math.sin(i * 2.14 + j),
+      arch: 0.026 + 0.008 * Math.cos(i + j * 2.82),
+      roll: 0.81 * Math.sin(i * 3.7 + j * 2.36),
+      color: ["#6c873f", "#79944b", "#72904b", "#7c9a50", "#8da35b", "#a2b857"][j],
     });
   }
-  // A copper stipule sheath stands upright beside the youngest leaf at each shoot tip.
-  growth.leaves.push({
-    start: end,
-    tip: [x * 1.14, y + 0.067, z * 1.14],
-    width: 0.011,
-    arch: 0.007,
-    roll: 0.32,
-    color: i % 2 ? "#a98360" : "#96a069",
-  });
 }
 export function TallFicus() {
   return (
     <group name="grand-ficus-salon-custom">
-      <HouseplantPot radius={0.19} height={0.34} color="#8b765b" outline="#524839" />
+      <HouseplantPot radius={0.153} height={0.34} color="#c5b399" outline="#8c7c63" />
       <HouseplantFoliage growth={growth} />
     </group>
   );
