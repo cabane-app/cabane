@@ -14,8 +14,8 @@ const profile = new CatmullRomCurve3([
 
 export function createWovenBellGeometry() {
   const bundles: BufferGeometry[][] = [[], [], []];
-  const strands = 136;
-  const rows = 12;
+  const strands = 96;
+  const rows = 8;
   const sections = profile.getSpacedPoints(2 * rows);
   // Only the two alternating over/under paths need spline frames.
   const templates = [1, -1].map((sign) => {
@@ -49,7 +49,7 @@ export function createWovenBellGeometry() {
   const hoops = [0.018, 0.98, ...Array.from({ length: rows + 1 }, (_, i) => i / rows)];
   for (const [ring, t] of hoops.entries()) {
     const p = profile.getPointAt(t);
-    const geometry = new TorusGeometry(p.x, t === 0 ? 0.004 : 0.0025, 5, 72);
+    const geometry = new TorusGeometry(p.x, t === 0 ? 0.004 : 0.0025, 5, 64);
     geometry.rotateX(Math.PI / 2);
     geometry.translate(0, p.y, 0);
     bundles[ring % 3].push(geometry);
