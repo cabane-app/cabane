@@ -81,7 +81,9 @@ async function assertPanelBounds() {
         Math.abs(rect.left - hostRect.left) < 1 &&
         Math.abs(rect.width - hostRect.width) < 1 &&
         Math.abs(rect.top - hostRect.top - parseFloat(style.paddingTop)) < 1 &&
-        Math.abs(rect.bottom - (innerHeight - parseFloat(style.paddingBottom))) < 1 &&
+        Math.abs(rect.bottom - innerHeight) < 1 &&
+        Math.abs(hostRect.bottom - innerHeight) < 1 &&
+        document.documentElement.scrollHeight <= innerHeight &&
         Math.abs(content.bottom - rect.bottom) < 1
       );
     },

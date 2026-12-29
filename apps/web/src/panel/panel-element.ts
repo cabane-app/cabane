@@ -62,7 +62,7 @@ export function createCabanePanelElement(options: PanelOptions) {
       stylesheet.href = new URL("cabane-panel.css", options.assetBaseUrl).href;
       const style = document.createElement("style");
       style.textContent = `
-        :host { display:grid; grid-template-rows:48px minmax(0,1fr); height:calc(100dvh - var(--cabane-panel-top, 0px) - var(--safe-area-inset-bottom, 0px)); min-height:0; min-width:0; contain:layout paint; }
+        :host { display:grid; grid-template-rows:48px minmax(0,1fr); height:calc(100dvh - var(--cabane-panel-top, 0px)); margin-bottom:calc(0px - var(--safe-area-inset-bottom, 0px)); min-height:0; min-width:0; contain:layout paint; }
         .panel-toolbar { display:flex; gap:12px; align-items:center; background:var(--app-header-background-color,#f4efe5); color:var(--app-header-text-color,#35433a); font:500 16px system-ui; padding:0 12px; border-bottom:1px solid #80808030; }
         .panel-toolbar button { display:grid; place-items:center; background:none; border:0; color:inherit; width:40px; height:40px; padding:8px; border-radius:8px; }
         .panel-toolbar svg { width:24px; height:24px; fill:currentColor; }
@@ -148,7 +148,8 @@ export function createCabanePanelElement(options: PanelOptions) {
     }
     #measure() {
       // HA's custom-panel wrapper has auto height, so percentage height collapses.
-      // Stay in normal flow and fill the viewport below host chrome and safe areas.
+      // The bottom margin offsets HA's padding so the scene reaches the edge.
+      // Controls keep their own safe-area insets.
       this.style.setProperty(
         "--cabane-panel-top",
         `${Math.max(0, this.getBoundingClientRect().top)}px`,
