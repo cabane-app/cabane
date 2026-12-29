@@ -2,7 +2,7 @@ import {
   projectPaintedWallUVs,
   splitWallSurfaceGeometry,
 } from "../architecture-geometry/wall-surface-geometry";
-import { useWallFaceTexture } from "./wall-surface-textures";
+import { useWallFaceMaterial } from "./wall-surface-textures";
 import type { PassageHead } from "../architecture-geometry/passage-head";
 import { wallFrame } from "../architecture-geometry/wall-coordinate-frame";
 import { wallFaceFinish, wallEdgeFinish } from "../architecture-geometry/wall-face-finish";
@@ -153,7 +153,7 @@ export function ArchitecturalWall({
     }
     return surfaces;
   }, [floor, openings, wall, interiorColor, exteriorColor, contact]);
-  const faceTexture = useWallFaceTexture(geometry);
+  const faceMaterial = useWallFaceMaterial(geometry);
   const receiveSun = useGraphicsFeature("lighting");
   useEffect(() => () => geometry.forEach((surface) => surface.geometry.dispose()), [geometry]);
   const normal = wallExteriorNormal(wall, floor) ?? ([0, 0] as const);
@@ -165,13 +165,12 @@ export function ArchitecturalWall({
       reducedMotion={reducedMotion}
     >
       {geometry.map(({ geometry, name, finish }) => {
-        const texture = faceTexture(finish);
+        const material = faceMaterial(finish);
         return (
           <mesh key={name} name={name} geometry={geometry} castShadow receiveShadow={receiveSun}>
             <ArchitecturalMaterial
-              key={`${texture ? "pattern" : "solid"}-${contact ? "contact" : "flat"}`}
-              color={texture ? "white" : (finish?.color ?? "white")}
-              map={texture}
+              key={`${material.map ? "pattern" : "solid"}-${contact ? "contact" : "flat"}`}
+              {...material}
               aoMap={contact?.map ?? null}
               vertexColors
             />
@@ -243,7 +242,7 @@ export function ArchitecturalWalls({
     joinery,
     contact,
   ]);
-  const faceTexture = useWallFaceTexture(groups);
+  const faceMaterial = useWallFaceMaterial(groups);
   const receiveSun = useGraphicsFeature("lighting");
   useEffect(() => () => groups.forEach(({ geometry }) => geometry.dispose()), [groups]);
   const gableGlass = useMemo(() => buildWallGableGlass(floor), [floor]);
@@ -263,7 +262,7 @@ export function ArchitecturalWalls({
         </CameraFacingFade>
       ))}
       {groups.map(({ geometry, outwardNormal, fadeNormals, finish }, index) => {
-        const texture = faceTexture(finish);
+        const material = faceMaterial(finish);
         const wall = (
           <mesh
             key={`mesh-${index}`}
@@ -274,9 +273,8 @@ export function ArchitecturalWalls({
             {...selectionHandlers}
           >
             <ArchitecturalMaterial
-              key={`${texture ? "pattern" : "solid"}-${contact ? "contact" : "flat"}`}
-              color={texture ? "white" : (finish?.color ?? "white")}
-              map={texture}
+              key={`${material.map ? "pattern" : "solid"}-${contact ? "contact" : "flat"}`}
+              {...material}
               aoMap={contact?.map ?? null}
               vertexColors
             />

@@ -52,6 +52,8 @@ try {
       uniforms: {
         beauty: { value: beauty },
         sceneDepth: { value: depth },
+        contactShading: { value: false },
+        pixelScale: { value: 1 },
         texel: { value: new T.Vector2(1 / width, 1 / width) },
         nearPlane: { value: 0.1 },
         farPlane: { value: 100 },
@@ -89,7 +91,7 @@ try {
         }
       return inked;
     };
-    const result = [true, false].flatMap((perspective) =>
+    const contours = [true, false].flatMap((perspective) =>
       [0.72, 0.35].map((inkStrength) => ({
         perspective,
         flat: run(() => 4, perspective, inkStrength),
@@ -99,16 +101,28 @@ try {
         nearby: run((x) => (x < 16 ? 4 : 4.2), perspective, inkStrength),
       })),
     );
+    // Isolate near-field shading from the ink. Use the same physical sample
+    // spacing at depth 4 in either projection, and a 10 cm recessed crease.
+    material.uniforms.contactShading.value = true;
+    const contacts = [true, false].map((perspective) => {
+      material.uniforms.pixelScale.value = perspective ? 0.006 : 0.024;
+      return {
+        slope: run((x, y) => 4 + x * 0.03 + y * 0.02, perspective, 0),
+        seam: run((x) => (x < 16 ? 4 : 4.01), perspective, 0),
+        distant: run((x) => (x < 16 ? 4 : 10), perspective, 0),
+        recess: run((x) => (x === 16 ? 4.1 : 4), perspective, 0),
+      };
+    });
     quad.dispose();
     material.dispose();
     target.dispose();
     depth.dispose();
     beauty.dispose();
     renderer.dispose();
-    return result;
+    return { contours, contacts };
   }, `/@fs${process.cwd()}`);
   assert.deepEqual(errors, [], "WebGL shader errors");
-  for (const result of results) {
+  for (const result of results.contours) {
     assert.equal(result.flat, 0, "Flat surfaces must have no interior lines");
     assert.equal(result.slope, 0, "Slanted surfaces must have no interior lines");
     assert.equal(result.contact, 0, "Nearly coplanar contacts must stay clean");
@@ -118,6 +132,12 @@ try {
       28,
       "Only the visible side of the depth boundary gets a one-pixel contour",
     );
+  }
+  for (const result of results.contacts) {
+    assert.equal(result.slope, 0, "A continuous slope cannot occlude itself");
+    assert.equal(result.seam, 0, "Near-coplanar seams stay clean");
+    assert.equal(result.distant, 0, "Distant silhouettes must not cast contact halos");
+    assert.ok(result.recess > 0 && result.recess <= 28, "Only the recessed column is shaded");
   }
   console.log(
     "GPU contours passed: perspective + orthographic, flat + slanted surfaces, contacts, one-pixel occlusion boundaries.",

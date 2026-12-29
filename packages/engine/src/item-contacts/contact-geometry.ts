@@ -12,7 +12,7 @@ import type { itemContactFootprints } from "./contact-footprints";
 import type { createContactReceiverResolver } from "./contact-receivers";
 
 type Face = readonly [PlanPoint, PlanPoint, PlanPoint];
-export const maxContactSpread = 0.045;
+export const maxContactSpread = 0.08;
 
 function edgeSide(a: PlanPoint, b: PlanPoint, p: PlanPoint) {
   return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
@@ -68,11 +68,11 @@ export function projectItemContacts(
       minZ = Math.min(...zs),
       maxZ = Math.max(...zs);
     const width = Math.min(maxX - minX, maxZ - minZ);
-    const spread = Math.min(maxContactSpread, 0.012 + width * 0.23);
+    const spread = Math.min(maxContactSpread, 0.016 + width * 0.32);
     const receiver = receiverFor(item, polygon, bottomY, spread);
     if (!receiver) continue;
     const gap = Math.max(0, bottomY - receiver.y - 0.002);
-    const opacity = 0.32 * Math.max(0, 1 - gap / 0.025);
+    const opacity = 0.46 * Math.max(0, 1 - gap / 0.025);
     if (!opacity) continue;
     const outline = polygonSignedArea(polygon) < 0 ? [...polygon].reverse() : polygon;
     const quad: PlanPoint[] = [

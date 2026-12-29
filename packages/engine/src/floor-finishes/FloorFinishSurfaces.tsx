@@ -104,7 +104,8 @@ function FinishSurface({
   ]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const scanId = variant === "scene" && finish.kind === "preset" ? finish.preset : undefined;
-  const scan = useScannedFinish(scanId);
+  const solid = variant === "scene" && finish.kind === "solid";
+  const scan = useScannedFinish(solid ? "painted-plaster" : scanId);
   const relief = useScannedFinish(
     scanId === "pine-bark" || scanId === "gravel" ? `${scanId}-normal` : undefined,
   );
@@ -114,6 +115,8 @@ function FinishSurface({
       ? textureSet.get(finish.preset, finish.color)
       : scan;
   const color = floorFinishRepresentativeColor(finish);
+  // The mineral scan averages 0.92 in linear light. Keep the authored paint at its original value.
+  const tintScale = solid && scan ? 1 / 0.92 : 1;
   const press = useRef<{
     pointerId: number;
     x: number;
@@ -234,8 +237,8 @@ function FinishSurface({
         key={`${texture ? "pattern" : "solid"}-${wallContact ? "contact" : "flat"}-${Boolean(relief)}-${Boolean(surface)}`}
         roughness={surface ? 1 : (preset?.roughness ?? (finish.kind === "grass" ? 0.96 : 0.65))}
         aoMap={wallContact}
-        color={texture ? "#ffffff" : color}
-        emphasis={emphasis}
+        color={texture && !solid ? "#ffffff" : color}
+        emphasis={emphasis * tintScale}
         reducedMotion={reducedMotion}
         {...(surface && {
           bumpMap: surface,

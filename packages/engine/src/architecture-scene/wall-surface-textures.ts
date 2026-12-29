@@ -94,7 +94,7 @@ function createWallSurfaceTextures(notify: () => void) {
   };
 }
 
-export function useWallFaceTexture(surfaces: readonly Surface[]) {
+export function useWallFaceMaterial(surfaces: readonly Surface[]) {
   const [, setRevision] = useState(0);
   const textures = useMemo(
     () => createWallSurfaceTextures(() => setRevision((value) => value + 1)),
@@ -105,6 +105,13 @@ export function useWallFaceTexture(surfaces: readonly Surface[]) {
   const plaster = useScannedFinish(
     surfaces.some(({ finish }) => !finish) ? "wall-paint" : undefined,
   );
-  return (finish: WallSurfaceFinish | undefined) =>
-    finish ? textures.get(finish) : (plaster ?? null);
+  return (finish: WallSurfaceFinish | undefined) => {
+    const map = finish ? textures.get(finish) : (plaster ?? null);
+    const glazed = finish?.pattern === "square-tile" || finish?.pattern === "subway-tile";
+    return {
+      map,
+      color: map ? "white" : (finish?.color ?? "white"),
+      ...(glazed ? { roughness: 0.38 } : {}),
+    };
+  };
 }

@@ -53,6 +53,8 @@ function SceneContourPass({
   const presented = useRef(false);
   const style = useSceneStyle();
   const detailedFinishes = useGraphicsFeature("finishes");
+  const studioLighting = useGraphicsFeature("lighting");
+  const contactShading = useGraphicsFeature("contact");
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   const lightWalls = useContext(SceneLightWallMaskContext)!;
@@ -71,6 +73,9 @@ function SceneContourPass({
       depthWrite: false,
       uniforms: {
         simsStyle: { value: false },
+        studioLighting: { value: false },
+        contactShading: { value: false },
+        pixelScale: { value: 1 },
         inkStrength: { value: 0.72 },
         beauty: { value: target.texture },
         importedDepth: { value: importedMask.target.depthTexture },
@@ -120,8 +125,10 @@ function SceneContourPass({
   useEffect(() => {
     resources.material.uniforms.inkStrength.value = detailedFinishes ? 0.35 : 0.72;
     resources.material.uniforms.simsStyle.value = style === "sims";
+    resources.material.uniforms.studioLighting.value = studioLighting && style === "default";
+    resources.material.uniforms.contactShading.value = contactShading && style === "default";
     invalidate();
-  }, [style, detailedFinishes, resources, invalidate]);
+  }, [style, detailedFinishes, studioLighting, contactShading, resources, invalidate]);
   // Positive priority owns rendering, but never invalidates a resting demand canvas.
   useFrame(({ gl, scene, camera }) => {
     if (!active) {
@@ -149,11 +156,12 @@ function SceneContourPass({
     material.uniforms.nearPlane.value = lens.near;
     material.uniforms.farPlane.value = lens.far;
     material.uniforms.perspective.value = Boolean(lens.isPerspectiveCamera);
-    // About one CSS pixel, including high-DPI and adaptive-resolution canvases.
-    (material.uniforms.texel.value as import("three").Vector2).set(
-      gl.getPixelRatio() / size.x,
-      gl.getPixelRatio() / size.y,
-    );
+    // Sample symmetrically at fractional DPR. Half-texel ties in nearest depth
+    // filtering can otherwise pick different distances on opposite slopes.
+    const step = Math.max(1, Math.round(gl.getPixelRatio()));
+    (material.uniforms.texel.value as Vector2).set(step / size.x, step / size.y);
+    // Metres per sample, at unit view depth for a perspective lens.
+    material.uniforms.pixelScale.value = (2 * step) / (size.y * lens.projectionMatrix.elements[5]);
     resources.preparation?.prepareScreen(gl, material, camera);
     const previousTarget = gl.getRenderTarget();
     const autoClear = gl.autoClear;

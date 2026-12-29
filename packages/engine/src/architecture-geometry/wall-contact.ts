@@ -153,15 +153,20 @@ export function bakeWallContacts(floor: FloorSpec, singleWall?: WallSpec) {
         );
         for (let v = 0; v <= last; v++) {
           const y = y0 + ((y1 - y0) * v) / (tileHeight - 1);
-          let shade = 0.35 * falloff(y - floorY);
+          let cornerShade = 0;
           for (const corner of corners) {
             if (y > corner.top || corner.holes.some((hole) => y >= hole.bottom && y <= hole.top))
               continue;
-            shade = Math.max(shade, corner.strength * Math.min(1, (corner.top - y) / 0.12));
+            cornerShade = Math.max(
+              cornerShade,
+              corner.strength * Math.min(1, (corner.top - y) / 0.12),
+            );
           }
-          if (shade > 0) {
+          // Floor and return wall block different directions. Overlapping returns count only once.
+          const visibility = (1 - 0.35 * falloff(y - floorY)) * (1 - cornerShade);
+          if (visibility < 1) {
             hasContact = true;
-            data[(oy + v) * width + ox + u] = Math.round(255 * (1 - shade));
+            data[(oy + v) * width + ox + u] = Math.round(255 * visibility);
           }
         }
       }

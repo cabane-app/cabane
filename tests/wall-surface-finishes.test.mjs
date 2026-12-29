@@ -108,6 +108,10 @@ await withModules(async (load) => {
     assert.equal(sample("wall", 3, 0.2), 255);
     assert.equal(sample("wall", 1, 0.01, "right"), 255);
     assert.ok(sample("wall", 0.12, 0.32) < 220);
+    assert.ok(
+      sample("wall", 0.12, 0.01) < Math.min(sample("wall", 1, 0.01), sample("wall", 0.12, 0.32)),
+      "the floor and return wall together occlude more light than either alone",
+    );
     assert.equal(sample("wall", 0.12, 0.56), 255);
     assert.equal(sample("wall", 0.12, 1.2), 255);
     assert.equal(sample(undefined, 0, 0), 255);
@@ -319,7 +323,7 @@ await withModules(async (load) => {
     }
   });
 
-  test("changing wall finishes preserves settled fading in both renderers", async () => {
+  test("changing wall finishes preserves settled fading and updates the glaze in both renderers", async () => {
     const floor = structuredClone(e.neutralDemoManifest.floors[0]);
     floor.coordinates = { origin: [0, 0], metersPerPlanUnit: 1, scaleBasis: "measured" };
     floor.footprint = [
@@ -351,6 +355,10 @@ await withModules(async (load) => {
           reducedMotion: true,
         });
       const renderer = await create(view(wall), { camera: { position: [0, 3, -10] } });
+      const roughness = () =>
+        renderer.scene
+          .findAll((node) => node.instance?.isMesh)
+          .map((node) => node.instance.material.roughness);
       const assertFaded = () => {
         let meshes = 0;
         renderer.scene.instance.traverse((node) => {
@@ -366,9 +374,24 @@ await withModules(async (load) => {
       try {
         await renderer.advanceFrames(2, 1 / 60);
         assertFaded();
+        const matte = Math.min(...roughness());
+        await renderer.update(
+          view({
+            ...wall,
+            faceFinishes: { left: finish, right: { ...finish, pattern: "square-tile" } },
+          }),
+        );
+        await renderer.advanceFrames(2, 1 / 60);
+        assertFaded();
+        assert.equal(
+          roughness().filter((value) => value < matte).length,
+          2,
+          "only tile faces have a glaze",
+        );
         await renderer.update(view({ ...wall, faceFinishes: { left: custom, right: wallpaper } }));
         await renderer.advanceFrames(2, 1 / 60);
         assertFaded();
+        assert.equal(Math.min(...roughness()), matte);
         await renderer.update(view(wall));
         await renderer.advanceFrames(2, 1 / 60);
         assertFaded();

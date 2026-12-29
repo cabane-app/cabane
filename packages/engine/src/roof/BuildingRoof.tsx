@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { DoubleSide } from "three";
-import { useWallFaceTexture } from "../architecture-scene/wall-surface-textures";
+import { useWallFaceMaterial } from "../architecture-scene/wall-surface-textures";
 import { ArchitecturalMaterial } from "../architecture-scene/ArchitecturalMaterial";
 import { useGraphicsFeature } from "../graphics-features";
 import type { HomeManifest } from "../types";
@@ -28,7 +28,7 @@ export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
     ],
   );
   const wallSurfaces = geometry.infill.surfaces;
-  const faceTexture = useWallFaceTexture(wallSurfaces);
+  const faceMaterial = useWallFaceMaterial(wallSurfaces);
   const receiveSun = useGraphicsFeature("lighting");
   useEffect(
     () => () => {
@@ -54,13 +54,12 @@ export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
         receiveShadow={receiveSun}
       >
         {wallSurfaces.map(({ finish }, index) => {
-          const texture = faceTexture(finish);
+          const material = faceMaterial(finish);
           return (
             <ArchitecturalMaterial
-              key={`${index}-${texture ? "pattern" : "solid"}`}
+              key={`${index}-${material.map ? "pattern" : "solid"}`}
               {...(wallSurfaces.length > 1 ? { attach: `material-${index}` } : {})}
-              color={texture ? "white" : (finish?.color ?? "white")}
-              map={texture}
+              {...material}
               vertexColors
               side={DoubleSide}
             />

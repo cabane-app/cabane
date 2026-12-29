@@ -27,12 +27,12 @@ export const roundedDioramaShape = (
 
 /** Feather only the exterior perimeter, leaving basement, pool and stair holes clear. */
 export function plinthContactShadow(width: number, depth: number, radius = 0.42) {
-  const spread = Math.min(1.5, Math.max(0.55, Math.min(width, depth) * 0.065));
+  const spread = Math.min(2.6, Math.max(0.65, Math.min(width, depth) * 0.09));
   const bands = [
-    [0, 0.37],
-    [0.12, 0.23],
-    [0.36, 0.11],
-    [0.68, 0.027],
+    [0, 0.63],
+    [0.12, 0.43],
+    [0.36, 0.2],
+    [0.68, 0.055],
     [1, 0],
   ];
   const positions: number[] = [];

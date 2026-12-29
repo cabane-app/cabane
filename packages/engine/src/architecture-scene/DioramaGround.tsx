@@ -165,7 +165,7 @@ export const DioramaGround = memo(function DioramaGround({
           raycast={() => {}}
           renderOrder={-1}
         >
-          <meshBasicMaterial color="#342c22" vertexColors transparent depthWrite={false} />
+          <meshBasicMaterial color="#080f18" vertexColors transparent depthWrite={false} />
         </mesh>
       )}
       <mesh
@@ -194,7 +194,7 @@ export const DioramaGround = memo(function DioramaGround({
         ) : (
           <ArchitecturalMaterial
             key={`${turf ? "turf" : "plain"}-${groundContact ? "contact" : "flat"}`}
-            feature="grounds"
+            feature="grounds" turf
             color={color}
             map={turf ?? null}
             roughness={1}

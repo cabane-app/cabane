@@ -50,9 +50,10 @@ export function SolarLighting({
   const planetMode = usePlanetMode(manifest?.home.id ?? "");
   const style = useSceneStyle();
   const studioDaylight = useGraphicsFeature("lighting");
+  const studio = studioDaylight && style === "default";
   const solar = useMemo(
-    () => deriveSolarLighting(sunState, mode, northAngleDegrees, studioDaylight),
-    [mode, sunState, northAngleDegrees, studioDaylight],
+    () => deriveSolarLighting(sunState, mode, northAngleDegrees, studioDaylight, style),
+    [mode, sunState, northAngleDegrees, studioDaylight, style],
   );
   const target = useMemo(
     () => styleSolarLighting(weatherSolarLighting(solar, weather), style),
@@ -109,7 +110,7 @@ export function SolarLighting({
     hemisphere.groundColor.lerp(targetGround, progress);
     hemisphere.intensity += (target.hemisphereIntensity - hemisphere.intensity) * progress;
     background.lerp(targetBackground, progress);
-    const probeIntensity = 0.06 + target.daylight * 0.36;
+    const probeIntensity = studio ? 0.085 + target.daylight * 0.18 : 0.06 + target.daylight * 0.36;
     scene.environmentIntensity += (probeIntensity - scene.environmentIntensity) * progress;
     const remaining = Math.max(
       sun.position.clone().sub(lightTarget.position).distanceTo(targetPosition) / frame.distance,
@@ -161,6 +162,7 @@ export function SolarLighting({
       <color attach="background" args={[initial.current.backgroundColor]} />
       <hemisphereLight
         ref={hemisphereRef}
+        position={studio ? [-0.5, 1, 0.38] : [0, 1, 0]}
         args={[
           initial.current.hemisphereSkyColor,
           initial.current.hemisphereGroundColor,
@@ -183,8 +185,8 @@ export function SolarLighting({
         shadow-autoUpdate={initial.current.sunIntensity > 0}
         // PCF shaders need a valid depth texture even when the sun starts dark.
         shadow-needsUpdate={true}
-        shadow-intensity={studioDaylight ? 0.77 : 0.62}
-        shadow-radius={studioDaylight ? 3 : 2}
+        shadow-intensity={studio ? 0.95 : studioDaylight ? 0.77 : 0.62}
+        shadow-radius={studio ? (shadowMapSize / 1024) * 1.2 : studioDaylight ? 3 : 2}
         shadow-mapSize-width={shadowMapSize}
         shadow-mapSize-height={shadowMapSize}
         shadow-camera-left={-frame.radius}

@@ -429,6 +429,19 @@ await withModules(async (load) => {
     assert.notEqual(day.backgroundColor, night.backgroundColor);
   });
 
+  test("low sun stays warmer than midday after reaching full intensity", () => {
+    const at = (elevation) =>
+      lighting.deriveSolarLighting({
+        state: "above_horizon",
+        attributes: { azimuth: 110, elevation },
+      });
+    const morning = at(10);
+    const noon = at(55);
+    assert.equal(morning.sunIntensity, noon.sunIntensity);
+    assert.equal(morning.daylight, noon.daylight);
+    assert.ok(new Color(morning.sunColor).b < new Color(noon.sunColor).b);
+  });
+
   test("returns a finite neutral fallback without a Home Assistant sun", () => {
     const fallback = lighting.deriveSolarLighting(undefined, "live");
     assert.equal(fallback.valid, false);

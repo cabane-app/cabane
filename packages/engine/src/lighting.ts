@@ -1,3 +1,5 @@
+import type { SceneStyle } from "./scene-style";
+
 export interface SunEntityState {
   state: string;
   attributes: Readonly<Record<string, unknown>>;
@@ -33,15 +35,16 @@ type RgbColor = readonly [red: number, green: number, blue: number];
 const SUN_DISTANCE = 18;
 const FULL_DAY_ELEVATION = 7.7;
 const FULL_NIGHT_ELEVATION = -2.5;
+const NEUTRAL_SUN_ELEVATION = 36;
 const MAX_SUN_INTENSITY = 2.8;
 const NIGHT_BACKGROUND: RgbColor = [32, 45, 67];
 const DAY_BACKGROUND: RgbColor = [232, 224, 207];
-const NIGHT_SKY: RgbColor = [194, 204, 212];
-const DAY_SKY: RgbColor = [236, 244, 255];
-const NIGHT_GROUND: RgbColor = [89, 99, 107];
-const DAY_GROUND: RgbColor = [161, 145, 122];
+const NIGHT_SKY: RgbColor = [157, 199, 255];
+const DAY_SKY: RgbColor = [190, 218, 255];
+const NIGHT_GROUND: RgbColor = [86, 89, 125];
+const DAY_GROUND: RgbColor = [145, 129, 116];
 const HORIZON_SUN: RgbColor = [255, 174, 112];
-const DAY_SUN: RgbColor = [255, 231, 197];
+const DAY_SUN: RgbColor = [255, 234, 207];
 
 const clamp = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value));
@@ -79,15 +82,23 @@ export const deriveSolarLighting = (
   mode: SolarLightingMode = "live",
   northAngleDegrees = 0,
   studioDaylight = true,
+  style: SceneStyle = "default",
 ): SolarLightingState => {
+  // A low three-quarter key lets the preview cast light through windows.
+  // Live solar data always supplies both angles, in every style.
+  const preview = !studioDaylight
+    ? { azimuth: 180, elevation: 35 }
+    : style === "sims"
+      ? { azimuth: 228, elevation: 42 }
+      : { azimuth: 25, elevation: 28 };
   const effective =
     mode === "live"
       ? sunState
       : {
           state: mode === "day" ? "above_horizon" : "below_horizon",
           attributes: {
-            azimuth: studioDaylight ? 228 : 180,
-            elevation: mode === "day" ? (studioDaylight ? 42 : 35) : -8,
+            azimuth: preview.azimuth,
+            elevation: mode === "day" ? preview.elevation : -8,
           },
         };
   const azimuth = finiteNumber(effective?.attributes.azimuth);
@@ -103,6 +114,8 @@ export const deriveSolarLighting = (
   );
   const sunlightProgress =
     clampedElevation <= 0 ? 0 : smoothstep(clampedElevation / FULL_DAY_ELEVATION);
+  // The key stays amber well after it has reached full power above the horizon.
+  const temperature = smoothstep(clampedElevation / NEUTRAL_SUN_ELEVATION);
   return {
     daylight: dayProgress,
     valid: true,
@@ -112,18 +125,20 @@ export const deriveSolarLighting = (
       -horizontalDistance * Math.cos(azimuthRadians),
     ],
     sunIntensity: MAX_SUN_INTENSITY * sunlightProgress,
-    sunColor: mixColor(HORIZON_SUN, studioDaylight ? DAY_SUN : [255, 241, 218], sunlightProgress),
+    sunColor: studioDaylight
+      ? mixColor(HORIZON_SUN, DAY_SUN, temperature)
+      : mixColor(HORIZON_SUN, [255, 241, 218], sunlightProgress),
     backgroundColor: mixColor(
       NIGHT_BACKGROUND,
       studioDaylight ? DAY_BACKGROUND : [220, 232, 234],
       dayProgress,
     ),
-    hemisphereSkyColor: mixColor(NIGHT_SKY, DAY_SKY, dayProgress),
-    hemisphereGroundColor: mixColor(
-      NIGHT_GROUND,
-      studioDaylight ? DAY_GROUND : [118, 139, 147],
-      dayProgress,
-    ),
+    hemisphereSkyColor: studioDaylight
+      ? mixColor(NIGHT_SKY, DAY_SKY, dayProgress)
+      : mixColor([194, 204, 212], [236, 244, 255], dayProgress),
+    hemisphereGroundColor: studioDaylight
+      ? mixColor(NIGHT_GROUND, DAY_GROUND, dayProgress)
+      : mixColor([89, 99, 107], [118, 139, 147], dayProgress),
     hemisphereIntensity: mix(0.78, 1.05, dayProgress),
   };
 };

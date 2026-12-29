@@ -89,9 +89,11 @@ Default Orbit fits a rectangular display board around the building, garden
 features, stairs and placed models, with a 90 cm margin. Custom terrain keeps
 its authored extent. Projects with free-form components or leaning walls use
 the larger square ground, as do Walk and editor previews. The terrain takes
-the home's ground color over a 2.5 m turf scan. A pale mineral edge and a
-feathered contact shadow surround the base. Clipped box hedges use a single
-opaque canopy with a rounded shoulder and a metre-scaled boxwood leaf pattern.
+the home's ground color over a 2.5 m turf scan. The lawn and its feathered
+edges reuse a rotated, larger-scale sample for gentle variations in the grass.
+A pale mineral edge and a feathered contact shadow surround the base.
+Clipped box hedges use a single opaque canopy with a rounded shoulder and
+a metre-scaled boxwood leaf pattern.
 Rounded and bushy hedges carry modeled leaf tips over a continuous canopy.
 Tall mixed hedges combine broad laurel leaves with narrow oleander shoots and
 flower clusters. Ivy climbs and trails over a capped wall. Low masonry
@@ -192,13 +194,16 @@ uploading the completed pixel buffer once per texture. Per-pixel canvas draw
 commands must not block editor startup on software-rendered browsers.
 
 In the Default style, procedural walls and floors in native and generated homes
-use light-responsive materials. Plain wall faces take
-their authored paint color over a subtle plaster texture. Pine bark and gravel
-use metre-scaled photographs and matching normal maps so the individual chips
-and stones catch the garden light. The engine shares
-local finish textures across rooms, releases them after the last user leaves,
-and can draw each floor from its authored color or procedural pattern while
-loading or when a scan is unavailable. Shared lighting, fading, and outline
+use light-responsive materials. Plain walls show the authored paint color
+over a subtle plaster texture. Solid floors share the mineral grain with
+a correction for the scan's mean brightness. Square
+and rectangular ceramic wall tiles have a satin glaze that continues into
+matching roof infill. Pine bark and gravel use metre-scaled photographs
+and matching normal maps so individual chips and stones catch the garden
+light. The engine shares local finish textures across rooms and releases
+them after the last user leaves. It can draw each floor from its authored color
+or procedural pattern while loading or when a scan is unavailable.
+Shared lighting, fading, and outline
 behavior stay engine-owned.
 Personal GLB instances preserve original materials and embedded textures; their
 foreground pixels are excluded from compulsory contours. Imported resources are
@@ -239,14 +244,20 @@ Default style, contact shading follows the building geometry. A small per-floor
 texture softens indirect light where solid walls meet room floors and level
 grounds, leaving doorways open. Interior wall faces have their own shading
 along the floor and at adjoining walls, following the height of each junction
-and its openings. Placed objects also shade the level surface beneath each
-opaque foot or base. These soft shadows fade within a few centimetres, clip
-to the edges of the supporting surface, and follow edits in Arrange. Moving a
+and its openings. The floor and return wall occlude light together at corners.
+Placed objects also shade the level surface beneath each opaque foot or base.
+These soft shadows widen with the support up to 8 cm, clip to the edges
+of the supporting surface, and follow edits in Arrange. Moving a
 table updates the shadows of objects at its old and new positions. The floor
 keeps displaying its last complete set of shadows while it updates the affected
-contacts. The contour pass
-subtracts the opposite depth slope to suppress lines on continuous slanted
-surfaces; it does not detect normal, material or triangle edges. Transparent
+contacts.
+
+The contour pass subtracts the opposite depth slope to suppress lines on slanted
+surfaces. Default also pairs these samples with four diagonal depth samples
+to shade small visible recesses in the same pass. Opposing slopes cancel on
+flat faces. Depth gaps over 42 cm contribute no shading across silhouettes.
+This screen-space approximation supplements the baked contacts and only
+sees surfaces in the current depth buffer. Transparent
 surfaces retain their existing depth-write behavior. Decorative mesh shells are
 suppressed inside this scene pipeline; interaction highlights stay separate.
 Construct remains an unprocessed plan, and standalone model previews keep their
@@ -255,6 +266,13 @@ existing mesh outlines. GPU contour regressions run with
 Three.js [depth textures](https://threejs.org/docs/pages/DepthTexture.html) and
 [multisampled render targets](https://threejs.org/docs/pages/RenderTarget.html);
 MSAA follows the scene quality setting.
+
+Default uses the HDR compositor to lift detail in the deepest shadows, apply
+a mild vignette and restore color separation after ACES tone mapping.
+Orbit shades the background from the center toward cooler edges, preserving
+the weather layer and the soft shadow around the base. The lighting and
+contact controls in development toggle grading and recess shading respectively.
+Neither effect adds render passes, animation frames or history buffers.
 
 Construct batches compatible wall/opening strokes, item footprints, and floor
 outlines by drawing style. Stair plan markings use instanced boxes. Invisible
@@ -267,7 +285,7 @@ disk. It reads the current interpolated solar light direction, color, and sky-fi
 intensity, including live data, forced day/night, and daylight fallback. The
 direction-only background has no translation parallax, depth writes, shadows, or
 interaction targets. It preserves architectural occlusion and the contour pass.
-Other camera modes keep their existing solid backgrounds.
+The sky dome is exclusive to Walk.
 
 Device rendering resolves stable models before compatible local extensions.
 Devices without a resolved room binding, including outdoor scene items, remain
@@ -415,8 +433,12 @@ north clockwise from plan up (−Z), defaulting to zero. Sun shadows and the Wal
 share this direction. No GPS or local astronomical calculation is used. Auto falls
 back to browser-local time (night from 18:00 to 06:00) if the state or angles are
 unusable; preferences identify the active Auto source. Forced day/night remain
-exterior-lighting previews, independent of lamp state. Solar shadow framing encloses
-the building's floor scene bounds, walls, storey elevations and roof allowance,
+exterior-lighting previews, independent of lamp state. In Default, the day
+preview uses a 28° sun at 25° azimuth for directional light through windows.
+Low live sun stays warm after reaching full intensity, with cooler sky fill
+and a subdued blue night palette. Shadow filtering adjusts to the resolution
+of the sun map. Solar shadow framing encloses the building's floor scene
+bounds, walls, storey elevations and roof allowance,
 including translated and scaled plans. Luminaires remain unshadowed.
 
 Wall caps and opening reveals use the optional `WallSpec.edgeColor` override.
