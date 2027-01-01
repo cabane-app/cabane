@@ -64,7 +64,7 @@ export function TeakSideFrame({ x }: { x: number }) {
           castShadow
           receiveShadow
         >
-          <ToonMaterial color="#ac8358" />
+          <ToonMaterial finish="oak" color="#ac8358" />
         </mesh>
       ))}
       {[-0.18, -0.06, 0.06, 0.18].map((z) => (
@@ -77,13 +77,14 @@ export function TeakSideFrame({ x }: { x: number }) {
           castShadow
           receiveShadow
         >
-          <ToonMaterial color="#b78c5c" />
+          <ToonMaterial finish="oak" color="#b78c5c" />
         </mesh>
       ))}
       <RoundedFurniturePanel
         name="teak-armrest"
         size={[0.09, 0.054, 0.72]}
         position={[0, 0.641, -0.018]}
+        finish="oak"
         color="#bc9567"
         radius={0.024}
         outlineColor="#927248"
@@ -93,6 +94,7 @@ export function TeakSideFrame({ x }: { x: number }) {
         size={[0.063, 0.085, 0.704]}
         position={[0, 0.325, -0.007]}
         radius={0.011}
+        finish="oak"
         color="#ae8456"
         outline={false}
       />

@@ -21,17 +21,19 @@ export function UpholsteredArmchair({
         [-0.32, 0.32].map((z) => (
           <mesh key={`${x}-${z}`} name="armchair-foot" position={[x, 0.07, z]} castShadow>
             <boxGeometry args={[0.06, 0.14, 0.06]} />
-            <ToonMaterial color="#a87d50" />
+            <ToonMaterial finish="oak" color="#a87d50" />
           </mesh>
         )),
       )}
       <RoundedFurniturePanel
+        finish="linen"
         size={[0.77, 0.19, 0.76]}
         position={[0, 0.245, 0.03]}
         color={color ?? "#c8b9a2"}
         radius={0.045}
       />
       <RoundedFurniturePanel
+        finish="linen"
         name="armchair-seat"
         size={[0.56, 0.15, 0.58]}
         position={[0, 0.405, 0.09]}
@@ -40,6 +42,7 @@ export function UpholsteredArmchair({
       />
       {[-0.335, 0.335].map((x) => (
         <RoundedFurniturePanel
+          finish="linen"
           key={x}
           name="armchair-arm"
           size={[0.18, 0.58, 0.88]}
@@ -49,6 +52,7 @@ export function UpholsteredArmchair({
         />
       ))}
       <RoundedFurniturePanel
+        finish="linen"
         name="armchair-back"
         size={[0.67, 0.63, 0.16]}
         position={[0, 0.585, -0.36]}
@@ -56,6 +60,7 @@ export function UpholsteredArmchair({
         radius={0.06}
       />
       <RoundedFurniturePanel
+        finish="linen"
         name="armchair-back-cushion"
         size={[0.54, 0.48, 0.12]}
         position={[0, 0.61, -0.265]}

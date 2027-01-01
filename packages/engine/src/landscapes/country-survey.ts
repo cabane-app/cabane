@@ -1,7 +1,10 @@
 import type { Texture } from "three";
+import type { GroundMargins } from "../terrain/ground-margins";
 import type { TerrainSurface } from "../terrain/terrain-surface";
+import type { WindowBorder } from "./window-borders";
 
 export interface FieldPlot {
+  borders?: WindowBorder[];
   x: number;
   y: number;
   z: number;
@@ -11,7 +14,13 @@ export interface FieldPlot {
   surveyZ: number;
   surveyScale: number;
   groundColor: string;
-  plantingLot: { centerX: number; centerZ: number; width: number; depth: number };
+  plantingLot: {
+    centerX: number;
+    centerZ: number;
+    width: number;
+    depth: number;
+    margins?: GroundMargins;
+  };
   terrain: TerrainSurface | null;
 }
 

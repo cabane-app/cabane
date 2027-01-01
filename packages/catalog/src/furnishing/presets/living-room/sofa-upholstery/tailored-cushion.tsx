@@ -41,13 +41,14 @@ export function TailoredCushion({
   return (
     <group name={name} position={position} rotation={rotation}>
       <RoundedFurniturePanel
+        finish="linen"
         size={size}
         color={color}
         radius={Math.min(0.07, h * 0.45)}
         outlineColor="#958775"
       />
       <mesh geometry={piping} dispose={null} castShadow>
-        <ToonMaterial color="#bbae98" />
+        <ToonMaterial finish="linen" color="#bbae98" />
       </mesh>
     </group>
   );

@@ -13,11 +13,11 @@ export function GardenBirdbath({ size = GARDEN_BIRDBATH_SIZE }: { size?: SceneIt
     >
       <mesh name="foot" position={[0, 0.04, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.19, 0.24, 0.08, 24]} />
-        <ToonMaterial color="#b6b5a3" />
+        <ToonMaterial finish="stone" color="#b6b5a3" />
       </mesh>
       <mesh name="pedestal" position={[0, 0.375, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.08, 0.12, 0.59, 24]} />
-        <ToonMaterial color="#c8c4b0" />
+        <ToonMaterial finish="stone" color="#c8c4b0" />
       </mesh>
       <OutdoorBasin
         name="basin"

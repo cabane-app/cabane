@@ -51,7 +51,7 @@ export const contourFragmentShader = /* glsl */ `
     float inner=ring(center,unit,axis*max(1.5,footprint*(.06+.14*noise)));
     float mid=ring(center,unit,(turn*axis)*footprint*(.48-.23*noise));
     float outer=ring(center,unit,(turn*turn*axis)*footprint*(.56+.44*noise));
-    return 1.-min(.47,.055*tight+.094*inner+.083*mid+.064*outer);
+    return 1.-min(.58,.095*tight+.155*inner+.122*mid+.098*outer);
   }
   float contact(float center, vec4 neighbors) {
     float unit = pixelScale * (perspective ? center : 1.0);
@@ -79,8 +79,8 @@ export const contourFragmentShader = /* glsl */ `
     float light = dot(color, vec3(0.2126, 0.7152, 0.0722));
     float shade = 1.0 - smoothstep(0.02, 0.32, light);
     // Keep dark upholstery readable and preserve the hue of bright emitters.
-    vec3 lifted = color + vec3(0.007, 0.012, 0.021) * shade;
-    return lifted * (1.0 - 0.09 * falloff);
+    vec3 lifted = color + vec3(0.004, 0.006, 0.010) * shade;
+    return lifted * (1.0 - 0.135 * falloff);
   }
   void main() {
     vec4 surface = texture2D(beauty, vUv);

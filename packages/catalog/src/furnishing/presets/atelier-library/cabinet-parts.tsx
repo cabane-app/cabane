@@ -5,17 +5,28 @@ const LIBRARY_OAK = "#80644b";
 export const LIBRARY_SHADOW = "#5c4939";
 const LIBRARY_BRONZE = "#a78b5a";
 
+type LibraryPart = {
+  size: [number, number, number];
+  at: [number, number, number];
+  color?: string;
+  finish?: "oak" | "oak-horizontal" | "metal" | "linen" | "stone";
+};
+
 export function LibraryPanel({
   size,
   at,
   color = LIBRARY_OAK,
-}: {
-  size: [number, number, number];
-  at: [number, number, number];
-  color?: string;
-}) {
+  finish = size[1] < size[2] ? "oak-horizontal" : "oak",
+}: LibraryPart) {
   return (
-    <RoundedFurniturePanel size={size} position={at} color={color} radius={0.004} outline={false} />
+    <RoundedFurniturePanel
+      finish={finish}
+      size={size}
+      position={at}
+      color={color}
+      radius={0.004}
+      outline={false}
+    />
   );
 }
 
@@ -23,15 +34,12 @@ export function LibraryBlock({
   size,
   at,
   color = LIBRARY_OAK,
-}: {
-  size: [number, number, number];
-  at: [number, number, number];
-  color?: string;
-}) {
+  finish = size[1] < size[2] ? "oak-horizontal" : "oak",
+}: LibraryPart) {
   return (
     <mesh position={at} castShadow receiveShadow>
       <boxGeometry args={size} />
-      <ToonMaterial color={color} />
+      <ToonMaterial finish={finish} color={color} />
     </mesh>
   );
 }
@@ -67,6 +75,7 @@ export function LibraryCabinetBase({
           <LibraryBlock
             size={[0.008, 0.14, 0.014]}
             at={[side * 0.032, height - 0.16, depth / 2 - 0.007]}
+            finish="metal"
             color={LIBRARY_BRONZE}
           />
         </group>

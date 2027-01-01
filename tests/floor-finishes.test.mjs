@@ -385,6 +385,34 @@ await withModules(async (load) => {
     }
   });
 
+  test("ceramics keep their chosen colours and real joint width across staggered rows", () => {
+    const tiles = (pattern, variant) => {
+      const fills = [];
+      const context = {
+        canvas: { width: 256, height: 256 },
+        fillRect(x, y, width, height) {
+          if (width < 256) fills.push({ color: this.fillStyle, x, y, width, height });
+        },
+      };
+      engine.paintFloorPattern(context, pattern, variant, "#237a91");
+      return fills;
+    };
+    const subway = tiles("subway-tile", "scene");
+    const first = subway.find(({ x }) => x > 0);
+    const next = subway.find(({ x, y }) => x > 0 && y > first.y);
+    const repeat = engine.floorFinishPreset("subway-tile").repeatMeters;
+    const joint = ((64 - first.height) / 256) * repeat;
+    assert.ok(joint > 0.003 && joint < 0.006);
+    assert.equal(first.color, "#237a91");
+    assert.equal(next.x - first.x, 64);
+    assert.equal(next.y - first.y, 64);
+    const checks = tiles("checkerboard-tile", "scene").filter(({ x }) => x > 0);
+    assert.equal(checks[0].color, checks[5].color);
+    assert.notEqual(checks[0].color, checks[1].color);
+    assert.equal(checks[1].color, "#237a91");
+    assert.ok(tiles("square-tile", "plan")[0].height < checks[0].height);
+  });
+
   test("one texture set services many room bases and zones", () => {
     let canvasCount = 0;
     let disposeCount = 0;

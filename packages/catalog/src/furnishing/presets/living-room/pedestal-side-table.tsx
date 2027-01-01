@@ -71,7 +71,7 @@ export function PedestalSideTable({
       {parts.map(({ name, profile, color }) => (
         <mesh key={name} name={name} castShadow receiveShadow>
           <latheGeometry args={[profile, 32]} />
-          <ToonMaterial color={color} />
+          <ToonMaterial finish="oak" color={color} />
           {name === "bullnosed-oak-top" && (
             <Outlines color="#97734e" thickness={0.0015} screenspace={false} />
           )}

@@ -29,15 +29,25 @@ export function foliage(center: Point, scale: Point, detail = 1) {
 }
 export function finish(wood: BufferGeometry[], leaves: BufferGeometry[], size: SceneItemSize) {
   const merge = (source: BufferGeometry[]) => {
-    const normalized = source.map((part) => (part.index ? part.toNonIndexed() : part));
+    if (source.length === 1) return source[0];
+    const normalized = source.every((part) => part.index)
+      ? source
+      : source.map((part) => (part.index ? part.toNonIndexed() : part));
     const result = mergeGeometries(normalized);
     normalized.forEach((part, index) => {
       if (part !== source[index]) part.dispose();
+      source[index].dispose();
     });
     return result;
   };
-  const parts = { wood: merge(wood), leaves: merge(leaves) };
-  [...wood, ...leaves].forEach((part) => part.dispose());
+  return fitVegetation({ wood: merge(wood), leaves: merge(leaves) }, size);
+}
+
+/** Fit the complete specimen together, preserving every branch and leaf contact. */
+export function fitVegetation<T extends Record<string, BufferGeometry>>(
+  parts: T,
+  size: SceneItemSize,
+) {
   const bounds = new Box3();
   Object.values(parts).forEach((part) => {
     part.computeBoundingBox();

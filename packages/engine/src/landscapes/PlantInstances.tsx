@@ -19,6 +19,7 @@ import type { CountryPlanet } from "./country-planet";
 import type { Plant } from "./garden-layout";
 
 type Sample = (x: number, z: number) => number;
+export const DetailScale = createContext(1);
 export const Shelter = createContext<Sample>(() => 0);
 
 type Cell = { start: number; count: number; bounds: Sphere; visible: number; growth: number };
@@ -112,6 +113,7 @@ export function PlantInstances({
   detailPixels?: number | undefined;
   lod?: PlantLod | undefined;
 }) {
+  const detailScale = useContext(DetailScale);
   const mesh = useRef<InstancedMesh>(null),
     shelter = useContext(Shelter);
   const data = useMemo(
@@ -153,7 +155,8 @@ export function PlantInstances({
     batch.updateWorldMatrix(true, false);
     scratch.view.multiplyMatrices(camera.matrixWorldInverse, batch.matrixWorld);
     scratch.clip.multiplyMatrices(camera.projectionMatrix, scratch.view);
-    const pixels = gl.domElement.height * Math.abs(camera.projectionMatrix.elements[5]) * 0.5;
+    const pixels =
+      detailScale * gl.domElement.height * Math.abs(camera.projectionMatrix.elements[5]) * 0.5;
     if (!scratch.first && scratch.pixels === pixels && scratch.previous.equals(scratch.clip))
       return;
     scratch.first = false;
@@ -172,6 +175,10 @@ export function PlantInstances({
       let visible = cell.count,
         growth = 0;
       if (
+        // In Walk, only the lighter tree meshes cast shadows. Keep those
+        // instances stable as the eye turns, or each cell crossing forces
+        // a new shadow draw of the entire house, including all furniture.
+        !(perspective && castShadow) &&
         scratch.frustum.planes.some(
           (p, i) => (i !== 4 || !distant) && p.distanceToPoint(center) < -pad,
         )

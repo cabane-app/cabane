@@ -2,7 +2,9 @@ import { useSyncExternalStore } from "react";
 import { ClampToEdgeWrapping, NoColorSpace, SRGBColorSpace, type Texture } from "three";
 import { scan } from "../scanned-finishes";
 import daySkyUrl from "./assets/day-sky.webp?url";
+import fellUrl from "./assets/fell.webp?url";
 import grassUrl from "./assets/lawn-detail.webp?url";
+import meadowUrl from "./assets/meadow.webp?url";
 import stoneNormalUrl from "./assets/mossy-stone-normal.webp?url";
 import stoneUrl from "./assets/mossy-stone.webp?url";
 import nightSkyUrl from "./assets/night-sky.webp?url";
@@ -20,6 +22,10 @@ export const planetScans = {
   heights: scan(heightsUrl, 1, NoColorSpace, (texture) => {
     texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
   }),
+  meadow: scan(meadowUrl, 1, SRGBColorSpace, (texture) => {
+    texture.anisotropy = 2;
+  }),
+  fell: scan(fellUrl),
   grass: scan(grassUrl, 1, NoColorSpace),
   stone: scan(stoneUrl),
   stoneNormal: scan(stoneNormalUrl, 1, NoColorSpace),

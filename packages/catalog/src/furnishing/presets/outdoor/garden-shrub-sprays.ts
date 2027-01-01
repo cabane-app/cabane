@@ -1,5 +1,6 @@
 import { BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, Vector3 } from "three";
 import { finish } from "./vegetation/geometry";
+import { leafSprays } from "./vegetation/leaf-sprays";
 
 const shade = new Color("#4f7148");
 const sun = new Color("#82a06b");
@@ -35,7 +36,8 @@ function ovalLeaf(start: Vector3, axis: Vector3, halfWidth: number, color: Color
 }
 
 /** Arching shoots open from the base; every visible blade grows from a leaf node. */
-export function createShrubSprays() {
+export function createShrubSprays(textured: boolean) {
+  const sprays = leafSprays();
   const stems: BufferGeometry[] = [],
     leaves: BufferGeometry[] = [];
   for (let shoot = 0; shoot < 18; shoot++) {
@@ -61,6 +63,25 @@ export function createShrubSprays() {
     }
     stem.computeVertexNormals();
     stems.push(stem);
+    if (textured) {
+      for (let i = 0; i < 4; i++) {
+        const t = 0.14 + i * 0.17;
+        const node = alongStem(t);
+        const axis = alongStem(t + 0.36)
+          .sub(node)
+          .addScaledVector(across, i % 2 ? -0.15 : 0.15)
+          .addScaledVector(radial, 0.16 - i * 0.014);
+        axis.y += 0.035 + 0.08 * Math.cos(shoot + i);
+        sprays.add(
+          node,
+          axis,
+          0.34 + 0.065 * Math.cos(shoot * 2.7),
+          angle + i * 1.72,
+          0.82 + i * 0.11,
+        );
+      }
+      continue;
+    }
     for (let pair = 0; pair < 4; pair++) {
       const node = 0.32 + pair * 0.18;
       for (const side of [-1, 1]) {
@@ -78,5 +99,5 @@ export function createShrubSprays() {
     terminal.y = 0.15;
     leaves.push(ovalLeaf(alongStem(1), terminal, 0.047, sun));
   }
-  return finish(stems, leaves, [1.35, 0.92, 1.15]);
+  return finish(stems, textured ? [sprays.finish()] : leaves, [1.35, 0.92, 1.15]);
 }

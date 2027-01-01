@@ -91,7 +91,7 @@ export const deriveSolarLighting = (
     ? { azimuth: 180, elevation: 35 }
     : style === "sims"
       ? { azimuth: 228, elevation: 42 }
-      : { azimuth: walkMode ? 245 : 25, elevation: 28 };
+      : { azimuth: 25, elevation: walkMode ? 24 : 28 };
   const effective =
     mode === "live"
       ? sunState

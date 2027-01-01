@@ -23,11 +23,12 @@ export function ThreeSeatSofa({
         [-0.33, 0.33].map((z) => (
           <mesh key={`${x}-${z}`} position={[x, 0.065, z]} castShadow>
             <cylinderGeometry args={[0.035, 0.028, 0.13, 10]} />
-            <ToonMaterial color="#9d7953" />
+            <ToonMaterial finish="oak" color="#9d7953" />
           </mesh>
         )),
       )}
       <RoundedFurniturePanel
+        finish="oak-horizontal"
         name="recessed-oak-base"
         size={[2.04, 0.055, 0.79]}
         position={[0, 0.1375, 0.01]}
@@ -35,12 +36,14 @@ export function ThreeSeatSofa({
         radius={0.012}
       />
       <RoundedFurniturePanel
+        finish="linen"
         size={[2.12, 0.25, 0.88]}
         position={[0, 0.235, 0.01]}
         color={color ?? "#c8b9a1"}
         radius={0.055}
       />
       <RoundedFurniturePanel
+        finish="linen"
         size={[1.86, 0.47, 0.16]}
         position={[0, 0.545, -0.38]}
         color={color ?? "#cbbda7"}
@@ -48,6 +51,7 @@ export function ThreeSeatSofa({
       />
       {[-1, 1].map((side) => (
         <RoundedFurniturePanel
+          finish="linen"
           key={side}
           name="sofa-arm"
           size={[0.22, 0.47, 0.94]}

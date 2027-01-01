@@ -1,6 +1,9 @@
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Vector4 } from "three";
+import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Vector4, type Scene } from "three";
 import type { FieldPlot } from "./country-survey";
 import type { gardenLayout } from "./garden-layout";
+
+/** The lawn and surrounding landscape are siblings in the same canvas. */
+export const parcelBeds = new WeakMap<Scene, ReturnType<typeof plantingMask>>();
 
 /** The soil, leaf litter and shorter grasses follow the same planting pockets. */
 export function plantingMask(
@@ -13,8 +16,9 @@ export function plantingMask(
     depth = Math.max(lot.depth + 52, 2.1 * radius);
   const left = lot.centerX - width / 2,
     top = lot.centerZ - depth / 2;
-  const w = Math.max(32, Math.min(704, Math.ceil(width * 3))),
-    h = Math.max(32, Math.min(704, Math.ceil(depth * 3)));
+  const density = layout.beds.length ? 5 : 3;
+  const w = Math.max(32, Math.min(704, Math.ceil(width * density))),
+    h = Math.max(32, Math.min(704, Math.ceil(depth * density)));
   const pixels = new Uint8Array(w * h * 4);
   function footprint(
     x: number,
@@ -37,6 +41,7 @@ export function plantingMask(
     }
   }
   for (const d of layout.drifts) footprint(d.x, d.z, d.rx * 1.12, d.rz * 1.12, 0, 0.72);
+  for (const [x, z] of layout.beds) footprint(x, z, 0.85, 0.85, 3, 1);
   const trees = layout.trees;
   for (const tree of trees) {
     footprint(tree.x, tree.z, tree.size * 0.65, tree.size * 0.55, 2, 0.89);

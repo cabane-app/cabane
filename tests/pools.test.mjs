@@ -10,6 +10,7 @@ await withModules(async (load) => {
   const engine = await load("/packages/engine/src/index.ts");
   const { ArchitecturalPools } = await load("/packages/engine/src/pools/ArchitecturalPools.tsx");
   const { cutPoolOpenings } = await load("/packages/engine/src/pools/pool-shapes.ts");
+  const { poolEdgeMap } = await load("/packages/engine/src/pools/pool-water-maps.ts");
   const { layoutFloorFromEditorFloor } = await load("/apps/web/src/editor-preview/project-sync.ts");
   const { exportFloorSpec, importFloorSpec } = await load(
     "/packages/engine/src/home-project/legacy-floor-storage.ts",
@@ -479,6 +480,55 @@ await withModules(async (load) => {
     } finally {
       uncut.dispose();
       cut.dispose();
+    }
+  });
+
+  test("waterline clearance follows concave walls in metres for both windings", () => {
+    const ring = [
+      [-3, 10],
+      [1, 10],
+      [1, 12],
+      [-1, 12],
+      [-1, 14],
+      [-3, 14],
+    ];
+    for (const outline of [ring, [...ring].reverse()]) {
+      const { map, uv } = poolEdgeMap(outline);
+      const { width, height, data } = map.image;
+      const clearance = (x, z) => {
+        const col = Math.round((x * uv.x + uv.z) * width - 0.5);
+        const row = Math.round((z * uv.y + uv.w) * height - 0.5);
+        return data[row * width + col] / 255;
+      };
+      assert.equal(clearance(-1, 13), 0);
+      assert.equal(clearance(-2, 11), 1);
+      assert.ok(Math.abs(clearance(-1.5, 11.5) - Math.SQRT1_2) < 0.005);
+      map.dispose();
+    }
+  });
+
+  test("pool impacts respect flight time and stop after the last droplet", async () => {
+    const renderer = await create(createElement(ArchitecturalPools, { floor: floor() }));
+    try {
+      const water = renderer.scene.findByProps({ name: `pool-water-${pool.id}` }).instance;
+      const spray = renderer.scene.findByProps({ name: `pool-spray-${pool.id}` }).instance;
+      water.userData.waterImpact(new Vector3(12, -0.17, 1.5), 0.16);
+      await renderer.advanceFrames(2, 0.05);
+      assert.equal(spray.visible, false);
+      await renderer.advanceFrames(3, 0.05);
+      assert.equal(spray.visible, true);
+      assert.ok(spray.count > 0);
+      const [x, y, z] = spray.instanceMatrix.array.slice(12, 15);
+      assert.ok(Math.hypot(x - 12, z - 1.5) < 0.15 && y > 0);
+      await renderer.advanceFrames(14, 0.05);
+      assert.equal(spray.visible, false);
+      assert.equal(spray.count, 0);
+      await renderer.update(
+        createElement(ArchitecturalPools, { floor: floor(), reducedMotion: true }),
+      );
+      assert.equal(renderer.scene.findAllByProps({ name: `pool-spray-${pool.id}` }).length, 0);
+    } finally {
+      await renderer.unmount();
     }
   });
 

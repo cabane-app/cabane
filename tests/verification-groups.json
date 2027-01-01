@@ -170,6 +170,7 @@
     "description": "HA sessions, mapping, guarded controls, dashboard and camera behavior. Includes workspace bindings and persistence tests.",
     "tests": [
       "camera-stream.test.mjs",
+      "country-planet.test.mjs",
       "command-scheduler.test.mjs",
       "connect-action-bar.test.mjs",
       "connect-sign-in.test.mjs",

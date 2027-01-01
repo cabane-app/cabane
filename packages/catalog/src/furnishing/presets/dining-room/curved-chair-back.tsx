@@ -48,7 +48,7 @@ const back = makeBackrest();
 export function CurvedChairBack() {
   return (
     <mesh name="curved-oak-backrest" geometry={back} castShadow receiveShadow>
-      <ToonMaterial color="#d5b17e" />
+      <ToonMaterial finish="oak-horizontal" color="#d5b17e" />
       <Outlines color="#82694b" thickness={0.0015} screenspace={false} />
     </mesh>
   );

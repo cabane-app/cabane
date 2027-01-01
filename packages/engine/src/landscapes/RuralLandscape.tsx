@@ -53,7 +53,7 @@ function Planet({
         plot={frame}
         daylight={daylight}
         walkMode={walkMode}
-        wind={walkMode && !reducedMotion}
+        reducedMotion={reducedMotion}
       />
     </group>
   );

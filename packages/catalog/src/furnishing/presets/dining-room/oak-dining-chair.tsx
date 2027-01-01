@@ -63,10 +63,11 @@ export function OakDiningChair({
         <group key={side} scale={[side, 1, 1]}>
           {[frontLeg, backLeg].map((geometry, index) => (
             <mesh key={index} name="dining-chair-leg" geometry={geometry} castShadow>
-              <ToonMaterial color="#c7a16d" />
+              <ToonMaterial finish="oak" color="#c7a16d" />
             </mesh>
           ))}
           <RoundedFurniturePanel
+            finish="oak-horizontal"
             name="oak-side-apron"
             size={[0.03, 0.056, 0.31]}
             position={[0.169, 0.38, 0.006]}
@@ -77,12 +78,14 @@ export function OakDiningChair({
         </group>
       ))}
       <RoundedFurniturePanel
+        finish="oak-horizontal"
         size={[0.46, 0.045, 0.47]}
         position={[0, 0.4175, 0.015]}
         color="#c8a572"
         radius={0.018}
       />
       <RoundedFurniturePanel
+        finish="linen"
         name="dining-chair-upholstered-seat"
         size={[0.445, 0.045, 0.435]}
         position={[0, 0.4625, 0.0225]}

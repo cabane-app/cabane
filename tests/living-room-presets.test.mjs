@@ -8,6 +8,40 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 await withModules(async (load) => {
   const furnishing = await load("/packages/catalog/src/furnishing/index.ts");
   const device = await load("/packages/catalog/src/device/index.ts");
+  const { SceneStyleContext } = await load("/packages/engine/src/scene-style.ts");
+  test("chair upholstery takes the chosen colour independently of the oak frame and scene style", async () => {
+    const chair = furnishing.stableFurnishingRegistry["oak-dining-chair"];
+    const view = (style, color) =>
+      createElement(
+        SceneStyleContext.Provider,
+        { value: style },
+        createElement(chair.component, { size: chair.defaultSize, color }),
+      );
+    const renderer = await create(view("default", "#77484d"));
+    try {
+      const byFinish = (key) =>
+        renderer.scene.findAll((node) => node.instance?.material?.userData.cabaneFinish === key)[0]
+          .instance;
+      const seat = byFinish("linen");
+      const timber = byFinish("oak-horizontal");
+      assert.equal(seat.material.color.getHexString(), "77484d");
+      const timberTint = timber.material.color.getHexString();
+      assert.equal(seat.material.defines.CABANE_LINEN, 1);
+      assert.equal(timber.material.defines.CABANE_OAK_HORIZONTAL, 1);
+      assert.equal(seat.material.map, null);
+      assert.equal(timber.material.map, null);
+      await renderer.update(view("default", "#b2c4cd"));
+      assert.equal(byFinish("linen").material.color.getHexString(), "b2c4cd");
+      assert.equal(byFinish("oak-horizontal").material.color.getHexString(), timberTint);
+      assert.equal(byFinish("linen").geometry, seat.geometry);
+      await renderer.update(view("sims", "#b2c4cd"));
+      assert.equal(byFinish("linen").material.defines.CABANE_LINEN, undefined);
+      assert.equal(byFinish("oak-horizontal").material.defines.CABANE_OAK_HORIZONTAL, undefined);
+    } finally {
+      await renderer.unmount();
+    }
+  });
+
   test("book rows share geometry within a canvas until its last row unmounts", async () => {
     const BookRow = furnishing.stableFurnishingRegistry["book-row"].component;
     const rows = (count) =>

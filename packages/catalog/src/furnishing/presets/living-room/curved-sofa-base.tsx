@@ -30,7 +30,7 @@ export function CurvedSofaBase({ color }: { color?: string | undefined }) {
         [-0.35, 0.35].map((z) => (
           <mesh key={`${x}-${z}`} position={[x, 0.05, z]}>
             <boxGeometry args={[0.055, 0.1, 0.055]} />
-            <ToonMaterial color="#545851" />
+            <ToonMaterial finish="metal" color="#545851" />
           </mesh>
         )),
       )}
@@ -42,7 +42,7 @@ export function CurvedSofaBase({ color }: { color?: string | undefined }) {
         receiveShadow
       >
         <extrudeGeometry args={[shape, extrusion]} />
-        <ToonMaterial color={color ?? "#a9aca5"} />
+        <ToonMaterial finish="linen" color={color ?? "#a9aca5"} />
       </mesh>
     </group>
   );

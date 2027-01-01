@@ -5,10 +5,15 @@ import {
 } from "./architecture-geometry/passage-head";
 import { DEFAULT_WALL_COLORS } from "./wall-colors";
 import { wallCapFinishRegions } from "./architecture-geometry/wall-cap-finishes";
+import { appendFacadeSurrounds } from "./architecture-geometry/facade-surround";
 import { wallStructuralHeight } from "./architecture-geometry/wall-structural-height";
 import { wallGableCornerBands } from "./architecture-geometry/wall-gable-corners";
 import { wallSolidBands } from "./architecture-geometry/wall-solid-bands";
-import { wallFaceFinish, wallEdgeFinish } from "./architecture-geometry/wall-face-finish";
+import {
+  wallFaceFinish,
+  wallEdgeFinish,
+  wallBaseProfiles,
+} from "./architecture-geometry/wall-face-finish";
 import { wallLevelContact } from "./architecture-geometry/wall-level-contact";
 import { physicalFloor } from "./architecture-geometry/physical-floor";
 import {
@@ -55,6 +60,7 @@ export function buildArchitecturalWallGeometries(
     passageHeads?: ReadonlyMap<string, PassageHead> | undefined;
     sectionEdges?: boolean;
     skirting?: boolean;
+    exteriorTrim?: boolean;
     contact?: WallContacts | null;
   } = {},
 ): ArchitecturalWallGeometryGroup[] {
@@ -373,38 +379,28 @@ export function buildArchitecturalWallGeometries(
               addTriangle(buffers, aBottom, bTop, bBottom, color, face.frame, face.side, wallId);
               addTriangle(buffers, aBottom, aTop, bTop, color, face.frame, face.side, wallId);
             };
-            // Return the section finish over the cut edge of the displayed storey.
-            // Split the existing surface so adjacent plaster and trim never overlap.
             const wall = face.wall;
             const height = wall?.heightMeters ?? floor.defaultWallHeightMeters;
             let bottom = band.bottom;
-            // A flush painted board, top bead and recessed shadow line share the
-            // wall footprint. Door jambs and patterned faces keep their own finishes.
-            if (
-              wall &&
-              !outside &&
-              !face.finish &&
-              height >= 0.4 &&
-              bottom < 0.106 &&
-              band.top > 0 &&
-              skirtingRooms.some((room) => pointInsidePolygon(planSample, room.polygon))
-            ) {
-              faceStrip(
-                bottom,
-                Math.min(0.092, band.top),
-                trimTone.copy(face.color).multiplyScalar(0.73),
-              );
-              faceStrip(
-                Math.max(bottom, 0.092),
-                Math.min(0.099, band.top),
-                trimTone.copy(face.color).multiplyScalar(0.95),
-              );
-              faceStrip(
-                Math.max(bottom, 0.099),
-                Math.min(0.106, band.top),
-                trimTone.copy(face.color).multiplyScalar(0.54),
-              );
-              bottom = Math.max(bottom, 0.106);
+            // Split painted faces at the floor. Keep the actual jambs and opening cuts intact.
+            if (wall && !face.finish && band.top > 0 && bottom < 0.17) {
+              const showBase = outside
+                ? options.exteriorTrim &&
+                  wall.classification === "exterior" &&
+                  baseElevationMeters < 0 &&
+                  height >= 0.7
+                : height >= 0.4 &&
+                  skirtingRooms.some((room) => pointInsidePolygon(planSample, room.polygon));
+              if (showBase) {
+                const profile = outside ? wallBaseProfiles.plinth : wallBaseProfiles.skirting;
+                for (const [top, tone] of profile) {
+                  if (bottom >= top) continue;
+                  const tint = trimTone.copy(face.color).multiplyScalar(tone);
+                  faceStrip(bottom, Math.min(top, band.top), tint);
+                  bottom = top;
+                  if (bottom >= band.top) break;
+                }
+              }
             }
             const lip = wall ? Math.min(0.045, wall.thicknessMeters * 0.28, height * 0.1) : 0;
             const base = height - lip;
@@ -436,8 +432,13 @@ export function buildArchitecturalWallGeometries(
   for (const wall of floor.walls) {
     const shapes = gables.get(wall.id);
     const heads = headsByWall.get(wall.id);
-    if (!shapes && !heads) continue;
     const exteriorNormal = wallData.get(wall)!.exteriorNormal;
+    if (options.exteriorTrim && exteriorNormal) {
+      appendFacadeSurrounds(floor, wall, exteriorNormal, exteriorColor, (a, b, c, color) =>
+        addTriangle(buffersFor(exteriorNormal), a, b, c, color),
+      );
+    }
+    if (!shapes && !heads) continue;
     const buffers = buffersFor(exteriorNormal);
     const frame = wallData.get(wall)!.frame;
     const emitWallFace: WallTriangle = (a, b, c, face) => {

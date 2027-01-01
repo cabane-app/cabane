@@ -158,7 +158,7 @@ function SceneContourPass({
     material.uniforms.perspective.value = Boolean(lens.isPerspectiveCamera);
     material.uniforms.inkStrength.value = detailedFinishes
       ? lens.isPerspectiveCamera
-        ? 0.1
+        ? 0.27
         : 0.35
       : 0.72;
     // Sample symmetrically at fractional DPR. Half-texel ties in nearest depth
@@ -182,7 +182,7 @@ function SceneContourPass({
               preparing = true;
               return;
             }
-            gl.render(scene, camera);
+            lightWalls.renderPrepared(gl, scene, camera);
           });
           if (pending) invalidate();
         }),

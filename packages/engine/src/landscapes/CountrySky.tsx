@@ -50,18 +50,23 @@ void main(){
    vec3 space=vec3(.0022,.0043,.009);
    gl_FragColor=vec4(space+vec3(.036,.084,.15)*halo+starlight(dir),1.);
  } else {
- vec2 uv=vec2(.57+atan(dir.z,dir.x)/6.283185,asin(clamp(dir.y,0.,1.))/1.570796);
+ vec2 uv=vec2(.57+atan(dir.z,dir.x)/6.283185,asin(clamp(dir.y,-.38,1.))/1.570796);
  // Adjacent rays can cross atan's longitude seam. Use their shortest wrapped
  // distance so the panorama keeps the same mip level on both sides.
  vec2 dx=dFdx(uv),dy=dFdy(uv);
  dx.x-=round(dx.x);
  dy.x-=round(dy.x);
- vec3 day=hasClouds?textureGrad(clouds,uv,dx,dy).rgb:
+ // The lower fifth of the daylight panorama continues below the horizon.
+ // Set the foot of the distant mountains below the visible curved garden.
+ float elevation=uv.y+.135*(1.-smoothstep(.0,.8,uv.y));
+ vec2 daylightUv=vec2(uv.x,.2+.8*elevation);
+ vec3 day=hasClouds?textureGrad(clouds,daylightUv,dx*vec2(1.,.8),dy*vec2(1.,.8)).rgb:
     mix(vec3(.52,.64,.72),vec3(.18,.37,.59),smoothstep(0.,.75,dir.y));
- day=mix(day,vec3(.26,.38,.49),smoothstep(0.,.34,-dir.y));
+ day=mix(day,vec3(.31,.43,.54),.29*(1.-smoothstep(-.2,.24,dir.y)));
  float luma=dot(day,vec3(.21,.72,.07));
  day=mix(day,vec3(luma)*vec3(.87,.95,1.05),.7*overcast)*(1.-.39*overcast);
  vec3 night=mix(vec3(.043,.054,.079),vec3(.007,.014,.034),smoothstep(0.,.5,uv.y));
+ night*=mix(.48+.48*min(1.,luma*3.),1.,smoothstep(.04,.19,dir.y));
  if(hasStars)night+=max(textureGrad(stars,uv,dx,dy).rgb-.025,0.)*vec3(.4,.49,.66)*(.035+.965*smoothstep(.016,.57,dir.y))*(1.-overcast);
  gl_FragColor=vec4(mix(night,day,daylight),1.);
  }

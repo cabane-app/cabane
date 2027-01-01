@@ -1,3 +1,4 @@
+import { finishProjection, finishResponse, surface } from "./interior-finishes";
 import {
   ShaderChunk,
   Matrix4,
@@ -80,57 +81,12 @@ uniform sampler2D cabaneGrain;
   uniform sampler2D cabaneReflection;
 #endif
 
-#ifdef CABANE_OAK_HORIZONTAL
-  #define CABANE_OAK
-#endif
-#if defined(CABANE_LINEN) || defined(CABANE_RATTAN) || defined(CABANE_OAK) || defined(CABANE_STONE) || defined(CABANE_TERRACOTTA)
-  #define CABANE_GRAIN
-  // Box projection keeps a physical weave on both shaped cushions and the
-  // world-space batches, including meshes without any texture coordinates.
-  vec3 cabaneSample(vec3 p, vec3 n) {
-    vec3 w=n*n; w*=w; w*=w;
-    w/=max(dot(w,vec3(1.)),.0001);
-    #ifdef CABANE_OAK_HORIZONTAL
-      return texture2D(cabaneGrain,p.yz).rgb*w.x
-           + texture2D(cabaneGrain,p.xz).rgb*w.y
-           + texture2D(cabaneGrain,p.yx).rgb*w.z;
-    #else
-    return texture2D(cabaneGrain,p.zy).rgb*w.x
-         + texture2D(cabaneGrain,p.xz).rgb*w.y
-         + texture2D(cabaneGrain,p.xy).rgb*w.z;
-    #endif
-  }
-#endif
-`;
-
-const surface = /* glsl */ `
-  vec3 roomNormal = inverseTransformDirection(normal,viewMatrix);
-  vec3 roomPos = cameraPosition - vViewPosition * mat3(viewMatrix);
-  #ifdef CABANE_GRAIN
-    if (cabaneDetail) {
-      // The neutral scan stores relief as chroma around its luminance.
-      #if defined(CABANE_LINEN) || defined(CABANE_RATTAN)
-        float repeatM = 0.58, contrast = 1.30, relief = .51;
-      #elif defined(CABANE_OAK)
-        float repeatM = 1.25, contrast = .91, relief = .13;
-      #elif defined(CABANE_STONE)
-        float repeatM = 2.18, contrast = .34, relief = .07;
-      #else
-        float repeatM = .46, contrast = .51, relief = .24;
-      #endif
-      vec3 scan = cabaneSample(roomPos/repeatM,roomNormal);
-      float grain=dot(scan,vec3(.2126,.7152,.0722));
-      vec2 slope=scan.rb-vec2(grain);
-      vec3 warp = vec3(slope.x,slope.y,slope.x*abs(roomNormal.x)+slope.y*abs(roomNormal.y));
-      normal=normalize(normal+mat3(viewMatrix)*warp*relief);
-      diffuseColor.rgb*=max(.52,1.+contrast*(grain-.502));
-    }
-  #endif
+${finishProjection}
 `;
 
 const indirect = /* glsl */ `
   // Sample sky visibility in metres, independent of resolution and camera.
-  vec3 roomView=normalize(vViewPosition) * mat3(viewMatrix);
+  vec3 roomView=(isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition)) * mat3(viewMatrix);
   vec3 facing=inverseTransformDirection(normal, viewMatrix);
   float cabaneGrazing=pow(1.-clamp(dot(facing,roomView),0.,1.),4.);
   vec3 windowRadiance=vec3(0.);
@@ -139,50 +95,41 @@ const indirect = /* glsl */ `
   #if NUM_DIR_LIGHTS > 0
     day=clamp(directionalLights[0].color.r/2.8,0.,1.);
   #endif
-  if (cabaneWalk && day>0.) {
-    vec3 cell=(roomPos.xzy+roomNormal.xzy*.055-cabaneLower)*cabaneScale;
+  vec3 cell=(roomPos.xzy+roomNormal.xzy*.055-cabaneLower)*cabaneScale;
+  if (cabaneWalk && day>0. && all(lessThan(abs(cell.xy-.5),vec2(.5))) && cell.z>0. && cell.z<1.08) {
     vec4 field=texture(cabaneField,clamp(cell,0.,1.));
-    float indoor=smoothstep(.01,.062,field.a)*step(0.,cell.z)*step(cell.z,1.);
+    float indoor=smoothstep(.01,.062,field.a)*smoothstep(0.,.04,cell.z)*(1.-smoothstep(.95,1.08,cell.z));
     float flux=max(0.,(field.a*255.-16.)/239.);
     vec3 direction=(field.rgb*255.-128.)/126.;
     float sky=length(direction);
     vec3 incoming=direction/max(.001,sky);
-    float diffuse=max(0.,dot(incoming,facing))*flux;
+    // Opposing windows still add diffuse light but should not act as a
+    // single hard, randomly oriented emitter as their directions cancel.
+    float focus=clamp(sky/max(.001,flux),0.,1.);
+    float diffuse=mix(.28,max(0.,dot(incoming,facing)),focus)*flux;
     // A broad source spans more of the reflection as the surface approaches it.
     float highlight=max(0.,dot(reflect(-roomView,facing),incoming));
-    windowSpec=pow(highlight,mix(42.,6.,flux))*flux*indoor*day;
-    vec3 bounce=vec3(1.,.874,.749)*(.080+.43*flux);
-    windowRadiance=(bounce+vec3(1.,.96,.89)*(1.96*diffuse))*indoor*day;
+    windowSpec=pow(highlight,mix(42.,6.,flux))*sky*indoor*day;
+    // Warm reflected light from the floor on downward-facing surfaces.
+    float underside=max(0.,-roomNormal.y);
+    vec3 bounce=vec3(1.,.78,.59)*(.038+.205*flux+underside*(.085+.21*flux));
+    windowRadiance=(bounce+mix(vec3(.94,.96,1.),vec3(1.,.76,.58),underside)*(1.43*diffuse))*indoor*day;
     // Cooler skylight outdoors, warm bounced light on enclosed surfaces.
-    reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.59,.44,.33),indoor*day);
-    reflectedLight.indirectDiffuse+=diffuseColor.rgb*windowRadiance;
+    reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.41,.36,.33),indoor*day);
+    #ifdef STANDARD
+      reflectedLight.indirectDiffuse+=material.diffuseContribution*windowRadiance;
+    #else
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*windowRadiance;
+    #endif
   }
-  #if defined(CABANE_METAL) || defined(CABANE_GLASS) || defined(CABANE_MIRROR) || defined(CABANE_CERAMIC) || defined(CABANE_STONE) || defined(CABANE_OAK) || defined(CABANE_LINEN) || defined(CABANE_LEAF)
-    if(cabaneDetail){
-      vec3 reflected=reflect(-roomView,facing);
-      #if defined(CABANE_METAL)
-        float band=smoothstep(.73,.92,abs(reflected.y))+1.2*smoothstep(.965,.99,abs(reflected.x))+.7*smoothstep(.935,.995,abs(reflected.z));
-        reflectedLight.indirectDiffuse*=1.-.78*day;
-        reflectedLight.directDiffuse*=1.-.54*day;
-        reflectedLight.indirectDiffuse+=diffuseColor.rgb*(day*(band+.052)+3.6*windowSpec);
-      #elif defined(CABANE_GLASS) || defined(CABANE_MIRROR)
-        reflectedLight.indirectDiffuse+=vec3(.92,.958,1.)*(.25*cabaneGrazing*day+windowSpec);
-      #elif defined(CABANE_LINEN)
-        reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.24*cabaneGrazing*(.17+day));
-      #elif defined(CABANE_CERAMIC)
-        reflectedLight.indirectDiffuse+=vec3(1.)*(.76*windowSpec+.17*day*cabaneGrazing);
-      #else
-        reflectedLight.indirectDiffuse+=vec3(1.)*(.31*windowSpec+.08*day*cabaneGrazing);
-      #endif
-    }
-  #endif
+  ${finishResponse}
   if(cabaneWalk && cabaneVolume){
-    vec3 surfaceProbe=roomPos+roomNormal*.124;
+    vec3 surfaceProbe=roomPos+roomNormal*.095;
     vec3 uvw=vec3((surfaceProbe.xz-cabaneLower.xy)*cabaneScale.xy,
                   (surfaceProbe.y-cabaneElevation)/cabaneHeight);
     if(all(greaterThanEqual(uvw,vec3(0.))) && all(lessThanEqual(uvw,vec3(1.)))){
-      float occluded=texture(cabaneOcclusion,uvw).r*(.36+.64*max(0.,roomNormal.y));
-      reflectedLight.indirectDiffuse*=1.-occluded*vec3(.69,.73,.77);
+      float occluded=texture(cabaneOcclusion,uvw).r*(.54+.46*max(0.,roomNormal.y));
+      reflectedLight.indirectDiffuse*=1.-occluded*vec3(.88,.9,.93);
       reflectedLight.indirectSpecular*=1.-occluded*.56;
     }
   }

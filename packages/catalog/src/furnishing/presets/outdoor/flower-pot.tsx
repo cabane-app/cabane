@@ -19,7 +19,7 @@ export function FlowerPot({
     <group name="flower-pot" scale={[size[0] / 0.5, size[1] / 0.8, size[2] / 0.5]}>
       <HouseplantPot radius={0.25} height={0.36} color="#b67b5d" outline="#775340" />
       <mesh geometry={geometry} castShadow receiveShadow>
-        <ToonMaterial vertexColors side={DoubleSide} />
+        <ToonMaterial finish="leaf" vertexColors side={DoubleSide} />
       </mesh>
     </group>
   );

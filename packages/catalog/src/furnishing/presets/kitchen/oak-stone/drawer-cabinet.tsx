@@ -23,12 +23,14 @@ export function OakStoneDrawerCabinet({
         name="stone-countertop"
         size={[1.2, 0.04, 0.66]}
         at={[0, variant === "induction" ? 0.89 : 0.9, 0]}
+        finish="stone"
         color={STONE}
         rounded
       />
       {variant === "induction" && (
         <group>
           <CabinetPanel
+            finish="glass"
             name="induction-glass"
             size={[0.72, 0.008, 0.48]}
             at={[0, 0.915, 0]}
@@ -44,7 +46,7 @@ export function OakStoneDrawerCabinet({
                 rotation={[-Math.PI / 2, 0, 0]}
               >
                 <ringGeometry args={[0.074, 0.078, 24]} />
-                <ToonMaterial color="#79817c" />
+                <ToonMaterial finish="metal" color="#79817c" />
               </mesh>
             )),
           )}

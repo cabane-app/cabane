@@ -8,12 +8,21 @@ type Barrier = {
   z: number;
   dx: number;
   dz: number;
+  length: number;
   gaps: [number, number][];
 };
 
 // The floor plan supplies occluders even behind the viewer. Keep light from
 // going straight through another room, while letting it through open passages.
-function blocked(walls: Barrier[], x: number, z: number, dx: number, dz: number) {
+function transmission(
+  walls: Barrier[],
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+  sourceWidth: number,
+) {
+  let visibility = 1;
   for (const wall of walls) {
     const det = dx * wall.dz - dz * wall.dx;
     if (Math.abs(det) < 1e-6) continue;
@@ -22,9 +31,24 @@ function blocked(walls: Barrier[], x: number, z: number, dx: number, dz: number)
     const t = (rx * wall.dz - rz * wall.dx) / det;
     if (t < 0.001 || t > 0.999) continue;
     const u = (rx * dz - rz * dx) / det;
-    if (u >= 0 && u <= 1 && !wall.gaps.some(([a, b]) => a <= u && u <= b)) return true;
+    if (u < 0 || u > 1) continue;
+    if (!wall.gaps.length) return 0;
+    // At a passage, a fraction of a wide window is still visible when
+    // its centre disappears. A mirror needs a single exact line of sight.
+    const spread = (sourceWidth * t * 0.5) / wall.length;
+    let through = 0;
+    for (const [a, b] of wall.gaps) {
+      if (spread < 1e-6) {
+        if (a <= u && u <= b) through = 1;
+      } else {
+        const span = Math.min(b, u + spread) - Math.max(a, u - spread);
+        through += Math.max(0, span) / (2 * spread);
+      }
+    }
+    if (!through) return 0;
+    visibility = Math.min(visibility, through);
   }
-  return false;
+  return visibility;
 }
 
 function apertures(floor: FloorSpec) {
@@ -32,10 +56,11 @@ function apertures(floor: FloorSpec) {
   const walls: Barrier[] = [];
   const windows = [];
   for (const wall of floor.walls) {
+    if (wall.virtual) continue;
     const { from, to, direction, length } = wallFrame(wall, floor);
     if (!length) continue;
     const gaps: Barrier["gaps"] = [];
-    walls.push({ x: from[0], z: from[1], dx: to[0] - from[0], dz: to[1] - from[1], gaps });
+    walls.push({ x: from[0], z: from[1], dx: to[0] - from[0], dz: to[1] - from[1], length, gaps });
     for (const opening of floor.openings) {
       if (opening.wallId !== wall.id) continue;
       const left = opening.offsetFromWallStartPlanUnits * scale;
@@ -58,6 +83,7 @@ function apertures(floor: FloorSpec) {
         z: from[1] + direction[1] * along,
         y: opening.sillHeightMeters + opening.openingHeightMeters * 0.55,
         area: width * opening.openingHeightMeters,
+        width,
         out,
       });
     }
@@ -65,7 +91,6 @@ function apertures(floor: FloorSpec) {
   return { windows, walls };
 }
 
-const slices = 6;
 const maxCells = 192;
 
 /** Diffuse sky probes for the occupied storey. RGB stores the first directional
@@ -88,6 +113,16 @@ export function bakeWindowLight(floor: FloorSpec, elevation: number) {
   const width = Math.min(maxCells, Math.ceil(extentX / 0.14));
   const depth = Math.min(maxCells, Math.ceil(extentZ / 0.14));
   const height = Math.max(1, floor.defaultCeilingHeightMeters);
+  // Extend the window probes into vaulted rooms without coarsening the
+  // near-floor furniture volume or stretching its shadows up the walls.
+  let probeHeight = height;
+  for (const ceiling of floor.ceilings ?? []) {
+    if (ceiling.kind === "flat") probeHeight = Math.max(probeHeight, ceiling.heightMeters);
+    else
+      for (const plane of ceiling.planes)
+        probeHeight = Math.max(probeHeight, plane.highHeightMeters);
+  }
+  const slices = Math.min(10, Math.max(6, Math.ceil(probeHeight / 0.65) + 1));
   const bytes = new Uint8Array(width * depth * slices * 4);
   const sums = new Float32Array(slices * 4);
   for (let j = 0; j < depth; j++)
@@ -102,15 +137,19 @@ export function bakeWindowLight(floor: FloorSpec, elevation: number) {
             dz = window.z - z;
           const plane = dx * window.out[0] + dz * window.out[1];
           const horizontal = dx * dx + dz * dz;
-          if (plane <= 0 || horizontal > 100 || blocked(walls, x, z, dx, dz)) continue;
+          if (plane <= 0 || horizontal > 100) continue;
+          const visible = transmission(walls, x, z, dx, dz, window.width);
+          if (!visible) continue;
           // A finite window subtends less sky as it recedes or turns edge-on.
           // Soften the near field across the physical width of the reveal.
           const area = window.area;
+          const projectedArea =
+            visible * area * (plane + 0.2) * Math.min(1, (100 - horizontal) / 45);
           for (let k = 0; k < slices; k++) {
-            const dy = window.y - (height * k) / (slices - 1);
+            const dy = window.y - (probeHeight * k) / (slices - 1);
             const r2 = horizontal + dy * dy;
             const inv = 1 / Math.sqrt(r2 + 0.13 * area);
-            const energy = (area * (plane + 0.2) * inv) / (r2 + 0.72 * area + 0.14);
+            const energy = (projectedArea * inv) / (r2 + 0.72 * area + 0.14);
             const p = k * 4;
             sums[p] += dx * inv * energy;
             sums[p + 1] += dy * inv * energy;
@@ -130,9 +169,10 @@ export function bakeWindowLight(floor: FloorSpec, elevation: number) {
   const map = new Data3DTexture(bytes, width, depth, slices);
   map.minFilter = map.magFilter = LinearFilter;
   map.needsUpdate = true;
-  const lower = new Vector3(x0, z0, elevation - height / (2 * (slices - 1)));
-  const scale = new Vector3(1 / extentX, 1 / extentZ, (slices - 1) / (slices * height));
-  const visible = (a: Vector3, b: Vector3) => !blocked(walls, a.x, a.z, b.x - a.x, b.z - a.z);
+  const lower = new Vector3(x0, z0, elevation - probeHeight / (2 * (slices - 1)));
+  const scale = new Vector3(1 / extentX, 1 / extentZ, (slices - 1) / (slices * probeHeight));
+  const visible = (a: Vector3, b: Vector3) =>
+    transmission(walls, a.x, a.z, b.x - a.x, b.z - a.z, 0) > 0;
   return { map, lower, scale, visible, height, elevation };
 }
 

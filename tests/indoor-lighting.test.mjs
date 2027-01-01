@@ -78,6 +78,22 @@ await withModules(async (load) => {
     closed.map.dispose();
     open.map.dispose();
   });
+  test("a virtual room boundary transmits sky light and probes cover the vaulted ceiling", () => {
+    const field = bakeWindowLight(
+      {
+        ...floor,
+        walls: [floor.walls[0], { ...floor.walls[1], virtual: true }],
+        ceilings: [{ kind: "sloped", planes: [{ highHeightMeters: 7.25 }] }],
+      },
+      0,
+    );
+    assert.ok(field.visible(new Vector3(3, 1, 1), new Vector3(3, 1, 3)));
+    assert.ok(sample(field, field.map, 3, 1, 3, 3) > 16);
+    assert.ok((7.25 - field.lower.z) * field.scale.z < 1);
+    assert.equal(field.height, floor.defaultCeilingHeightMeters);
+    assert.ok(field.map.image.depth <= 10);
+    field.map.dispose();
+  });
   test("a raised opaque surface softens indirect light underneath without shading the top or baking glass", () => {
     const root = new Group();
     const surface = new Mesh(new BoxGeometry(1.6, 0.04, 1.3), new MeshToonMaterial());

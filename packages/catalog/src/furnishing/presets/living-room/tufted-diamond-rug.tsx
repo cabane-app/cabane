@@ -32,6 +32,7 @@ export function TuftedDiamondRug({
   return (
     <group name="tufted-diamond-rug" scale={[size[0] / 2.6, size[1] / 0.016, size[2] / 2]}>
       <RoundedFurniturePanel
+        finish="linen"
         size={[2.4, 0.012, 2]}
         position={[0, 0.006, 0]}
         color={color ?? "#ddd7c8"}
@@ -48,7 +49,7 @@ export function TuftedDiamondRug({
             receiveShadow
           >
             <extrudeGeometry args={[diamond, diamondExtrusion]} />
-            <ToonMaterial color="#c9c2b0" />
+            <ToonMaterial finish="linen" color="#c9c2b0" />
           </mesh>
         )),
       )}
@@ -60,7 +61,7 @@ export function TuftedDiamondRug({
             rotation={[0, 0, Math.PI / 2]}
           >
             <cylinderGeometry args={[0.003, 0.003, 0.1, 6]} />
-            <ToonMaterial color="#e9e3d6" />
+            <ToonMaterial finish="linen" color="#e9e3d6" />
           </mesh>
         )),
       )}

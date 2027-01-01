@@ -32,7 +32,7 @@ export function OutdoorBasin({
   return (
     <mesh name={name} position={position} castShadow receiveShadow>
       <latheGeometry args={[points, 24]} />
-      <ToonMaterial color={color} />
+      <ToonMaterial color={color} finish={name === "planter" ? "terracotta" : "stone"} />
     </mesh>
   );
 }

@@ -3,8 +3,8 @@ import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { createElement } from "react";
-import { create } from "@react-three/test-renderer";
-import { Box3, Vector3 } from "three";
+import { act, create } from "@react-three/test-renderer";
+import { Box3, Texture, TextureLoader, Vector3 } from "three";
 import { withModules } from "./test-server.mjs";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -189,6 +189,58 @@ await withModules(async (load) => {
       assert.ok(colliders[0].getSize(new Vector3()).z < bounds.getSize(new Vector3()).z / 2);
     } finally {
       await renderer.unmount();
+    }
+  });
+
+  test("garden plants swap in cutout foliage after loading without changing placement or exceeding their budgets", async (t) => {
+    const renderer = await create(createElement("group"));
+    const previousDocument = globalThis.document;
+    const previousImage = globalThis.Image;
+    globalThis.document ??= {};
+    globalThis.Image ??= class {};
+    const requests = [];
+    t.mock.method(TextureLoader.prototype, "load", (_url, ready) => {
+      const map = new Texture();
+      requests.push(() => ready(map));
+      return map;
+    });
+    const models = ["olive-tree", "deciduous-tree", "garden-shrub"];
+    try {
+      await renderer.update(
+        createElement(
+          "group",
+          null,
+          models.map((id) => {
+            const { component, defaultSize } = stableFurnishingRegistry[id];
+            return createElement(component, { key: id, size: defaultSize });
+          }),
+        ),
+      );
+      const plants = models.map((id) => renderer.scene.instance.getObjectByName(id));
+      const before = plants.map((plant) => new Box3().setFromObject(plant));
+      assert.ok(plants.every((plant) => plant.userData.thumbnailPending));
+      await act(async () => requests.forEach((complete) => complete()));
+      for (const [i, plant] of plants.entries()) {
+        const bounds = new Box3().setFromObject(plant);
+        assert.ok(bounds.min.distanceTo(before[i].min) < BOUNDS_TOLERANCE_METERS);
+        assert.ok(bounds.max.distanceTo(before[i].max) < BOUNDS_TOLERANCE_METERS);
+        assert.equal(plant.userData.thumbnailPending, false);
+        const cutout = plant.children.find(({ material }) => material?.alphaTest > 0);
+        assert.ok(cutout?.material.map);
+        assert.equal(cutout.material.transparent, false);
+        let triangles = 0;
+        for (const { geometry, material } of plant.children) {
+          if (material.map) assert.ok(geometry.attributes.uv.array.every(Number.isFinite));
+          triangles += (geometry.index?.count ?? geometry.attributes.position.count) / 3;
+        }
+        assert.ok(triangles <= stableFurnishingRegistry[models[i]].complexity.triangles);
+      }
+    } finally {
+      await renderer.unmount();
+      if (previousDocument === undefined) delete globalThis.document;
+      else globalThis.document = previousDocument;
+      if (previousImage === undefined) delete globalThis.Image;
+      else globalThis.Image = previousImage;
     }
   });
 

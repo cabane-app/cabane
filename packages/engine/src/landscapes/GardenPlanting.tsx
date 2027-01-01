@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { useCoarsePointer } from "../scene-input-preferences";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF, useTexture } from "@react-three/drei";
 import {
   Color,
+  Vector4,
   SRGBColorSpace,
   DoubleSide,
   MeshStandardMaterial,
@@ -10,18 +12,20 @@ import {
   type Mesh,
   type Texture,
 } from "three";
-import { PlantInstances, Shelter } from "./PlantInstances";
+import { PlantInstances, Shelter, DetailScale } from "./PlantInstances";
+import fernUrl from "./assets/wood-fern.glb?url";
 import firBoughUrl from "./assets/fir-bough.png?url";
 import { ridgeFir } from "./ridge-fir";
 import { fallenBough, fallenBoughMaterial } from "./fallen-bough";
 import type { gardenLayout } from "./garden-layout";
+import { meadowClump } from "./meadow";
 import { fieldstone, groundcoverSpecimen } from "./garden-groundcover";
 import type { CountryPlanet } from "./country-planet";
 import { plantMaterial, type GardenLight } from "./plant-material";
 import gardenKitUrl from "./assets/garden-trees.glb?url";
 import { planetScans } from "./planet-scans";
 
-const { stone, stoneNormal } = planetScans;
+const { stone, stoneNormal, meadow } = planetScans;
 const none = () => null;
 type Height = (x: number, z: number) => number;
 
@@ -41,29 +45,34 @@ const treeKinds = [
   "distantOak",
   "distantAsh",
 ] as const;
-function FieldstoneMaterial() {
+export function FieldstoneMaterial() {
   const color = useSyncExternalStore(stone.subscribe, stone.snapshot, none);
   const relief = useSyncExternalStore(stoneNormal.subscribe, stoneNormal.snapshot, none);
   return (
     <meshStandardMaterial
       vertexColors
-      color="#b6bc9e"
+      color={color ? "#cccec8" : "#726f62"}
       map={color ?? null}
       normalMap={relief ?? null}
-      roughness={1}
+      roughness={0.92}
     />
   );
 }
 
 export function preloadGardenPlanting() {
   useGLTF.preload(gardenKitUrl, false, false);
+  useGLTF.preload(fernUrl, false, false);
   useTexture.preload(firBoughUrl);
 }
 
 export function useGardenPlantingAssets() {
   const { nodes } = useGLTF(gardenKitUrl, false, false);
   const firMap = useTexture(firBoughUrl);
-  return { nodes, firMap };
+  const fern = useGLTF(fernUrl, false, false).nodes.fern as Mesh<
+    BufferGeometry,
+    MeshStandardMaterial
+  >;
+  return { nodes, firMap, fern };
 }
 
 type GardenPlantingAssets = ReturnType<typeof useGardenPlantingAssets>;
@@ -85,23 +94,33 @@ export function GardenPlanting({
   walkMode: boolean;
   wind: boolean;
 }) {
+  const touch = useCoarsePointer();
+  // Match the projected size used by CPU cell culling and the shader's crossfade.
+  const detailScale = touch ? 0.76 : 1;
   const light = useMemo<GardenLight>(
-    () => ({ breeze: { value: 0 }, air: { value: new Color() }, halfHeight: { value: 0 } }),
-    [],
+    () => ({
+      breeze: { value: 0 },
+      air: { value: new Color() },
+      halfHeight: { value: 0 },
+      parcel: {
+        value: new Vector4(planet.cx, planet.cz, planet.lot.width * 0.5, planet.lot.depth * 0.5),
+      },
+    }),
+    [planet],
   );
   useLayoutEffect(() => {
     light.air.value.setRGB(0.052 + 0.418 * daylight, 0.07 + 0.52 * daylight, 0.1 + 0.58 * daylight);
   }, [light, daylight]);
   useFrame(({ gl }, delta) => {
-    if (walkMode) light.halfHeight.value = gl.domElement.height * 0.5;
+    if (walkMode) light.halfHeight.value = gl.domElement.height * 0.5 * detailScale;
     if (wind) light.breeze.value += Math.min(0.06, delta);
   }, -0.5);
   const shapes = useMemo(
     () => ({
-      ferns: groundcoverSpecimen("ferns"),
       rosettes: groundcoverSpecimen("rosettes"),
       sedges: groundcoverSpecimen("sedges"),
-      grasses: groundcoverSpecimen("grasses"),
+      grasses: meadowClump(false),
+      flowers: meadowClump(true),
       litter: groundcoverSpecimen("litter"),
       stones: fieldstone(),
     }),
@@ -113,6 +132,27 @@ export function GardenPlanting({
     },
     [shapes],
   );
+  const fernMaterial = useMemo(() => {
+    const material = plantMaterial(assets.fern.material, light, true, false, true);
+    // Keep fine leaflets in the lower mip levels without blending the cutout cards.
+    material.alphaTest = 0.26;
+    material.color.setRGB(1.42, 1.57, 1.16);
+    return material;
+  }, [assets.fern, light]);
+  useEffect(() => () => fernMaterial.dispose(), [fernMaterial]);
+  const meadowMap = useSyncExternalStore(meadow.subscribe, meadow.snapshot, none);
+  const meadowMaterial = useMemo(() => {
+    const source = new MeshStandardMaterial({
+      map: meadowMap ?? null,
+      side: DoubleSide,
+      alphaTest: 0.24,
+    });
+    source.color.setRGB(1.28, 1.36, 1.13);
+    const material = plantMaterial(source, light, true, false, true);
+    source.dispose();
+    return material;
+  }, [meadowMap, light]);
+  useEffect(() => () => meadowMaterial.dispose(), [meadowMaterial]);
   const coverMaterial = useMemo(() => {
     const base = new MeshStandardMaterial({ vertexColors: true, roughness: 1, side: DoubleSide });
     const material = plantMaterial(base, light, true, false, true);
@@ -121,45 +161,67 @@ export function GardenPlanting({
   }, [light]);
   useEffect(() => () => coverMaterial.dispose(), [coverMaterial]);
   return (
-    <Shelter.Provider value={shelterAt}>
-      <group name="garden-planting">
-        <WoodyPlanting
-          nodes={assets.nodes}
-          layout={layout}
-          planet={planet}
-          light={light}
-          walkMode={walkMode}
-        />
-        <RidgeFirs
-          map={assets.firMap}
-          plants={layout.firs}
-          planet={planet}
-          light={light}
-          walkMode={walkMode}
-        />
-        {(["ferns", "rosettes", "sedges", "grasses", "stones", "litter"] as const).map((k) => (
-          <PlantInstances
-            key={k}
-            name={"garden-" + k}
-            geometry={shapes[k]}
-            plants={layout[k]}
+    <DetailScale.Provider value={detailScale}>
+      <Shelter.Provider value={shelterAt}>
+        <group name="garden-planting">
+          <WoodyPlanting
+            nodes={assets.nodes}
+            layout={layout}
             planet={planet}
-            material={k === "stones" || k === "litter" ? undefined : coverMaterial}
-            detailPixels={
-              k === "grasses" ? 85 : k === "litter" ? 85 : k === "stones" ? undefined : 54
-            }
-            lieFlat={k === "litter" || k === "stones"}
-            castShadow={k === "stones"}
-          >
-            {k === "stones" ? (
-              <FieldstoneMaterial />
-            ) : k === "litter" ? (
-              <meshStandardMaterial vertexColors roughness={1} side={DoubleSide} />
-            ) : null}
-          </PlantInstances>
-        ))}
-      </group>
-    </Shelter.Provider>
+            light={light}
+            walkMode={walkMode}
+          />
+          <RidgeFirs
+            map={assets.firMap}
+            plants={layout.firs}
+            planet={planet}
+            light={light}
+            walkMode={walkMode}
+          />
+          <PlantInstances
+            name="garden-ferns"
+            geometry={assets.fern.geometry}
+            plants={layout.ferns}
+            planet={planet}
+            material={fernMaterial}
+            detailPixels={48}
+            castShadow={false}
+          />
+          {meadowMap &&
+            (["grasses", "flowers"] as const).map((kind) => (
+              <PlantInstances
+                key={kind}
+                name={"garden-" + kind}
+                geometry={shapes[kind]}
+                plants={layout[kind]}
+                planet={planet}
+                material={meadowMaterial}
+                detailPixels={kind === "grasses" ? 66 : 39}
+                castShadow={false}
+              />
+            ))}
+          {(["rosettes", "sedges", "stones", "litter"] as const).map((k) => (
+            <PlantInstances
+              key={k}
+              name={"garden-" + k}
+              geometry={shapes[k]}
+              plants={layout[k]}
+              planet={planet}
+              material={k === "stones" || k === "litter" ? undefined : coverMaterial}
+              detailPixels={k === "litter" ? 85 : k === "stones" ? undefined : 54}
+              lieFlat={k === "litter" || k === "stones"}
+              castShadow={k === "stones"}
+            >
+              {k === "stones" ? (
+                <FieldstoneMaterial />
+              ) : k === "litter" ? (
+                <meshStandardMaterial vertexColors roughness={1} side={DoubleSide} />
+              ) : null}
+            </PlantInstances>
+          ))}
+        </group>
+      </Shelter.Provider>
+    </DetailScale.Provider>
   );
 }
 

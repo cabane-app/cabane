@@ -1,4 +1,4 @@
-import { Outlines, ToonMaterial } from "@cabane/engine";
+import { Outlines, ToonMaterial, type ToonMaterialProps } from "@cabane/engine";
 import { type BufferGeometry, type Texture } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -40,16 +40,18 @@ export function CabinetPiece({
   outline,
   name,
   map,
+  finish,
 }: {
   geometry: BufferGeometry;
   color: string;
   outline?: string;
   name?: string;
   map?: Texture;
+  finish?: ToonMaterialProps["finish"];
 }) {
   return (
     <mesh {...(name ? { name } : {})} geometry={geometry} castShadow receiveShadow>
-      <ToonMaterial color={color} {...(map ? { map } : {})} />
+      <ToonMaterial finish={finish} color={color} {...(map ? { map } : {})} />
       {outline && <Outlines color={outline} thickness={0.0015} screenspace={false} />}
     </mesh>
   );

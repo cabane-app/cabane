@@ -357,7 +357,7 @@ export const paintFloorPattern = (
     case "square-tile":
     case "subway-tile":
     case "checkerboard-tile":
-      paintCeramicTile(context, id, color ?? floorFinishPreset(id).representativeColor);
+      paintCeramicTile(context, id, color ?? floorFinishPreset(id).representativeColor, quiet);
       break;
     case "light-dirt":
     case "dark-dirt":

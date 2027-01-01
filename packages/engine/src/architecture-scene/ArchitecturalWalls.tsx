@@ -210,6 +210,7 @@ export function ArchitecturalWalls({
 }) {
   const selectionHandlers = useWallRoomSelection(floor, onSelectRoom);
   const joinery = useGraphicsFeature("joinery");
+  const exteriorTrim = useContext(SceneStyleContext) === "default" && joinery;
   const contact = useWallContacts(floor, allowContact);
   const groups = useMemo(() => {
     const surfaces = buildArchitecturalWallGeometries(
@@ -220,6 +221,7 @@ export function ArchitecturalWalls({
       {
         sectionEdges: joinery && sectionEdges,
         skirting: joinery,
+        exteriorTrim,
         passageHeads,
         contact,
         ...(below === undefined ? {} : { below: below }),
@@ -240,6 +242,7 @@ export function ArchitecturalWalls({
     sectionEdges,
     passageHeads,
     joinery,
+    exteriorTrim,
     contact,
   ]);
   const faceMaterial = useWallFaceMaterial(groups);

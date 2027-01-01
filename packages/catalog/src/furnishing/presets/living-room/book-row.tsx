@@ -4,6 +4,7 @@ import { BoxGeometry, CylinderGeometry, type BufferGeometry, type Scene } from "
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { useEffect } from "react";
 export const BOOK_ROW_SIZE = [0.4, 0.28, 0.18] as const;
+const foil = "#c0a67a";
 const cloth = ["#e5dfcc", "#c1c7b9", "#364940", "#d3aa60", "#b46d53"];
 /** Bound volumes: cloth boards stand proud of the deckle, with round-backed sewn spines. */
 function makeVolumes() {
@@ -44,12 +45,12 @@ function makeVolumes() {
     add(cover, spine);
     if (i % 3 !== 1)
       for (const y of [h * 0.74, h * 0.78, 0.021])
-        add("#c0a67a", new BoxGeometry(w * 0.55, 0.0024, 0.0024).translate(x, y, front - 0.0012));
+        add(foil, new BoxGeometry(w * 0.55, 0.0024, 0.0024).translate(x, y, front - 0.0012));
   });
   return Array.from(batches, ([color, parts]) => {
     const geometry = mergeGeometries(parts);
     parts.forEach((g) => g.dispose());
-    return { color, geometry };
+    return { color, geometry, binding: cloth.indexOf(color) };
   });
 }
 // Each canvas owns its LOD families. Rows in that scene share one upload and
@@ -67,7 +68,14 @@ function volumesFor(scene: Scene) {
   return volumes;
 }
 
-export function BookRow({ size = BOOK_ROW_SIZE }: { size?: SceneItemSize; variant?: string }) {
+export function BookRow({
+  size = BOOK_ROW_SIZE,
+  clothOffset = 0,
+}: {
+  size?: SceneItemSize;
+  variant?: string;
+  clothOffset?: number;
+}) {
   const scene = useThree((state) => state.scene);
   const volumes = volumesFor(scene);
   useEffect(() => {
@@ -78,9 +86,12 @@ export function BookRow({ size = BOOK_ROW_SIZE }: { size?: SceneItemSize; varian
   }, [volumes]);
   return (
     <group name="book-row" scale={[size[0] / 0.4, size[1] / 0.28, size[2] / 0.18]}>
-      {volumes.bindings.map(({ color, geometry }) => (
+      {volumes.bindings.map(({ color, geometry, binding }) => (
         <mesh key={color} geometry={geometry} castShadow receiveShadow>
-          <ToonMaterial color={color} />
+          <ToonMaterial
+            color={binding >= 0 ? cloth[(binding + clothOffset) % cloth.length] : color}
+            finish={binding >= 0 ? "linen" : color === foil ? "metal" : undefined}
+          />
         </mesh>
       ))}
     </group>

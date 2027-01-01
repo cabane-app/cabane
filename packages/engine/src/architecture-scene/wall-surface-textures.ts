@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { paintFloorPattern } from "../floor-finishes/presets";
+import { ceramicColumns } from "../floor-finishes/ceramic-tile";
 import { useScannedFinish } from "../scanned-finishes";
 import type { WallSurfaceFinish } from "../types";
 
@@ -102,16 +103,17 @@ export function useWallFaceMaterial(surfaces: readonly Surface[]) {
   );
   useEffect(() => () => textures.dispose(), [textures]);
   useEffect(() => textures.retain(surfaces), [surfaces, textures]);
-  const plaster = useScannedFinish(
-    surfaces.some(({ finish }) => !finish) ? "wall-paint" : undefined,
-  );
+  const painted = surfaces.some(({ finish }) => !finish);
+  const plaster = useScannedFinish(painted ? "wall-paint" : undefined);
+  const relief = useScannedFinish(painted ? "surface-plaster" : undefined);
   return (finish: WallSurfaceFinish | undefined) => {
     const map = finish ? textures.get(finish) : (plaster ?? null);
-    const glazed = finish?.pattern === "square-tile" || finish?.pattern === "subway-tile";
+    const tileColumns = ceramicColumns(finish?.pattern);
     return {
       map,
       color: map ? "white" : (finish?.color ?? "white"),
-      ...(glazed ? { roughness: 0.38 } : {}),
+      ...(tileColumns ? { roughness: 0.34, tileColumns } : {}),
+      ...(!finish && relief ? { bumpMap: relief, bumpScale: 0.0012 } : {}),
     };
   };
 }

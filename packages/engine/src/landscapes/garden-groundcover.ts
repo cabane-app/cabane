@@ -1,7 +1,8 @@
-import { BufferGeometry, Color, Float32BufferAttribute, IcosahedronGeometry, Vector3 } from "three";
+import { BufferGeometry, Color, Float32BufferAttribute, MathUtils, Vector3 } from "three";
+import rock from "./assets/fieldstone.json";
 import { gardenRandom } from "./garden-layout";
 
-type Cover = "ferns" | "rosettes" | "sedges" | "grasses" | "litter";
+type Cover = "rosettes" | "sedges" | "litter";
 const tau = Math.PI * 2;
 
 export function groundcoverSpecimen(kind: Cover) {
@@ -28,40 +29,9 @@ export function groundcoverSpecimen(kind: Cover) {
       e = vertex(tip, tint);
     indices.push(a, b, c, a, c, d, b, e, c, c, e, d);
   };
-  const frond = new Color("#536d3c"),
-    blade = new Color("#586b3f"),
+  const blade = new Color("#586b3f"),
     straw = new Color("#93885b");
-  if (kind === "ferns") {
-    for (let i = 0; i < 8; i++) {
-      const yaw = i * 2.39996 + random() * 0.55,
-        wide = 0.27 + random() * 0.4,
-        height = 0.2 + random() * 0.26;
-      const dx = Math.cos(yaw),
-        dz = Math.sin(yaw);
-      const along = (t: number) =>
-        new Vector3(dx * wide * t, 0.018 + height * (Math.sin(t * 2.45) + 0.16 * t), dz * wide * t);
-      const tint = frond.clone().lerp(new Color("#81944c"), random() * 0.46);
-      for (let j = 0; j < 11; j++) {
-        const t = j / 11,
-          root = along(t);
-        leaf(root, along((j + 1) / 11), 0.006, tint);
-        if (j < 2) continue;
-        const reach = Math.sin(Math.PI * (t - 0.05)) * 0.135 * (0.8 + random() * 0.3);
-        for (const side of [-1, 1]) {
-          const end = root
-            .clone()
-            .add(
-              new Vector3(
-                dx * 0.05 - dz * reach * side,
-                0.012 + reach * 0.12,
-                dz * 0.05 + dx * reach * side,
-              ),
-            );
-          leaf(root, end, 0.015 + reach * 0.092, tint);
-        }
-      }
-    }
-  } else if (kind === "rosettes") {
+  if (kind === "rosettes") {
     // Curved, ribbed basal leaves in small colonies underneath the canopy.
     for (let k = 0; k < 4; k++) {
       const ox = (random() - 0.5) * 0.8,
@@ -107,31 +77,6 @@ export function groundcoverSpecimen(kind: Cover) {
           last = idx;
         }
       }
-    }
-  } else if (kind === "grasses") {
-    for (let i = 0; i < 17; i++) {
-      const angle = random() * tau,
-        dx = Math.cos(angle),
-        dz = Math.sin(angle),
-        r = Math.sqrt(random()) * 0.27;
-      const root = new Vector3(dx * r, -0.014, dz * r),
-        h = 0.065 + random() * 0.16;
-      const elbow = root.clone().add(new Vector3(dx * h * 0.28, h * 0.72, dz * h * 0.28));
-      const tip = elbow.clone().add(new Vector3(dx * h * 0.52, h * 0.28, dz * h * 0.52));
-      const tint = new Color("#596d41").lerp(new Color("#9c976e"), random() * 0.62),
-        w = 0.0034 + random() * 0.0038;
-      const a = vertex(
-        root.clone().add(new Vector3(-dz * w, 0, dx * w)),
-        tint.clone().multiplyScalar(0.82),
-      );
-      const b = vertex(
-        root.clone().add(new Vector3(dz * w, 0, -dx * w)),
-        tint.clone().multiplyScalar(0.86),
-      );
-      const c = vertex(elbow.clone().add(new Vector3(-dz * w * 0.55, 0, dx * w * 0.55)), tint);
-      const d = vertex(elbow.clone().add(new Vector3(dz * w * 0.55, 0, -dx * w * 0.55)), tint);
-      const e = vertex(tip, tint.clone().multiplyScalar(1.06));
-      indices.push(a, b, c, b, d, c, c, d, e);
     }
   } else if (kind === "sedges") {
     for (let i = 0; i < 36; i++) {
@@ -182,22 +127,21 @@ export function groundcoverSpecimen(kind: Cover) {
   return geo;
 }
 
+// Rock Moss Set 01, specimen 6. The UV seam and lower third sit below the soil at y = 0.
 export function fieldstone() {
-  const geo = new IcosahedronGeometry(1, 2),
-    points = geo.getAttribute("position");
-  const colors: number[] = [],
-    clay = new Color("#878377"),
-    mineral = new Color("#a5a497");
-  for (let i = 0; i < points.count; i++) {
-    const x = points.getX(i),
-      y = points.getY(i),
-      z = points.getZ(i);
-    const wear = 0.95 + 0.09 * Math.sin(4 * x + 3 * y) * Math.cos(5 * z - y);
-    points.setXYZ(i, (0.52 * x + 0.09 * y) * wear, 0.3 * y * wear + 0.11, 0.41 * z * wear);
-    const tone = clay.clone().lerp(mineral, 0.44 + 0.31 * Math.sin(x * 13 + y * 18 + z * 7));
-    tone.multiplyScalar(0.88 + 0.12 * y);
-    colors.push(tone.r, tone.g, tone.b);
+  const geo = new BufferGeometry();
+  const positions: number[] = [],
+    uv: number[] = [],
+    colors: number[] = [];
+  for (const [x, y, z, u, v] of rock.vertices) {
+    positions.push(x, y, z);
+    uv.push(u, v);
+    const contact = 0.43 + 0.57 * MathUtils.smoothstep(y, -0.02, 0.16);
+    colors.push(contact, contact, contact);
   }
+  geo.setIndex(rock.faces.flat());
+  geo.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geo.setAttribute("uv", new Float32BufferAttribute(uv, 2));
   geo.setAttribute("color", new Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   return geo;

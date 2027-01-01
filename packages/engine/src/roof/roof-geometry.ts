@@ -25,6 +25,7 @@ import { createRoofInfill } from "./roof-wall-infill";
 import { sharedSlopeEdgeSpans } from "./roof-slope-seams";
 
 type Point = [number, number];
+type RoofTrim = { positions: number[]; colors: number[] };
 const openRing = (ring: Point[]): Point[] =>
   ring.length > 1 && ring[0][0] === ring.at(-1)![0] && ring[0][1] === ring.at(-1)![1]
     ? ring.slice(0, -1)
@@ -63,7 +64,7 @@ function appendRegion(
   exteriorColor: string,
   interiorColor: string,
   top: number[],
-  edges: number[],
+  trim: RoofTrim,
   infill: ReturnType<typeof createRoofInfill>,
   slopes: readonly RoofRegion[],
   gableSpans?: ReturnType<typeof createRoofGableSpans>,
@@ -180,8 +181,9 @@ function appendRegion(
       : halves.flatMap((half) => polygonClipping.intersection(region.polygon, half));
   for (const polygon of surfaces) {
     appendSurface(top, polygon, topHeight);
-    appendSurface(edges, polygon, heightAt, true);
+    appendSurface(trim.positions, polygon, heightAt, true);
   }
+  while (trim.colors.length < trim.positions.length) trim.colors.push(1);
   // The ceiling remains an interior surface. Exterior infill closes the full
   // slab/gable depth down to it; only the roof skin uses the trim material.
   const bottom = region.baseHeight - ROOF_CEILING_DEPTH_METERS;
@@ -190,14 +192,24 @@ function appendRegion(
   for (const rim of outerRims) {
     for (const { from: p, to: q, seam, gabled, face, support, wallTop } of rim) {
       if (seam || Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6) continue;
-      const p1 = [p[0], heightAt(p), p[1]],
-        p2 = [p[0], p1[1] + ROOF_THICKNESS_METERS, p[1]];
-      const q1 = [q[0], heightAt(q), q[1]],
-        q2 = [q[0], q1[1] + ROOF_THICKNESS_METERS, q[1]];
+      const p1 = [p[0], heightAt(p), p[1]];
+      const q1 = [q[0], heightAt(q), q[1]];
       // A gable reaches the ceiling. Close the remaining depth up to the roof skin.
       const p0 = [p[0], gabled ? Math.min(p1[1], gableTop(p, support)) : bottom, p[1]];
       const q0 = [q[0], gabled ? Math.min(q1[1], gableTop(q, support)) : bottom, q[1]];
-      appendRimFace(edges, [p1, p2, q2, q1], wallTop);
+      // Separate the folded edge and its recessed drip line within the existing 8 cm rim.
+      const lift = ([x, y, z]: number[], offset: number) => [x, y + offset, z];
+      const band = (low: number, high: number, tone: number) => {
+        appendRimFace(
+          trim.positions,
+          [lift(p1, low), lift(p1, high), lift(q1, high), lift(q1, low)],
+          wallTop,
+        );
+        while (trim.colors.length < trim.positions.length) trim.colors.push(tone);
+      };
+      band(0, 0.016, 0.38);
+      band(0.016, 0.065, 0.87);
+      band(0.065, ROOF_THICKNESS_METERS, 1.12);
       infill.add([p0, p1, q1, q0], face, walls.elevation, wallTop);
     }
   }
@@ -238,8 +250,8 @@ export function buildRoofGeometries(
   exteriorColor: string = DEFAULT_WALL_COLORS.exterior,
   interiorColor: string = DEFAULT_WALL_COLORS.interior,
 ) {
-  const top: number[] = [],
-    edges: number[] = [];
+  const top: number[] = [];
+  const trim: RoofTrim = { positions: [], colors: [] };
   const infill = createRoofInfill();
   const byId = new Map(floors.map((floor) => [floor.id, floor]));
   const regions = deriveRoofRegions(floors);
@@ -282,11 +294,13 @@ export function buildRoofGeometries(
       exteriorColor,
       interiorColor,
       top,
-      edges,
+      trim,
       infill,
       slopes,
       region.heightAt ? gableSpans : undefined,
     );
   }
-  return { top: meshGeometry(top), edges: meshGeometry(edges), infill: infill.geometry() };
+  const edges = meshGeometry(trim.positions);
+  edges.setAttribute("color", new Float32BufferAttribute(trim.colors, 3));
+  return { top: meshGeometry(top), edges, infill: infill.geometry() };
 }

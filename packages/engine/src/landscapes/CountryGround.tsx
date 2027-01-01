@@ -4,11 +4,14 @@ import { useThree } from "@react-three/fiber";
 import { countryOrbitBounds } from "./landscape-frame";
 import { GardenPlanting, type useGardenPlantingAssets } from "./GardenPlanting";
 import { gardenLayout } from "./garden-layout";
-import { plantingMask } from "./planting-mask";
+import { parcelBeds, plantingMask } from "./planting-mask";
 import { CountryTurf } from "./CountryTurf";
 import { surveyGrade, type FieldPlot } from "./country-survey";
 import { countryPlanet, planetGeometry } from "./country-planet";
 import { planetScans } from "./planet-scans";
+import { riverCourse } from "./river-course";
+import { RiverWheel } from "./RiverWheel";
+import { retainWaves } from "../water/wave-tile";
 
 const { heights } = planetScans;
 const noRaster = () => undefined;
@@ -18,15 +21,16 @@ export function CountryGround({
   plot,
   daylight,
   walkMode,
-  wind,
+  reducedMotion,
 }: {
   planting: ReturnType<typeof useGardenPlantingAssets>;
   plot: FieldPlot;
   daylight: number;
   walkMode: boolean;
-  wind: boolean;
+  reducedMotion: boolean;
 }) {
   const mesh = useRef<Mesh>(null);
+  useEffect(retainWaves, []);
   const scene = useThree((state) => state.scene);
   const raster = useSyncExternalStore(heights.subscribe, heights.snapshot, noRaster);
   const planet = useMemo(() => countryPlanet(plot, surveyGrade(plot, raster)), [plot, raster]);
@@ -35,7 +39,18 @@ export function CountryGround({
     [planet, plot.surveyScale],
   );
   const layout = useMemo(() => gardenLayout(plot, planet), [plot, planet]);
+  const river = useMemo(
+    () => riverCourse(geometry, planet.radius, planet.cx, planet.cz),
+    [geometry, planet],
+  );
   const cover = useMemo(() => plantingMask(plot, layout, planet.radius), [plot, layout, planet]);
+  useLayoutEffect(() => {
+    if (!layout.beds.length) return;
+    parcelBeds.set(scene, cover);
+    return () => {
+      parcelBeds.delete(scene);
+    };
+  }, [scene, cover, layout]);
   useLayoutEffect(() => {
     if (!mesh.current || !geometry.boundingSphere) return;
     mesh.current.updateWorldMatrix(true, false);
@@ -60,16 +75,18 @@ export function CountryGround({
           plot={plot}
           shade={raster}
           cover={cover}
+          river={river}
           daylight={daylight}
         />
       </mesh>
+      <RiverWheel river={river} reducedMotion={reducedMotion} />
       <GardenPlanting
         assets={planting}
         layout={layout}
         shelterAt={cover.shelterAt}
         planet={planet}
         walkMode={walkMode}
-        wind={wind}
+        wind={walkMode && !reducedMotion}
         daylight={daylight}
       />
     </>

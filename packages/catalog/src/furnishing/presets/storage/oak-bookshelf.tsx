@@ -43,11 +43,29 @@ export function OakBookshelf({ size = OAK_BOOKSHELF_SIZE }: { size?: SceneItemSi
       scale={[size[0] / 0.8, size[1] / 1.9, size[2] / 0.3]}
       userData={{ walkCollider: true }}
     >
-      <CabinetPiece geometry={plinth} color="#b28f5f" map={veneer} />
-      <CabinetPiece name="bookshelf-uprights" geometry={sides} color="#d1ae7c" map={veneer} />
-      <CabinetPiece geometry={backs} color="#b99768" map={veneer} />
-      <CabinetPiece name="bookshelf-shelf" geometry={shelves} color="#dabc8e" map={veneer} />
-      <CabinetPiece name="bookshelf-lippings" geometry={lippings} color="#d1ae7c" map={veneer} />
+      <CabinetPiece finish="oak" geometry={plinth} color="#b28f5f" map={veneer} />
+      <CabinetPiece
+        finish="oak"
+        name="bookshelf-uprights"
+        geometry={sides}
+        color="#d1ae7c"
+        map={veneer}
+      />
+      <CabinetPiece finish="oak" geometry={backs} color="#b99768" map={veneer} />
+      <CabinetPiece
+        finish="oak"
+        name="bookshelf-shelf"
+        geometry={shelves}
+        color="#dabc8e"
+        map={veneer}
+      />
+      <CabinetPiece
+        finish="oak"
+        name="bookshelf-lippings"
+        geometry={lippings}
+        color="#d1ae7c"
+        map={veneer}
+      />
     </group>
   );
 }

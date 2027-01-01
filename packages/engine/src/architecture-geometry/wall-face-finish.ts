@@ -1,5 +1,19 @@
 import type { WallSpec } from "../types";
 
+/** Strip top in metres and linear tint for the board, top bead and recessed joint. */
+export const wallBaseProfiles = {
+  skirting: [
+    [0.092, 0.73],
+    [0.099, 0.95],
+    [0.106, 0.54],
+  ],
+  plinth: [
+    [0.15, 0.64],
+    [0.16, 0.93],
+    [0.17, 0.42],
+  ],
+} as const;
+
 /** One precedence rule for wall faces and the roof infill continuing them. */
 export function wallFaceFinish(
   wall: WallSpec,

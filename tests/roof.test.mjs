@@ -124,6 +124,11 @@ await withModules(async (load) => {
       const trim = renderer.scene.findByProps({ name: "roof-edges" }).instance;
       assert.ok(infill.material.isMeshStandardMaterial && infill.receiveShadow);
       assert.equal(trim.material.color.getHexString(), larch.home.roof.edgeColor.slice(1));
+      const { color, position } = trim.geometry.attributes;
+      assert.equal(color.count, position.count);
+      assert.ok(
+        trim.material.vertexColors && Math.min(...color.array) < 1 && Math.max(...color.array) > 1,
+      );
       for (const [origin, direction, u] of [
         [[12, 3.1, 3.9], [0, 0, 1], -12],
         [[16.7, 2.55, 6.7], [-1, 0, 0], -6.7],

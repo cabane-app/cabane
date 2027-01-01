@@ -29,6 +29,7 @@ export function TeakLoungeFrame({
           size={[width - 0.075, 0.083, 0.056]}
           position={[0, 0.322, z]}
           radius={0.01}
+          finish="oak-horizontal"
           color="#bc9567"
           outline={false}
         />
@@ -38,6 +39,7 @@ export function TeakLoungeFrame({
         size={[width - 0.13, 0.035, 0.68]}
         position={[0, 0.346, 0]}
         radius={0.014}
+        finish="oak-horizontal"
         color="#ac8358"
         outline={false}
       />
@@ -46,6 +48,7 @@ export function TeakLoungeFrame({
         size={[width - 0.076, 0.052, 0.067]}
         position={[0, 0.814, -0.3665]}
         radius={0.014}
+        finish="oak-horizontal"
         color="#bc9567"
         outline={false}
       />
@@ -57,6 +60,7 @@ export function TeakLoungeFrame({
           position={[0, y, -0.3 - (y - 0.53) * 0.19]}
           rotation={[-0.18, 0, 0]}
           radius={0.01}
+          finish="oak-horizontal"
           color="#bc9567"
           outline={false}
         />

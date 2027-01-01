@@ -1,5 +1,6 @@
 import { CanvasTexture, LinearMipmapLinearFilter, RepeatWrapping, SRGBColorSpace } from "three";
 import type { FloorPatternPresetId } from "../types";
+import { ceramicColumns } from "./ceramic-tile";
 import { paintFloorPattern, type FloorPatternVariant } from "./presets";
 
 export interface FloorFinishTextureSet {
@@ -12,7 +13,9 @@ const textureSize = (id: FloorPatternPresetId, variant: FloorPatternVariant) =>
     ? 512
     : variant === "plan"
       ? 96
-      : 128;
+      : ceramicColumns(id)
+        ? 256
+        : 128;
 
 type CanvasDocument = Pick<Document, "createElement">;
 

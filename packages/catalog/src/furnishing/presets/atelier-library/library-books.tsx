@@ -12,11 +12,11 @@ export function LibraryBooks({ shelf, index }: { shelf: number; index: number })
   return (
     <group position={[0, shelf, 0.034]}>
       <group position-x={x} scale-x={index % 2 ? -1 : 1}>
-        <BookRow size={[width, height, depth]} />
+        <BookRow size={[width, height, depth]} clothOffset={index} />
       </group>
       {index === 1 && (
         <group position={[-0.17, 0.09, 0.01]} rotation-z={Math.PI / 2}>
-          <BookRow size={[0.18, 0.25, 0.19]} />
+          <BookRow size={[0.18, 0.25, 0.19]} clothOffset={4} />
         </group>
       )}
     </group>

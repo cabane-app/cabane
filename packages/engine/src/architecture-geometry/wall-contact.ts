@@ -6,7 +6,7 @@ import type { FloorSpec, WallSpec } from "../types";
 import { wallFrame } from "./wall-coordinate-frame";
 import { wallGablesForFloor } from "./wall-gable-geometry";
 
-const reach = 0.38;
+const reach = 0.48;
 const falloff = (distance: number) => Math.max(0, 1 - Math.max(0, distance) / reach) ** 2;
 
 /** Bake only structural contacts in metres. Each directed face has its own tile. */
@@ -130,7 +130,7 @@ export function bakeWallContacts(floor: FloorSpec, singleWall?: WallSpec) {
           }
           return [
             {
-              strength: 0.25 * falloff(distance),
+              strength: 0.42 * falloff(distance),
               top,
               holes: openings
                 .get(other.id)!
@@ -163,7 +163,7 @@ export function bakeWallContacts(floor: FloorSpec, singleWall?: WallSpec) {
             );
           }
           // Floor and return wall block different directions. Overlapping returns count only once.
-          const visibility = (1 - 0.35 * falloff(y - floorY)) * (1 - cornerShade);
+          const visibility = (1 - 0.44 * falloff(y - floorY)) * (1 - cornerShade);
           if (visibility < 1) {
             hasContact = true;
             data[(oy + v) * width + ox + u] = Math.round(255 * visibility);

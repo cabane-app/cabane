@@ -17,7 +17,7 @@ export function AtelierLibraryCredenza({
           <LibraryCabinetBase width={0.89} height={0.72} depth={0.42} />
         </group>
       ))}
-      <LibraryPanel size={[1.8, 0.04, 0.44]} at={[0, 0.74, 0]} color="#c9bea7" />
+      <LibraryPanel size={[1.8, 0.04, 0.44]} at={[0, 0.74, 0]} finish="stone" color="#c9bea7" />
     </group>
   );
 }

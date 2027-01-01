@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Vector3 } from "three";
+import { leafSprays } from "../vegetation/leaf-sprays";
 
 // The low boughs flank the leader at different heights and preserve windows through the crown.
 const boughTips = [
@@ -23,7 +24,28 @@ const outline = [
   [0.15, 0.72, 0.05],
 ] as const;
 
-export function createDeciduousCrownGeometry() {
+export function createDeciduousCrownGeometry(textured: boolean) {
+  if (textured) {
+    const sprays = leafSprays();
+    for (const [bough, [x, y, z, reach]] of boughTips.entries()) {
+      const origin = new Vector3(x, y, z);
+      for (let i = 0; i < 19; i++) {
+        const phase = i * 2.4 + bough * 0.86;
+        const lift = -0.65 + i * 0.086;
+        const extent = Math.sqrt(1 - lift * lift);
+        const direction = new Vector3(Math.cos(phase) * extent, lift, Math.sin(phase) * extent);
+        direction.multiplyScalar(reach * (1.61 + 0.22 * Math.cos(phase * 2.61)));
+        sprays.add(
+          origin,
+          direction,
+          reach * (1.55 + 0.28 * Math.sin(phase)),
+          phase,
+          0.86 + 0.18 * (y - 2) + 0.18 * lift,
+        );
+      }
+    }
+    return sprays.finish();
+  }
   const positions: number[] = [],
     colors: number[] = [],
     indices: number[] = [];

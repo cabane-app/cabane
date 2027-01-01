@@ -18,6 +18,7 @@ const roundedTeak = (
     size={size}
     position={position}
     rotation={rotation}
+    finish="oak"
     color={teak}
     outline={false}
     radius={0.015}
@@ -62,13 +63,14 @@ export function PoolChaiseFrame() {
               castShadow
             >
               <cylinderGeometry args={[0.014, 0.018, direction.length(), 12]} />
-              <ToonMaterial color="#836449" />
+              <ToonMaterial finish="metal" color="#836449" />
             </mesh>
             <RoundedFurniturePanel
               name="teak-hinge-cheek"
               position={[Math.sign(x) * 0.351, 0.234, -0.5]}
               size={[0.035, 0.124, 0.098]}
               radius={0.017}
+              finish="oak"
               color={teak}
               outline={false}
             />
@@ -78,7 +80,7 @@ export function PoolChaiseFrame() {
               rotation={[0, 0, Math.PI / 2]}
             >
               <cylinderGeometry args={[0.04, 0.04, 0.027, 16]} />
-              <ToonMaterial color="#9b7549" />
+              <ToonMaterial finish="metal" color="#9b7549" />
             </mesh>
           </group>
         );
@@ -91,7 +93,7 @@ export function PoolChaiseFrame() {
         receiveShadow
       >
         <cylinderGeometry args={[0.06, 0.06, 0.72, 16]} />
-        <ToonMaterial color={teakDark} />
+        <ToonMaterial finish="oak-horizontal" color={teakDark} />
         <Outlines color="#55402d" thickness={0.0015} screenspace={false} />
       </mesh>
     </group>

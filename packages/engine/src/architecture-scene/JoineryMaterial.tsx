@@ -27,6 +27,8 @@ export function JoineryMaterial({
       key={grain ? "scanned" : "solid"}
       color={color}
       map={grain ?? null}
+      bumpMap={grain ?? null}
+      bumpScale={0.0016}
       vertexColors={vertexColors}
       roughness={finish === "metal" ? 0.31 : finish === "wood" ? 0.62 : 0.52}
       metalness={finish === "metal" ? 0.65 : 0}

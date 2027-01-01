@@ -19,6 +19,7 @@ export function AtelierLibraryBench({
           key={side}
           size={[0.868, 0.075, 0.51]}
           at={[side * 0.44, 0.4425, 0]}
+          finish="linen"
           color="#c2b99e"
         />
       ))}

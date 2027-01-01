@@ -24,6 +24,9 @@ await withModules(async (load) => {
   const { ArchitecturalWall, ArchitecturalWalls } = await load(
     "/packages/engine/src/architecture-scene/ArchitecturalWalls.tsx",
   );
+  const { ArchitecturalGlass } = await load(
+    "/packages/engine/src/architecture-scene/ArchitecturalGlass.tsx",
+  );
   const { WALL_FADE_MIN_OPACITY } = await load("/packages/engine/src/wall-fade.ts");
   const { bakeWallContacts } = await load(
     "/packages/engine/src/architecture-geometry/wall-contact.ts",
@@ -210,6 +213,51 @@ await withModules(async (load) => {
     }
     assert.ok(boards > 0 && returns > 0);
     contact.map.dispose();
+  });
+  test("the contour pass sees the room through clear glass and stops at privacy glass", async () => {
+    const pane = (privacy) =>
+      createElement("mesh", null, createElement(ArchitecturalGlass, { privacy }));
+    const renderer = await create(pane(false));
+    try {
+      for (const privacy of [false, true, false]) {
+        await renderer.update(pane(privacy));
+        const material = renderer.scene.children[0].instance.material;
+        assert.ok(material.transparent);
+        assert.equal(material.depthWrite, privacy);
+      }
+    } finally {
+      await renderer.unmount();
+    }
+  });
+  test("glazing surrounds face outwards in either wall direction and leave the opening clear", () => {
+    const floor = structuredClone(e.neutralDemoManifest.floors[0]);
+    const window = floor.openings.find((opening) => opening.kind === "window");
+    const host = floor.walls.find((wall) => wall.id === window.wallId);
+    const material = new MeshBasicMaterial();
+    const jamb = window.offsetFromWallStartPlanUnits - 0.05;
+    const y = window.sillHeightMeters + 0.5;
+    for (const flip of [false, true]) {
+      if (flip) [host.from, host.to] = [host.to, host.from];
+      for (const patterned of [false, true]) {
+        host.faceFinishes = patterned ? { [flip ? "left" : "right"]: finish } : undefined;
+        const groups = e.buildArchitecturalWallGeometries(floor, undefined, undefined, -0.05, {
+          exteriorTrim: true,
+        });
+        const meshes = groups.map(({ geometry }) => new Mesh(geometry, material));
+        const hit = (x, sign = 1) =>
+          new Raycaster(new Vector3(x, y, -sign), new Vector3(0, 0, sign), 0, 1.2).intersectObjects(
+            meshes,
+          )[0];
+        const outside = hit(jamb);
+        const depth = host.thicknessMeters / 2;
+        assert.ok(Math.abs(outside.point.z + depth + (patterned ? 0 : 0.018)) < 1e-6);
+        assert.ok(Math.abs(hit(jamb, -1).point.z - depth) < 1e-6);
+        assert.equal(hit(jamb + 0.1), undefined);
+        assert.equal(groups[meshes.indexOf(outside.object)].outwardNormal[1], -1);
+        groups.forEach(({ geometry }) => geometry.dispose());
+      }
+    }
+    material.dispose();
   });
   test("wall pattern schema round trips supported finishes and rejects unsafe or unknown input", () => {
     for (const pattern of e.WALL_SURFACE_PATTERNS) {

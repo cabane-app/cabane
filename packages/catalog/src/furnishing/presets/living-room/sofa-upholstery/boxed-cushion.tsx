@@ -72,7 +72,7 @@ export function BoxedCushion({
       castShadow
       receiveShadow
     >
-      <ToonMaterial color={color} />
+      <ToonMaterial finish="linen" color={color} />
       {outlineColor && <Outlines color={outlineColor} thickness={0.0015} screenspace={false} />}
     </mesh>
   );

@@ -28,9 +28,22 @@ terrain, planting and sky. Both Walk panoramas load together so switching
 views or lighting can use them immediately.
 The countryside keeps the lawn open around the home. Groups of oak and ash frame all four sides at different depths. Ferns, sedges, fallen branches and mossy stones follow the terrain outside the parcel. Both views share the same planting positions and patches of leaf litter. Distant trees retain their silhouettes with simpler meshes. Fine ground cover thins as it shrinks on screen, and idle Orbit renders on demand.
 The countryside wraps around a finite planet. The editable parcel retains its authored grade, and woods beyond its edges follow the curve into a winding river, terraced bluffs and lakes. Fir groves occupy the higher banks, and a thin atmospheric rim picks out the horizon in Orbit. Zooming out in Orbit reveals the globe while rotation stays anchored to the home.
-The yard and surrounding ground share a world-space grass finish, and the
-exterior follows the authored grade at the parcel edge. Daylight and night
-illuminate the ground and foliage. Walk movement stays within the home’s parcel.
+The yard and surrounding ground share a world-space grass finish with scanned
+surface normals and roughness. Short grass extends into measured empty margins.
+Wildflowers and tall grass grow in irregular patches beyond the parcel. The
+ferns and rocks use simplified scans. Touch screens switch to lighter planting
+at a shorter distance. Walk shows an alpine horizon and stays within the parcel.
+Low clusters of shrubs, ferns, stones and flowers grow in clear grass beneath
+ground-floor windows. They stay clear of entryways and authored landscaping
+and leave the saved home unchanged. At close Orbit zooms, foreground trees
+fade where their crowns would cover the parcel. They still cast shadows.
+
+The river carries a flow vector per vertex along the bends. The water shader
+estimates depth from distance to the bank, blends two moving wave scales and
+adds a stronger sky reflection at grazing angles. Foam follows the shore and
+the scanned rocks. The waterwheel's paddle position controls the timing and
+location of each ripple and spray. The wheel and current use existing frames
+and pause with reduced motion.
 
 ## Visual assets
 
@@ -175,16 +188,18 @@ colors, and patterned or image finishes at the wall's texture scale and alignmen
 down across the slab depth. Corner infill uses the supporting wall’s junction
 geometry rather than a fixed endpoint-distance cutoff. Batched walls, standalone
 walls, and roof infill share face-override/exterior-override/palette precedence. Only the thin roof edge and underside use the trim
-color. Interior ceiling slabs are hidden in exterior roof view and remain in
+color. In Default, standing seams follow each roof plane's slope and a narrow
+drip detail runs along the exposed rim. Interior ceiling slabs are hidden in exterior roof view and remain in
 Walk and the existing cutaway views. This simple
 model clips a gable to irregular outlines; it does not solve intersecting roof
 valleys or expose pitch/overhang controls. Optional `home.roof` settings preserve
 old projects through defaults.
-Pools cut ground surfaces and contribute collision. Their translucent toon water
-uses meter-scaled analytic ripples and a grazing-angle sheen, with no textures,
-additional geometry, or reflection render targets. Ripple time advances only on
-existing scene frames and pauses for reduced motion; idle demand rendering stays
-idle. Water retains scene lighting and received shadows.
+Pools cut ground surfaces and contribute collision. Their water shares a small
+wave texture with the river. Liner depth and distance to the walls control
+absorption, caustics and foam. Planet mode reflects the daylight panorama at
+grazing angles. Water receives scene lighting and shadows. Orbit taps and Walk
+laser hits cause rings and instanced droplets. Only impacts request additional
+frames, and reduced motion pauses waves and disables splashes.
 Floor finishes support solid colors, Grass with the default terrain color, and
 the preset IDs exported by `FLOOR_PATTERN_PRESET_IDS`, including wood, stone/tile,
 dirt, bark, and outdoor stone treatments. Ordered room/ground zones
@@ -286,8 +301,9 @@ intensity, including live data, forced day/night, and daylight fallback. The
 direction-only background has no translation parallax, depth writes, shadows, or
 interaction targets. It preserves architectural occlusion and the contour pass.
 
-Default Walk uses continuous diffuse shading. A bounded six-layer light field
-estimates daylight from exterior glazing on the active floor. Walls block this
+Default Walk uses continuous diffuse shading. A field of six to ten layers
+estimates daylight from exterior glazing up to the highest ceiling of the
+active floor. Physical walls block this
 light except at open passages. This indirect approximation does not track the
 position of movable blinds or door leaves. Direct light still uses the sun map.
 A second, single-channel volume projects opaque furniture triangles downwards
@@ -450,8 +466,9 @@ share this direction. No GPS or local astronomical calculation is used. Auto fal
 back to browser-local time (night from 18:00 to 06:00) if the state or angles are
 unusable; preferences identify the active Auto source. Forced day/night remain
 exterior-lighting previews, independent of lamp state. In Default, the day
-preview uses a 28° sun at 25° azimuth in Orbit and a stronger afternoon key at
-245° in Walk. Both previews follow the home's north angle.
+preview uses the same 25° azimuth in both views. The sun is 28° above the
+horizon in Orbit and a little lower and stronger at 24° in Walk. Both
+previews follow the home's north angle.
 Low live sun stays warm after reaching full intensity, with cooler sky fill
 and a subdued blue night palette. Shadow filtering adjusts to the resolution
 of the sun map. Solar shadow framing encloses the building's floor scene
@@ -473,6 +490,9 @@ It stops at openings and leaves custom wall finishes intact. Glazed gables, wind
 and glazed doors use the scene environment for reflections. Clear panes become
 more reflective at glancing angles; privacy glass has a softer reflection and a
 denser tint. The window sash has a mitred profile and a recessed glazing bead.
+In Default, painted exterior walls have a ground-level plinth and bevelled
+surrounds where windows and fully glazed doors have enough clearance.
+The contour pass stops at frosted glass so room outlines stay private.
 
 In the Default style, panel doors have bevelled, recessed fields on both faces
 and mitred casings. Timber grain follows each panel, rail and stile, tinted by

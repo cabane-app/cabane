@@ -36,7 +36,7 @@ export function TurnedSeatFoot({
       receiveShadow
     >
       <latheGeometry args={[profile, 12]} />
-      <ToonMaterial color={color} />
+      <ToonMaterial finish="oak" color={color} />
     </mesh>
   );
 }

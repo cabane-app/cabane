@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from "react";
-import { DoubleSide } from "three";
+import { useContext, useEffect, useMemo } from "react";
+import { DoubleSide, type MeshStandardMaterial } from "three";
 import { useWallFaceMaterial } from "../architecture-scene/wall-surface-textures";
 import { ArchitecturalMaterial } from "../architecture-scene/ArchitecturalMaterial";
 import { useGraphicsFeature } from "../graphics-features";
@@ -7,6 +7,13 @@ import type { HomeManifest } from "../types";
 import { ToonMaterial } from "../rendering";
 import { buildRoofGeometries } from "./roof-geometry";
 import { DEFAULT_ROOF_SETTINGS } from "./roof-settings";
+import { SceneStyleContext } from "../scene-style";
+import { roofFinish } from "./roof-finish";
+import { withStockShadowDepth } from "../shadow-map-cache";
+
+function registerRoofFinish(material: MeshStandardMaterial | null) {
+  if (material) withStockShadowDepth(material);
+}
 
 export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
   const settings = manifest.home.roof ?? DEFAULT_ROOF_SETTINGS;
@@ -30,6 +37,8 @@ export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
   const wallSurfaces = geometry.infill.surfaces;
   const faceMaterial = useWallFaceMaterial(wallSurfaces);
   const receiveSun = useGraphicsFeature("lighting");
+  const style = useContext(SceneStyleContext);
+  const detailed = useGraphicsFeature("finishes") && style === "default";
   useEffect(
     () => () => {
       geometry.top.dispose();
@@ -41,10 +50,25 @@ export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
   return (
     <group name="building-roof">
       <mesh name="roof-slopes" geometry={geometry.top} castShadow receiveShadow>
-        <ToonMaterial color={settings.color} side={DoubleSide} />
+        {detailed ? (
+          <meshStandardMaterial
+            ref={registerRoofFinish}
+            color={settings.color}
+            side={DoubleSide}
+            roughness={0.57}
+            metalness={0.13}
+            onBeforeCompile={roofFinish}
+          />
+        ) : (
+          <ToonMaterial color={settings.color} side={DoubleSide} />
+        )}
       </mesh>
       <mesh name="roof-edges" geometry={geometry.edges} castShadow receiveShadow>
-        <ToonMaterial color={settings.edgeColor} side={DoubleSide} />
+        <ArchitecturalMaterial
+          color={settings.edgeColor}
+          side={DoubleSide}
+          vertexColors={detailed}
+        />
       </mesh>
       <mesh
         key={wallSurfaces.length}

@@ -8,6 +8,7 @@ import { GROUND_ELEVATION_METERS } from "../ground-elevation";
 
 import { homeGroundFrame } from "../architecture-scene/diorama-frame";
 import { createTerrainSurface } from "../terrain/terrain-surface";
+import { windowBorders } from "./window-borders";
 
 const Countryside = lazy(() =>
   import("./RuralLandscape").then((module) => ({ default: module.Countryside })),
@@ -56,6 +57,7 @@ export function HomeLandscape({
     // Anchor the treeline to the home so resizing the lawn keeps the scenery in place.
     const surveyScale = Math.max(0.48, (Math.max(maxX - minX, maxZ - minZ) + 5) / 49);
     return {
+      borders: windowBorders(manifest, devices),
       plantingLot: plantingLot ?? {
         centerX: (minX + maxX) / 2,
         centerZ: (minZ + maxZ) / 2,

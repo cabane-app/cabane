@@ -220,6 +220,11 @@ export class SceneLightWallMask {
 
   render(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     this.prepare(scene);
+    this.renderPrepared(renderer, scene, camera);
+  }
+
+  /** The compositor has already inspected this exact set of batches for shader warmup. */
+  renderPrepared(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     interiors.set(scene, this.lighting);
     try {
       if (this.faces.length && this.lighting.windows)

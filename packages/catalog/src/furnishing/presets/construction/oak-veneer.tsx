@@ -3,7 +3,9 @@ import type { BufferGeometry } from "three";
 
 export function OakVeneerMaterial({ color }: { color: string }) {
   const grain = useOakVeneer();
-  return <ToonMaterial key={grain ? "veneer" : "solid"} color={color} map={grain ?? null} />;
+  return (
+    <ToonMaterial finish="oak" key={grain ? "veneer" : "solid"} color={color} map={grain ?? null} />
+  );
 }
 
 export type GrainAxis = "x" | "y" | "z";

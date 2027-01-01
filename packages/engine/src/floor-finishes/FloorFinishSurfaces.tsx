@@ -24,6 +24,7 @@ import {
   type FloorPatternVariant,
 } from "./presets";
 import { createFloorFinishTextureSet, type FloorFinishTextureSet } from "./textures";
+import { ceramicColumns } from "./ceramic-tile";
 
 interface FinishSurfaceProps {
   floor: FloorSpec;
@@ -238,6 +239,7 @@ function FinishSurface({
       <RoomFloorMaterial
         key={`${texture ? "pattern" : "solid"}-${wallContact ? "contact" : "flat"}-${Boolean(relief)}-${Boolean(surface)}`}
         roughness={surface ? 1 : (preset?.roughness ?? (finish.kind === "grass" ? 0.96 : 0.65))}
+        tileColumns={ceramicColumns(scanId)}
         aoMap={wallContact}
         color={texture && !solid ? "#ffffff" : color}
         emphasis={emphasis * tintScale}

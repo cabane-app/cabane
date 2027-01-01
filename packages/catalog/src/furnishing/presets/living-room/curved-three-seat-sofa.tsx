@@ -25,6 +25,7 @@ export function CurvedThreeSeatSofa({
           rotation={[0, i === 0 ? 0.15 : i === 2 ? -0.15 : 0, 0]}
         >
           <RoundedFurniturePanel
+            finish="linen"
             name="curved-sofa-seat"
             size={[0.76, 0.18, 0.75]}
             position={[0, 0.43, 0.08]}
@@ -33,6 +34,7 @@ export function CurvedThreeSeatSofa({
             outlineColor="#898d88"
           />
           <RoundedFurniturePanel
+            finish="linen"
             name="curved-sofa-back"
             size={[0.78, 0.54, 0.29]}
             position={[0, 0.61, -0.28]}

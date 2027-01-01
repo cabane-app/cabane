@@ -9,6 +9,8 @@ export function createDeciduousWoodGeometry() {
     const curve = new CatmullRomCurve3(points.map((point) => new Vector3(...point)));
     const sides = 6;
     const tube = new TubeGeometry(curve, steps, 1, sides);
+    const length = curve.getLength(),
+      uv = tube.getAttribute("uv");
     const positions = tube.getAttribute("position");
     const vertex = new Vector3();
     for (let ring = 0; ring <= steps; ring++) {
@@ -17,6 +19,7 @@ export function createDeciduousWoodGeometry() {
       const radius = tip + (base - tip) * (1 - t) ** 1.15;
       for (let side = 0; side <= sides; side++) {
         const index = ring * (sides + 1) + side;
+        uv.setXY(index, side / sides, t * length * 0.82 + points[0][1] * 0.83 + points[1][0]);
         vertex.fromBufferAttribute(positions, index).sub(center).multiplyScalar(radius).add(center);
         positions.setXYZ(index, vertex.x, Math.max(0, vertex.y), vertex.z);
       }

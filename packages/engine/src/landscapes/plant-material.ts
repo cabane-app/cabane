@@ -1,11 +1,12 @@
 import { withStockShadowDepth } from "../shadow-map-cache";
-import { MeshLambertMaterial, type MeshStandardMaterial, type Color } from "three";
+import { MeshLambertMaterial, type MeshStandardMaterial, type Color, type Vector4 } from "three";
 import { countryDepth } from "./country-survey";
 
 export type GardenLight = {
   breeze: { value: number };
   air: { value: Color };
   halfHeight: { value: number };
+  parcel: { value: Vector4 };
 };
 
 // Both meshes keep their opaque depth writes during the short screen-door transition.
@@ -48,7 +49,7 @@ export function plantMaterial(
         `
       #include <begin_vertex>
       vec2 stem=instanceMatrix[3].xz;
-      float tip=clamp(position.y,0.,1.);
+      float tip=clamp(position.y*${lowCover ? "3.2" : "1."},0.,1.);
       float gust=sin(stem.x*.18+stem.y*.09+gardenTime*1.72)+.34*sin(stem.y*.39+gardenTime*2.61+position.y*5.);
       transformed.xz+=vec2(.012,.006)*gust*tip*tip;
     `,
@@ -61,6 +62,38 @@ export function plantMaterial(
       ${distant ? countryDepth : ""}
     `,
     );
+    // At close Orbit zooms, project the crown back to ground along the
+    // viewing ray. Reveal the parcel through intervening crowns only.
+    // The shadow pass still sees the entire tree.
+    if (!distant && !lowCover && !lod) {
+      shader.uniforms.gardenParcel = light.parcel;
+      shader.vertexShader =
+        "uniform vec4 gardenParcel; varying float treeCut;\n" +
+        shader.vertexShader.replace(
+          "#include <fog_vertex>",
+          `#include <fog_vertex>
+        treeCut=0.;
+        if(isOrthographic) {
+          float height=length(instanceMatrix[1].xyz);
+          vec3 eye=vec3(modelViewMatrix[0].z,modelViewMatrix[1].z,modelViewMatrix[2].z);
+          vec2 offset=instanceMatrix[3].xz-gardenParcel.xy;
+          vec2 reach=eye.xz*(height/max(.12,eye.y));
+          vec2 p=abs(offset-reach)-gardenParcel.zw;
+          vec2 q=abs(offset-reach*.55)-gardenParcel.zw;
+          float overlap=min(max(p.x,p.y),max(q.x,q.y));
+          treeCut=(1.-smoothstep(-.8,1.3,overlap))*smoothstep(.42,.88,projectionMatrix[1][1]*height)
+             *smoothstep(2.,3.,height)*smoothstep(0.,.16,eye.y);
+          if(treeCut>=.999) gl_Position=vec4(2.,2.,2.,1.);
+        }`,
+        );
+      shader.fragmentShader =
+        "varying float treeCut;\n" +
+        shader.fragmentShader.replace(
+          "#include <clipping_planes_fragment>",
+          `#include <clipping_planes_fragment>
+        if(treeCut>0. && fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<treeCut) discard;`,
+        );
+    }
     if (lod) {
       shader.uniforms.gardenHalfHeight = light.halfHeight;
       shader.vertexShader =
@@ -100,7 +133,7 @@ export function plantMaterial(
         "#include <normal_fragment_begin>",
         `#include <normal_fragment_begin>
         vec3 skyUp=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));
-        normal=normalize(normal*.52+skyUp*.82);`,
+        normal=normalize(normal*.34+skyUp*.89);`,
       );
     }
     if (distant) {

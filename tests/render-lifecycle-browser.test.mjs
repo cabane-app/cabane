@@ -9,8 +9,12 @@ import {createRoot} from 'react-dom/client';
 import {Canvas,useFrame} from '@react-three/fiber';
 import {SolarLighting} from '/@fs/${process.cwd()}/packages/engine/src/SceneLighting.tsx';
 import {StylizedScene} from '/@fs/${process.cwd()}/packages/engine/src/StylizedScene.tsx';
+import {WindowLighting} from '/@fs/${process.cwd()}/packages/engine/src/InteriorLighting.tsx';
 const h=React.createElement;
+const floor={coordinates:{origin:[0,0],metersPerPlanUnit:1},defaultCeilingHeightMeters:3,
+ footprint:[[-2,-2],[2,-2],[2,2],[-2,2]],walls:[],openings:[]};
 function Scene(){
+ const surface=React.useRef();
  const [settings,setSettings]=React.useState({mode:'night',shadowMapSize:1024,active:true,antialias:true,lit:false,pbr:false,walkMode:false});
  React.useEffect(()=>{window.changeScene=setSettings},[]);
  useFrame(({gl})=>{
@@ -18,13 +22,15 @@ function Scene(){
   const pixel=new Uint8Array(4);
   const context=gl.getContext();
   context.readPixels(128,128,1,1,context.RGBA,context.UNSIGNED_BYTE,pixel);
-  window.frames.push({settings,pixel:Array.from(pixel),error:context.getError()});
+  const field=gl.properties.get(surface.current.material).uniforms?.cabaneField?.value;
+  window.frames.push({settings,probe:!!field?.isData3DTexture,pixel:Array.from(pixel),error:context.getError()});
  },2);
  return h(StylizedScene,{active:settings.active,antialias:settings.antialias},
+  settings.walkMode && h(WindowLighting,{floor,elevation:0}),
   h(SolarLighting,{...settings,reducedMotion:true}),
   h('hemisphereLight',{args:['white','white',2]}),
   h('pointLight',{position:[0,1,3],intensity:settings.lit?2:0}),
-  ...[0,2.5].map(x=>h('mesh',{key:x,position:[x,0,0],castShadow:true,receiveShadow:true},
+  ...[0,2.5].map(x=>h('mesh',{key:x,ref:x===0?surface:null,position:[x,0,0],castShadow:true,receiveShadow:true},
    h('boxGeometry',{args:[2,2,1]}),
    h(settings.pbr?'meshStandardMaterial':'meshToonMaterial',{color:'#ff3333'}))));
 }
@@ -75,6 +81,12 @@ test(
           phase,
         );
         const frames = await page.evaluate(() => window.frames);
+        const last = frames.at(-1);
+        assert.equal(
+          last.probe,
+          last.settings.walkMode,
+          "the main render must bind and release the active floor light field",
+        );
         for (const frame of frames) {
           assert.equal(frame.error, 0, JSON.stringify(frame));
           assert.ok(frame.pixel[0] > frame.pixel[2] + 20, JSON.stringify(frame));

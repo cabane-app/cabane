@@ -34,6 +34,7 @@ export function PoolChaiseUpholstery({
             name="folded-clay-towel"
             size={[0.53, 0.035, 0.36]}
             position={[0, 0.3175, 0.65]}
+            finish="linen"
             color="#bc8064"
             radius={0.014}
           />

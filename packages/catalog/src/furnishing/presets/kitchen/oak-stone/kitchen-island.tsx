@@ -29,6 +29,7 @@ export function OakStoneKitchenIsland({
         name="island-stone-top"
         size={[2.2, 0.04, 1]}
         at={[0, 0.92, 0]}
+        finish="stone"
         color={STONE}
         rounded
       />
@@ -38,6 +39,7 @@ export function OakStoneKitchenIsland({
           name="stone-waterfall-end"
           size={[0.04, 0.9, 1]}
           at={[x, 0.45, 0]}
+          finish="stone"
           color={STONE}
           rounded
         />

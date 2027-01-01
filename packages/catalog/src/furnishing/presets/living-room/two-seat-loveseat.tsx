@@ -31,6 +31,7 @@ export function TwoSeatLoveseat({
         )),
       )}
       <RoundedFurniturePanel
+        finish="linen"
         name="base"
         size={[1.49, 0.18, 0.79]}
         position={[0, 0.23, 0.004]}

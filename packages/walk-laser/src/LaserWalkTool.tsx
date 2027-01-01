@@ -11,6 +11,7 @@ import type { PortalColor } from "./portals/portal-contract";
 import { LaserGun } from "./LaserGun";
 import { useLaserShots } from "./useLaserShots";
 import { LaserShot } from "./LaserShot";
+import { sampleLaserPulse } from "./laser-pulse";
 import { LaserShotWarmup } from "./LaserShotWarmup";
 import { createShotGate } from "./shot-gate";
 import { ComicPew, useMuzzleAnchor } from "./comic-pew";
@@ -136,6 +137,14 @@ export function LaserWalkTool({
         .applyMatrix3(new Matrix3().getNormalMatrix(hit.object.matrixWorld))
         .normalize();
       if (normal && normal.dot(raycaster.ray.direction) > 0) normal.negate();
+      const waterImpact = hit?.object.userData.waterImpact as
+        ((point: Vector3, delay: number) => void) | undefined;
+      if (typeof waterImpact === "function" && hit) {
+        // The surface owns the splash. Never leave a scorch floating on water.
+        waterImpact(end, sampleLaserPulse(hit.distance, 0).travelSeconds);
+        emitShot({ end, hit: false });
+        return;
+      }
       emitShot({ end, hit: Boolean(hit), ...(normal === undefined ? {} : { normal: normal }) });
       if (target) await activateTarget(target);
     });

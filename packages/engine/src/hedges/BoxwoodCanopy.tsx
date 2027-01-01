@@ -155,6 +155,8 @@ export function BoxwoodCanopy({
         feature="grounds"
         color={leaves ? "#ffffff" : "#536343"}
         map={leaves ?? null}
+        bumpMap={leaves ?? null}
+        bumpScale={0.018}
         vertexColors
         roughness={0.94}
       />

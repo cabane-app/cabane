@@ -37,15 +37,22 @@ export function FloatingWallShelf({ size = FLOATING_WALL_SHELF_SIZE }: { size?: 
   return (
     <group name="floating-wall-shelf" scale={[size[0] / 0.8, size[1] / 0.22, size[2] / 0.25]}>
       <CabinetPiece
+        finish="oak"
         name="floating-shelf-board"
         geometry={board}
         color="#d4af7a"
         map={veneer}
         outline="#a68a63"
       />
-      <CabinetPiece geometry={rebate} color="#c49a68" map={veneer} />
-      <CabinetPiece name="floating-shelf-back-lip" geometry={back} color="#c49a68" map={veneer} />
-      <CabinetPiece name="shelf-wall-bracket" geometry={brackets} color="#747a75" />
+      <CabinetPiece finish="oak" geometry={rebate} color="#c49a68" map={veneer} />
+      <CabinetPiece
+        finish="oak"
+        name="floating-shelf-back-lip"
+        geometry={back}
+        color="#c49a68"
+        map={veneer}
+      />
+      <CabinetPiece finish="oak" name="shelf-wall-bracket" geometry={brackets} color="#747a75" />
     </group>
   );
 }

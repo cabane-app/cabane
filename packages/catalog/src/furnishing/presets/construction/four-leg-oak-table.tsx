@@ -18,15 +18,33 @@ export function FourLegOakTable({
   return (
     <>
       <CabinetPiece
+        finish={stone ? "stone" : "oak"}
         name="oak-table-top"
         geometry={worktop}
         color={stone ? "#eceae5" : "#d9b987"}
         {...(stone ? {} : { map: veneer })}
         outline={stone ? "#aba89f" : "#a08861"}
       />
-      <CabinetPiece name="oak-table-leg" geometry={frame.posts} color="#c8a675" map={veneer} />
-      <CabinetPiece name="oak-table-aprons" geometry={frame.rails} color="#c6a372" map={veneer} />
-      <CabinetPiece name="oak-table-joint-pegs" geometry={frame.pegs} color="#a88659" />
+      <CabinetPiece
+        finish="oak"
+        name="oak-table-leg"
+        geometry={frame.posts}
+        color="#c8a675"
+        map={veneer}
+      />
+      <CabinetPiece
+        finish="oak"
+        name="oak-table-aprons"
+        geometry={frame.rails}
+        color="#c6a372"
+        map={veneer}
+      />
+      <CabinetPiece
+        finish="oak"
+        name="oak-table-joint-pegs"
+        geometry={frame.pegs}
+        color="#a88659"
+      />
     </>
   );
 }

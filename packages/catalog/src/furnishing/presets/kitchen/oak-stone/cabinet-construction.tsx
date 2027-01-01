@@ -10,16 +10,19 @@ export function CabinetPanel({
   size,
   at,
   color = OAK,
+  finish = size[1] < 0.1 ? "oak-horizontal" : "oak",
   rounded = false,
 }: {
   name: string;
   size: [number, number, number];
   at: [number, number, number];
   color?: string;
+  finish?: "oak" | "oak-horizontal" | "metal" | "stone" | "glass";
   rounded?: boolean;
 }) {
   return rounded ? (
     <RoundedFurniturePanel
+      finish={finish}
       name={name}
       size={size}
       position={at}
@@ -30,7 +33,7 @@ export function CabinetPanel({
   ) : (
     <mesh name={name} position={at} castShadow receiveShadow>
       <boxGeometry args={size} />
-      <ToonMaterial color={color} />
+      <ToonMaterial finish={finish} color={color} />
     </mesh>
   );
 }
@@ -90,11 +93,18 @@ export function OakDrawerFront({
 }) {
   return (
     <group>
-      <CabinetPanel name="oak-drawer-front" size={[width, height, 0.026]} at={[x, y, z]} rounded />
+      <CabinetPanel
+        finish="oak-horizontal"
+        name="oak-drawer-front"
+        size={[width, height, 0.026]}
+        at={[x, y, z]}
+        rounded
+      />
       <CabinetPanel
         name="bronze-edge-pull"
         size={[Math.min(width * 0.55, 0.46), 0.012, 0.027]}
         at={[x, y + height / 2 - 0.018, z + 0.019]}
+        finish="metal"
         color={BRONZE}
       />
     </group>

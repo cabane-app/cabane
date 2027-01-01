@@ -1,6 +1,8 @@
 import type { FieldPlot } from "./country-survey";
 import { Vector3 } from "three";
 import type { CountryPlanet } from "./country-planet";
+import { meadowEdge } from "./meadow";
+import { plantWindowBorders } from "./window-borders";
 import stems from "./assets/hedgerow-stems.json";
 
 export function gardenRandom(seed: number) {
@@ -28,7 +30,7 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
     sedges: [] as Plant[],
     stones: [] as Plant[],
     litter: [] as Plant[],
-    grasses: [] as Plant[],
+    ...meadowEdge(plot, planet, gardenRandom(98412)),
     distant: [] as Plant[],
     firs: [] as Plant[],
     boughs: [] as Plant[],
@@ -151,6 +153,30 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
       }
     }
   }
+  // A few mature crowns overhang long gaps in the garden boundary. The
+  // trunks remain outside the editable parcel and the sunny gaps stay open.
+  const fringe = gardenRandom(7582);
+  for (let side = 0; side < 4; side++) {
+    const alongX = side % 2 === 0;
+    const span = alongX ? lot.width : lot.depth;
+    const stands = Math.min(7, Math.floor(span / 8));
+    for (let i = 0; i < stands; i++) {
+      const u = ((i + 0.19 + 0.62 * fringe()) / stands - 0.5) * span;
+      const v =
+        (side < 2 ? -1 : 1) * ((alongX ? lot.depth : lot.width) * 0.5 + 2.4 + fringe() * 1.7);
+      const x = cx + (alongX ? u : v),
+        z = cz + (alongX ? v : u);
+      if (garden.trees.some((p) => Math.hypot(p.x - x, p.z - z) < 4.2)) continue;
+      garden.trees.push({
+        x,
+        z,
+        size: 8.7 + fringe() * 2.9,
+        width: 0.93 + 0.28 * fringe(),
+        angle: fringe() * tau,
+        tone: fringe(),
+      });
+    }
+  }
   // On the smallest parcels the far end of a grove can already be down on the coast.
   const treeLimit = planet.distanceAt(1.46);
   const surface = new Vector3(),
@@ -188,7 +214,7 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
   }
   const grassRandom = gardenRandom(8729);
   for (const drift of garden.drifts) {
-    const count = Math.min(135, Math.ceil(drift.rx * drift.rz * 8));
+    const count = Math.min(90, Math.ceil(drift.rx * drift.rz * 5));
     for (let i = 0; i < count; i++) {
       const angle = grassRandom() * tau,
         r = Math.sqrt(grassRandom());
@@ -250,6 +276,24 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
       else garden.litter.push(p);
     }
   }
+  // Understory can extend past the last dry tree on a slope.
+  const dry = ({ x, z }: Plant) => {
+    if (clear(x, z) < 5) return true;
+    planet.point(x, z, surface, up, biome);
+    return biome.y > 0.018;
+  };
+  for (const kind of [
+    "grasses",
+    "flowers",
+    "boughs",
+    "stones",
+    "ferns",
+    "shrubs",
+    "rosettes",
+    "litter",
+    "sedges",
+  ] as const)
+    garden[kind] = garden[kind].filter(dry);
   // Equal-area sites keep the far hemisphere sparse, with smaller trees on exposed ridges.
   const farRandom = gardenRandom(47113);
   // Short stands extend some groves down a slope. Keep the gaps between stands
@@ -332,5 +376,5 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
       0.075 + 0.085 * farRandom(),
     );
   }
-  return garden;
+  return { ...garden, beds: plantWindowBorders(garden, plot, gardenRandom(91751)) };
 }

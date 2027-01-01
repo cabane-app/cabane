@@ -159,7 +159,18 @@ The sky uses the celestial portions of Kloppenheim 06 (Pure Sky) by Greg Zaal an
 
 The forest floor, fieldstones and branches use photo textures by Rob Tuytel, retrieved on 19 November 2026. [Forest Leaves 04](https://polyhaven.com/a/forest_leaves_04) · [Mossy Rock](https://polyhaven.com/a/mossy_rock) · [Bark Brown 02](https://polyhaven.com/a/bark_brown_02) · [CC0](https://polyhaven.com/license)
 
+The fieldstone mesh comes from the sixth specimen in Kless Gyzen's [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) on Poly Haven, published under [CC0](https://polyhaven.com/license). Cabane reduces the closed mesh to 288 triangles and remaps its UVs for the Mossy Rock textures.
+
+The following countryside assets also use [CC0 scans and models from Poly Haven](https://polyhaven.com/license).
+
+- [Grass Ground](https://polyhaven.com/a/grass_ground) by Charlotte Baglioni supplies the turf normal, roughness, colour and occlusion detail packed with Grass 005. The hills use [Rocky Terrain 02](https://polyhaven.com/a/rocky_terrain_02).
+- [Fern 02](https://polyhaven.com/a/fern_02) by Rob Tuytel and Rico Cilliers supplies the wood fern. Cabane reduces one clump to 300 triangles and embeds its cutout texture.
+- The meadow atlas combines projections of [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) by Rob Tuytel and Rico Cilliers, [Flower Stinkkruid](https://polyhaven.com/a/flower_stinkkruid) by Jenelle van Heerden and Rico Cilliers, and [Flower Heliophila](https://polyhaven.com/a/flower_heliophila) by Jenelle van Heerden.
+- Andreas Mischok’s [Alps Field](https://polyhaven.com/a/alps_field) supplies the distant ridgeline blended into the Kloppenheim panorama.
+
 The oak, ash and shrub geometry was generated offline with Daniel Greenheck’s EZ Tree. The bundled meshes include its oak and ash leaf textures. [EZ Tree](https://github.com/dgreenheck/ez-tree)
+
+The catalog's garden trees and shrubs use scaled, color-adjusted WebP copies of the EZ Tree leaf sprites and the Bark Brown 02 color and normal maps from the garden tree kit.
 
 ```text
 MIT License
