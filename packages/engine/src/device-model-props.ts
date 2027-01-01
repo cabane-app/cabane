@@ -14,6 +14,8 @@ export interface DeviceModelReading {
 }
 
 export interface HomeDeviceModelProps {
+  /** Height of the supporting ceiling in unscaled model coordinates, for suspension cords. */
+  ceilingMountY?: number;
   color?: string;
   variant?: string;
   slot: DeviceSlotSpec;

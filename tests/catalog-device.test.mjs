@@ -38,6 +38,62 @@ await withModules(async (load) => {
     ]);
   });
 
+  test("resized pendant cords reach the ceiling without raising the shade or adding lights", async () => {
+    const floor = {
+      ...fixtures.equippedFixtureManifest.floors[0],
+      ceilings: [],
+      defaultCeilingHeightMeters: 3,
+    };
+    for (const modelId of [
+      "woven-pendant",
+      "children-pendant",
+      "terracotta-pendant",
+      "white-dome-pendant",
+      "rattan-bell-pendant",
+    ]) {
+      const definition = catalog.stableDeviceRegistry[modelId];
+      const mount = (extra) =>
+        createElement(engine.SceneItemRenderer, {
+          item: {
+            id: "pendant",
+            modelId,
+            kind: "device",
+            floorId: floor.id,
+            entitySlots: [],
+            size: definition.defaultSize.map((n) => n * 0.5),
+            placement: {
+              kind: "ceiling",
+              roomId: floor.rooms[0].id,
+              at: [1, 1],
+              dropMeters: definition.bounds.max[1] * 0.5 + extra,
+              rotationYRadians: 0,
+            },
+          },
+          floor,
+          deviceModels: catalog.stableDeviceRegistry,
+          furnishingModels: {},
+          entityStatesBySlotId: {},
+          liveMediaByEntityId: {},
+          reducedMotion: true,
+          walkMode: true,
+          onInteract() {},
+        });
+      const renderer = await create(mount(0.05));
+      try {
+        const bounds = () => new Box3().setFromObject(renderer.scene.instance, true);
+        const before = bounds();
+        await renderer.update(mount(0.25));
+        const after = bounds();
+        assert.ok(Math.abs(before.max.y - 3) < 0.001, modelId);
+        assert.ok(Math.abs(after.max.y - 3) < 0.001, modelId);
+        assert.ok(Math.abs(before.min.y - after.min.y - 0.2) < 0.001, modelId);
+        assert.equal(renderer.scene.findAll((node) => node.instance.isLight).length, 0);
+      } finally {
+        await renderer.unmount();
+      }
+    }
+  });
+
   test("microwave glass and controls sit clearly ahead of their backing surfaces", async () => {
     for (const visualState of [
       "connected-active",

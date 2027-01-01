@@ -33,12 +33,12 @@ export function FluffyRugLayers({
         size={[2, 0.01, 3]}
         position={[0, 0.005, 0]}
         color={color ?? "#e6decf"}
-        finish="linen"
+        finish="wool"
         radius={0.005}
         outline={false}
       />
       <mesh name="area-rug-fluffy-pile" geometry={pile} dispose={null} receiveShadow>
-        <ToonMaterial color={color ?? "#fffaf1"} finish="linen" vertexColors />
+        <ToonMaterial color={color ?? "#fffaf1"} finish="wool" vertexColors />
       </mesh>
     </group>
   );

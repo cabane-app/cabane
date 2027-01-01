@@ -3,12 +3,14 @@ import { BufferGeometry, Float32BufferAttribute } from "three";
 type Point = [number, number, number];
 type Rect = [number, number, number, number];
 
+export const panelStileWidth = (width: number) => Math.min(0.104, width * 0.16);
+
 /** Two floating fields set into rails and stiles, moulded on both faces of a 50 mm leaf. */
 export function panelLeafGeometry(width: number, height: number) {
   const x = width / 2,
     y = height / 2,
     face = 0.025;
-  const stile = Math.min(0.104, width * 0.16);
+  const stile = panelStileWidth(width);
   const bottom = Math.min(0.184, height * 0.105),
     top = Math.min(0.113, height * 0.075);
   const rail = Math.min(0.147, height * 0.085),
@@ -17,11 +19,11 @@ export function panelLeafGeometry(width: number, height: number) {
     uvs: number[] = [],
     colors: number[] = [],
     indices: number[] = [];
-  function quad(points: Point[], tint: number, across: boolean, grainOffset = 0) {
+  function quad(points: Point[], tint: number, across: boolean, grainOffset = 0, edge = false) {
     const start = positions.length / 3;
     for (const [px, py, pz] of points) {
       positions.push(px, py, pz);
-      uvs.push((across ? py : px) / 0.86 + grainOffset, (across ? px : py) / 1.86);
+      uvs.push((edge ? pz : across ? py : px) / 0.86 + grainOffset, (across ? px : py) / 1.86);
       colors.push(tint, tint, tint);
     }
     indices.push(start, start + 1, start + 2, start, start + 2, start + 3);
@@ -38,7 +40,7 @@ export function panelLeafGeometry(width: number, height: number) {
     back = corners(outer, -face + bevel);
   for (let i = 0; i < 4; i++) {
     const j = (i + 1) % 4;
-    quad([back[i], back[j], front[j], front[i]], 0.91, i % 2 === 0);
+    quad([back[i], back[j], front[j], front[i]], 0.91, i % 2 === 0, i * 0.12, true);
   }
   for (const side of [1, -1]) {
     function surface(points: Point[], tint: number, across = false, offset = 0) {
@@ -55,23 +57,34 @@ export function panelLeafGeometry(width: number, height: number) {
     }
     surface(corners([-x + bevel, -y + bevel, left, y - bevel], z), 1, false, 0.18);
     surface(corners([right, -y + bevel, x - bevel, y - bevel], z), 1, false, 0.59);
-    surface(corners([left, -y + bevel, right, -y + bottom], z), 0.97, true);
-    surface(corners([left, y - top, right, y - bevel], z), 0.97, true, 0.24);
-    surface(corners([left, middle - rail / 2, right, middle + rail / 2], z), 0.97, true, 0.56);
+    const joint = Math.min(0.0015, stile * 0.04);
+    for (const [low, high, offset] of [
+      [-y + bevel, -y + bottom, 0],
+      [y - top, y - bevel, 0.24],
+      [middle - rail / 2, middle + rail / 2, 0.56],
+    ]) {
+      surface(corners([left, low, left + joint, high], z), 0.58, true, offset);
+      surface(corners([right - joint, low, right, high], z), 0.58, true, offset);
+      surface(corners([left + joint, low, right - joint, high], z), 0.97, true, offset);
+    }
     for (const [low, high] of [
       [-y + bottom, middle - rail / 2],
       [middle + rail / 2, y - top],
     ]) {
-      const mould = Math.min(0.035, (right - left) * 0.15, (high - low) * 0.14);
+      const mould = Math.min(0.054, (right - left) * 0.19, (high - low) * 0.17);
       let previous = corners([left, low, right, high], z);
-      // The small rebate catches light before the bevel steps down to the field.
+      // Quirk bead, shadow groove, then the raised face of the floating panel.
       for (const [inset, depth, tint] of [
-        [0.075, 0.002, 0.71],
-        [0.16, 0.002, 0.94],
-        [0.32, 0.004, 0.91],
-        [0.7, 0.01, 0.97],
-        [0.81, 0.011, 0.78],
-        [1, 0.011, 0.94],
+        [0.045, 0.003, 0.68],
+        [0.1, 0.003, 0.79],
+        [0.17, 0.001, 1],
+        [0.23, 0.001, 1],
+        [0.32, 0.004, 0.92],
+        [0.42, 0.014, 0.75],
+        [0.5, 0.016, 0.46],
+        [0.56, 0.016, 0.54],
+        [0.64, 0.013, 0.87],
+        [1, 0.006, 0.97],
       ]) {
         const m = mould * inset;
         const inner = corners([left + m, low + m, right - m, high - m], (face - depth) * side);
@@ -81,7 +94,7 @@ export function panelLeafGeometry(width: number, height: number) {
         }
         previous = inner;
       }
-      surface(previous, 0.94, false, 0.37);
+      surface(previous, 0.98, false, low < middle ? 0.78 : 0.37);
     }
   }
   const geometry = new BufferGeometry();

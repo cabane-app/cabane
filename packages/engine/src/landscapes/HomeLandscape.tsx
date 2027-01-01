@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo } from "react";
+import type { Vector3 } from "three";
 import { useGraphicsFeature } from "../graphics-features";
 import { useSceneStyle } from "../scene-style";
 import type { DeviceModelRegistry, HomeManifest } from "../types";
@@ -14,6 +15,7 @@ const Countryside = lazy(() =>
   import("./RuralLandscape").then((module) => ({ default: module.Countryside })),
 );
 export function HomeLandscape({
+  sunDirection,
   manifest,
   devices,
   walkMode,
@@ -21,6 +23,7 @@ export function HomeLandscape({
   daylight,
   overcast,
 }: {
+  sunDirection: Vector3;
   daylight: number;
   overcast: number;
   manifest: HomeManifest;
@@ -79,6 +82,7 @@ export function HomeLandscape({
   return (
     <Suspense fallback={null}>
       <Countryside
+        sunDirection={sunDirection}
         frame={frame}
         walkMode={walkMode}
         reducedMotion={reducedMotion}

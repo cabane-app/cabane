@@ -2,7 +2,7 @@ import { useContext, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import type { BufferGeometry, DataTexture, Mesh, Object3D, ShaderMaterial } from "three";
 import { contactFragment, contactVertex } from "./contact-shader";
-import type { FloorSpec } from "../types";
+import type { FloorSpec, HomeManifest } from "../types";
 import type { SceneItemSpec } from "../home-project/types";
 import { observeSceneWalkColliders } from "../navigation/scene-walk-colliders";
 import { useTerrainSurface } from "../terrain/TerrainSurface";
@@ -10,16 +10,19 @@ import type { packItemContacts } from "./contact-geometry";
 import { FloorContactBake } from "./floor-contact-bake";
 import { SceneLightWallMaskContext } from "../scene-light-wall-mask";
 import { bakeAmbientVolume } from "./ambient-volume";
+import type { WindowLight } from "../window-light";
 
 type ContactUniforms = { outlines: { value: DataTexture | null } };
 
 export function ItemContactShadows({
   floor,
   items,
+  stairs,
   walk,
 }: {
   floor: FloorSpec;
   items: readonly SceneItemSpec[];
+  stairs?: HomeManifest["stairs"];
   walk?: boolean;
 }) {
   const meshRef =
@@ -92,7 +95,10 @@ export function ItemContactShadows({
       lighting.occlusion?.dispose();
       lighting.occlusion = undefined;
     };
-  }, [walk, lighting, floor, layout, terrain]);
+  }, [walk, lighting, floor, layout, terrain, stairs]);
+
+  const bakeVolume = (bake: FloorContactBake, field: WindowLight) =>
+    bakeAmbientVolume(bake.occluders(scene, floor.id, stairs), field);
 
   useFrame(() => {
     const mesh = meshRef.current;
@@ -102,7 +108,7 @@ export function ItemContactShadows({
       if (!walk || !lighting?.windows || !cache.current) return;
       if (!volume.current) {
         if (lighting.occlusion) return;
-        volume.current = bakeAmbientVolume(cache.current.bake.furnishings(), lighting.windows);
+        volume.current = bakeVolume(cache.current.bake, lighting.windows);
       }
       do {
         const step = volume.current.next();
@@ -121,7 +127,8 @@ export function ItemContactShadows({
       if (part.done) {
         job.current = null;
         if (walk && lighting?.windows && cache.current) {
-          volume.current = bakeAmbientVolume(cache.current.bake.furnishings(), lighting.windows);
+          // Keep the previous bake while late-loading imported meshes settle.
+          volume.current = bakeVolume(cache.current.bake, lighting.windows);
           invalidate();
         }
         if (part.value) {

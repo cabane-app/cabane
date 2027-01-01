@@ -25,6 +25,7 @@ import {
 } from "./presets";
 import { createFloorFinishTextureSet, type FloorFinishTextureSet } from "./textures";
 import { ceramicColumns } from "./ceramic-tile";
+import { floorDetail } from "./surface-detail";
 
 interface FinishSurfaceProps {
   floor: FloorSpec;
@@ -68,6 +69,7 @@ function FinishSurface({
   const dom = useCabaneDom();
   const preset = finish.kind === "preset" ? floorFinishPreset(finish.preset) : null;
   const repeatMeters = preset?.repeatMeters ?? 1;
+  const lawn = variant === "scene" && finish.kind === "grass";
   const terrain = useTerrainSurface();
   const groundTerrain =
     cutPools && variant === "scene" && floor.id === terrain?.floorId ? terrain : null;
@@ -89,6 +91,11 @@ function FinishSurface({
       ),
       groundTerrain,
     );
+    if (lawn) {
+      // Match the surrounding turf and its edge strips, both sampled at (x, -z).
+      const uv = surface.getAttribute("uv");
+      for (let i = 0; i < uv.count; i++) uv.setY(i, -uv.getY(i));
+    }
     if (wallContact) setWallContactUVs(surface);
     return surface;
   }, [
@@ -96,6 +103,7 @@ function FinishSurface({
     floor,
     polygon,
     repeatMeters,
+    lawn,
     wallContact,
     apertures,
     terrainApertures,
@@ -106,13 +114,29 @@ function FinishSurface({
   useEffect(() => () => geometry.dispose(), [geometry]);
   const scanId = variant === "scene" && finish.kind === "preset" ? finish.preset : undefined;
   const solid = variant === "scene" && finish.kind === "solid";
-  const scan = useScannedFinish(solid ? "painted-plaster" : scanId);
+  const detail = solid ? "plaster" : floorDetail(scanId);
+  const tileColumns = ceramicColumns(scanId);
+  const grain =
+    Boolean(tileColumns) || detail === "earth" || detail === "mineral" || detail === "plaster";
+  const scan = useScannedFinish(
+    lawn ? "ground-cover" : solid ? "painted-plaster" : scanId,
+    lawn ? "grounds" : "finishes",
+  );
   const relief = useScannedFinish(
-    scanId === "pine-bark" || scanId === "gravel" || scanId === "travertine"
+    scanId === "pine-bark" || scanId === "gravel" || scanId === "pebbles" || scanId === "travertine"
       ? `${scanId}-normal`
       : undefined,
   );
-  const surface = useScannedFinish(scanId, "finishes", "surface");
+  const surface = useScannedFinish(
+    grain ? "surface-plaster" : scanId,
+    "finishes",
+    grain ? "color" : "surface",
+  );
+  // Never apply photographed joint positions to the canvas fallback.
+  const detailReady = detail === "garden" ? scan : surface && (grain || scan);
+  // Flat garden layers share one plane. The unit bias orders them without
+  // the slope bias swallowing centimetre-scale chips at grazing angles.
+  const slopeBias = cutPools && !groundTerrain ? 0 : -layer;
   const texture =
     scan === undefined && finish.kind === "preset"
       ? textureSet.get(finish.preset, finish.color)
@@ -238,21 +262,22 @@ function FinishSurface({
     ) : (
       <RoomFloorMaterial
         key={`${texture ? "pattern" : "solid"}-${wallContact ? "contact" : "flat"}-${Boolean(relief)}-${Boolean(surface)}`}
-        roughness={surface ? 1 : (preset?.roughness ?? (finish.kind === "grass" ? 0.96 : 0.65))}
-        tileColumns={ceramicColumns(scanId)}
+        roughness={
+          surface && !grain ? 1 : (preset?.roughness ?? (finish.kind === "grass" ? 0.96 : 0.65))
+        }
+        tileColumns={tileColumns}
+        detail={detailReady ? detail : undefined}
+        feature={lawn ? "grounds" : "finishes"}
+        turf={lawn}
         aoMap={wallContact}
-        color={texture && !solid ? "#ffffff" : color}
+        color={texture && !solid && !lawn ? "#ffffff" : color}
         emphasis={emphasis * tintScale}
         reducedMotion={reducedMotion}
-        {...(surface && {
-          bumpMap: scanId === "travertine" ? null : surface,
-          roughnessMap: surface,
-          bumpScale: scanId === "limestone" ? 0.004 : 0.0014,
-        })}
+        roughnessMap={surface ?? null}
         {...omitUndefinedProperties({ map: texture ?? undefined, normalMap: relief ?? undefined })}
         side={DoubleSide}
         polygonOffset={layer > 0}
-        polygonOffsetFactor={-layer}
+        polygonOffsetFactor={slopeBias}
         polygonOffsetUnits={-layer}
       />
     );

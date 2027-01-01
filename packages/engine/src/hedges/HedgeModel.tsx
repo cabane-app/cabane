@@ -41,12 +41,14 @@ export function HedgeModel({
   const grounds = useGraphicsFeature("grounds");
   const natural = useContext(SceneStyleContext) === "default";
   let model;
-  if (style === "rounded" || style === "bushy" || style === "mixed") {
+  if (grounds && natural && (style === "clipped" || style === "rounded")) {
+    model = <BoxwoodCanopy {...dimensions} rounded={style === "rounded"} />;
+  } else if (style === "rounded" || style === "bushy" || style === "mixed") {
     model = <NativeHedge style={style} {...dimensions} />;
   } else if (style === "masonry") {
     model = <MasonryBoundary {...dimensions} miters={masonryMiters} />;
   } else {
-    const Model = grounds && natural && style === "clipped" ? BoxwoodCanopy : models[style];
+    const Model = models[style];
     model = <Model {...dimensions} />;
   }
   return terrain ? <TerrainHedge terrain={terrain}>{model}</TerrainHedge> : model;

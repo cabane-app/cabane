@@ -562,6 +562,38 @@ await withModules(async (load) => {
     );
   });
 
+  test("a short ceiling drop seats the scaled canopy and device slot together without rewriting the house", () => {
+    const project = fixtureHomeProject();
+    const fixture = (modelId, dropMeters, scale = 1) => ({
+      id: modelId,
+      floorId: project.floors[0].id,
+      kind: "device",
+      modelId,
+      size: stableDeviceRegistry[modelId].defaultSize.map((n) => n * scale),
+      placement: { kind: "ceiling", roomId: "room", at: [2, 1], dropMeters, rotationYRadians: 0 },
+      entitySlots: [entitySlot(modelId + "-entity", ["light"], "Ceiling light")],
+    });
+    const items = [
+      fixture("terracotta-pendant", 0.05, 0.5),
+      fixture("ceiling-light", 0.05),
+      fixture("white-dome-pendant", 1.15),
+      fixture("woven-pendant", 0.05),
+      fixture("recessed-downlight", 0.01),
+    ];
+    const models = { ...fixtureHomeExtensions(), deviceModels: stableDeviceRegistry };
+    const manifest = composeHomeManifest({ ...project, sceneItems: items }, models);
+    const floor = manifest.floors[0];
+    const expected = [0.32, 0.12, 1.15, 0.05, 0.01];
+    for (const [i, item] of manifest.sceneItems.entries()) {
+      const { position } = resolveItemTransform(item.placement, floor);
+      assert.equal(position[1], 2.4 - expected[i]);
+      assert.equal(floor.rooms[0].devices[i].placement.elevationMeters, position[1]);
+    }
+    assert.equal(items[0].placement.dropMeters, 0.05);
+    assert.equal(items[1].placement.dropMeters, 0.05);
+    assert.equal(engineApi.resolveCeilingMounts(manifest.sceneItems, models), manifest.sceneItems);
+  });
+
   test("parses recoverable semantic drafts while rejecting non-JSON project data", () => {
     const openChain = structuredClone(fixtureHomeProject());
     openChain.floors[0].walls.pop();

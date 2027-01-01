@@ -1,4 +1,4 @@
-import { omitUndefinedProperties } from "@cabane/engine";
+import { omitUndefinedProperties, useDetailedJoinery } from "@cabane/engine";
 import { ArchedSteelGlassPanel } from "../steel-glazing";
 import { openingWorldPlacement, resolveOpeningOrientation } from "@cabane/engine";
 import type { WindowSpec } from "@cabane/engine";
@@ -7,6 +7,7 @@ import { FramedGlassPanel } from "../windows/framed-glass-panel";
 import { OpeningFrameBox } from "../opening-frame-box";
 import type { OpeningModelProps } from "../opening-model-props";
 import { WindowHandle } from "./window-handle";
+import { WindowSill } from "./window-sill";
 
 export function WindowModel({
   wall,
@@ -19,6 +20,9 @@ export function WindowModel({
   const orientation = resolveOpeningOrientation(opening);
   const panelWidth = placement.widthMeters / opening.panelCount;
   const sliding = opening.operation === "sliding";
+  const detailed = useDetailedJoinery();
+  const depth =
+    opening.variant === "steel-arched" ? 0.045 : opening.glazing === "privacy" ? 0.105 : 0.09;
   const trackSpacing = 0.12;
   const columns = opening.variant === "muntined" ? opening.muntins!.columns : 1;
   const rows = opening.variant === "muntined" ? opening.muntins!.rows : 1;
@@ -68,12 +72,14 @@ export function WindowModel({
                     rows={rows}
                     privacy={opening.glazing === "privacy"}
                     {...omitUndefinedProperties({ frameColor: opening.color })}
-                    frameDepth={opening.glazing === "privacy" ? 0.105 : 0.09}
+                    frameDepth={depth}
                   />
                 )}
                 {opening.operation === "casement" && (
                   <WindowHandle
-                    width={panelWidth}
+                    width={Math.max(0.08, panelWidth)}
+                    height={opening.openingHeightMeters}
+                    depth={depth}
                     glazing={opening.glazing}
                     handleSide={leaf.extentSign}
                     faceSide={orientation.sideSign}
@@ -84,13 +90,24 @@ export function WindowModel({
           </group>
         );
       })}
-      {opening.variant !== "steel-arched" && (
-        <OpeningFrameBox
-          size={[placement.widthMeters + 0.08, 0.055, wall.thicknessMeters + 0.06]}
-          position={[placement.widthMeters / 2, -opening.openingHeightMeters / 2 - 0.02, 0]}
-          {...omitUndefinedProperties({ color: opening.color })}
-        />
-      )}
+      {opening.variant !== "steel-arched" &&
+        (detailed ? (
+          <group position={[placement.widthMeters / 2, -opening.openingHeightMeters / 2, 0]}>
+            <WindowSill
+              width={placement.widthMeters}
+              thickness={wall.thicknessMeters}
+              tracks={sliding ? opening.panelCount : 0}
+              spacing={trackSpacing}
+              color={opening.color}
+            />
+          </group>
+        ) : (
+          <OpeningFrameBox
+            size={[placement.widthMeters + 0.08, 0.055, wall.thicknessMeters + 0.06]}
+            position={[placement.widthMeters / 2, -opening.openingHeightMeters / 2 - 0.02, 0]}
+            {...omitUndefinedProperties({ color: opening.color })}
+          />
+        ))}
     </group>
   );
 }

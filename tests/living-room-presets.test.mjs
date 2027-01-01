@@ -42,6 +42,36 @@ await withModules(async (load) => {
     }
   });
 
+  test("rug pile and chair velvet keep the chosen tint without per-item maps", async () => {
+    for (const [model, finish] of [
+      ["tufted-diamond-rug", "wool"],
+      ["upholstered-armchair", "velvet"],
+    ]) {
+      const { component, defaultSize } = furnishing.stableFurnishingRegistry[model];
+      const view = (style) =>
+        createElement(
+          SceneStyleContext.Provider,
+          { value: style },
+          createElement(component, { size: defaultSize, color: "#7a5550" }),
+        );
+      const renderer = await create(view("default"));
+      try {
+        const material = () =>
+          renderer.scene.findAll(
+            (node) => node.instance?.material?.userData.cabaneFinish === finish,
+          )[0].instance.material;
+        const define = "CABANE_" + finish.toUpperCase();
+        assert.equal(material().color.getHexString(), "7a5550");
+        assert.equal(material().defines[define], 1);
+        assert.equal(material().map, null);
+        await renderer.update(view("sims"));
+        assert.equal(material().defines[define], undefined);
+      } finally {
+        await renderer.unmount();
+      }
+    }
+  });
+
   test("book rows share geometry within a canvas until its last row unmounts", async () => {
     const BookRow = furnishing.stableFurnishingRegistry["book-row"].component;
     const rows = (count) =>

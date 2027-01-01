@@ -136,6 +136,24 @@ export function plantMaterial(
         normal=normalize(normal*.34+skyUp*.89);`,
       );
     }
+    if (foliage && !lowCover) {
+      // Leaves transmit warm light when viewed against the sun. Keep bark
+      // opaque and use the same solar source as the room looking out.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `#if NUM_DIR_LIGHTS > 0
+          if(!isOrthographic) {
+            vec3 key = directionalLights[0].direction;
+            float through = max(0.,-dot(normalize(vViewPosition),key));
+            float edge = smoothstep(-.05,.82,-dot(normal,key));
+            vec3 sun = min(vec3(1.),directionalLights[0].color*.35);
+            outgoingLight += vec3(1.38,1.55,.65)*sun*diffuseColor.rgb*
+              (.14+edge*(.47+2.25*through*through));
+          }
+        #endif
+        #include <opaque_fragment>`,
+      );
+    }
     if (distant) {
       shader.fragmentShader =
         "uniform vec3 gardenAir; varying float gardenDepth;\n" + shader.fragmentShader;

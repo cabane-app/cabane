@@ -35,10 +35,13 @@ export function SurfaceScans() {
     if (!lighting) return;
     lighting.maps = {
       linen,
+      wool: linen,
+      velvet: linen,
       rattan: linen,
       oak,
       "oak-horizontal": oak,
       stone,
+      plaster,
       terracotta: plaster,
     };
     invalidate();

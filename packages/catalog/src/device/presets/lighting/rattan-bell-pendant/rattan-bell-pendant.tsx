@@ -9,10 +9,13 @@ const CANE_COLORS = ["#e6c399", "#f0d7b4", "#eaccab"] as const;
 export function RattanBellPendant({
   size = RATTAN_BELL_PENDANT_SIZE,
   brightness = 0,
+  ceilingMountY = 1.2,
 }: {
   size?: SceneItemSize;
   brightness?: number;
+  ceilingMountY?: number | undefined;
 }) {
+  const extension = Math.max(0, ceilingMountY - 1.2);
   const weave = useMemo(createWovenBellGeometry, []);
   useEffect(() => () => weave.forEach((geometry) => geometry.dispose()), [weave]);
   return (
@@ -22,13 +25,13 @@ export function RattanBellPendant({
           <ToonMaterial color={CANE_COLORS[index]} finish="rattan" />
         </mesh>
       ))}
-      <mesh name="white-ceiling-rose" position={[0, 1.185, 0]} castShadow>
+      <mesh name="white-ceiling-rose" position={[0, 1.185 + extension, 0]} castShadow>
         <cylinderGeometry args={[0.055, 0.04, 0.03, 32]} />
         <ToonMaterial color="#eeeae2" />
         <Outlines color="#bab3a8" thickness={0.001} screenspace={false} />
       </mesh>
-      <mesh name="white-pendant-cord" position={[0, 0.7375, 0]}>
-        <cylinderGeometry args={[0.003, 0.003, 0.875, 8]} />
+      <mesh name="white-pendant-cord" position={[0, 0.7375 + extension / 2, 0]}>
+        <cylinderGeometry args={[0.003, 0.003, 0.875 + extension, 8]} />
         <ToonMaterial color="#e5e0d6" />
       </mesh>
       <mesh name="bulb-socket" position={[0, 0.285, 0]}>

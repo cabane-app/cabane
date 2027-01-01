@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { Vector4 } from "three";
+import { Vector4, type Vector3 } from "three";
 import { planetDimensions } from "./landscape-frame";
 import type { FieldPlot } from "./country-survey";
 import { planetScans } from "./planet-scans";
@@ -18,6 +18,7 @@ void main(){
 }`;
 const fragment = /* glsl */ `
 uniform sampler2D clouds,stars;
+uniform vec3 sunDirection;
 uniform float daylight,overcast;
 uniform bool hasClouds,hasStars,orbit;
 varying vec2 limbPoint;
@@ -65,6 +66,14 @@ void main(){
  day=mix(day,vec3(.31,.43,.54),.29*(1.-smoothstep(-.2,.24,dir.y)));
  float luma=dot(day,vec3(.21,.72,.07));
  day=mix(day,vec3(luma)*vec3(.87,.95,1.05),.7*overcast)*(1.-.39*overcast);
+ // Forward scatter and a low warm horizon follow the same live direction
+ // as the shadows and the unobstructed sky. Let the ridge hide a low disk.
+ float sun=max(0.,dot(dir,sunDirection));
+ float low=1.-smoothstep(.2,.8,sunDirection.y);
+ float air=(1.-overcast)*smoothstep(-.04,.08,sunDirection.y);
+ vec3 glow=mix(vec3(1.,.94,.83),vec3(1.,.64,.32),low);
+ day+=air*glow*(low*.25*(1.-smoothstep(.04,.44,abs(dir.y)))+
+    .65*pow(sun,5.)+1.9*pow(sun,46.)+smoothstep(.14,.28,dir.y)*22.*smoothstep(.99995,.99999,sun));
  vec3 night=mix(vec3(.043,.054,.079),vec3(.007,.014,.034),smoothstep(0.,.5,uv.y));
  night*=mix(.48+.48*min(1.,luma*3.),1.,smoothstep(.04,.19,dir.y));
  if(hasStars)night+=max(textureGrad(stars,uv,dx,dy).rgb-.025,0.)*vec3(.4,.49,.66)*(.035+.965*smoothstep(.016,.57,dir.y))*(1.-overcast);
@@ -73,11 +82,13 @@ void main(){
  #include <colorspace_fragment>
 }`;
 export function CountrySky({
+  sunDirection,
   plot,
   daylight,
   overcast,
   orbit,
 }: {
+  sunDirection: Vector3;
   plot: FieldPlot;
   daylight: number;
   overcast: number;
@@ -98,6 +109,7 @@ export function CountrySky({
   const uniforms = useMemo(
     () => ({
       planet: { value: globe },
+      sunDirection: { value: sunDirection },
       orbit: { value: orbit },
       clouds: { value: clouds },
       stars: { value: night },
@@ -106,7 +118,7 @@ export function CountrySky({
       hasClouds: { value: Boolean(clouds) },
       hasStars: { value: Boolean(night) },
     }),
-    [clouds, night, daylight, overcast, orbit, globe],
+    [clouds, night, daylight, overcast, orbit, globe, sunDirection],
   );
   return (
     <mesh name="country-sky" frustumCulled={false} renderOrder={990} raycast={() => {}}>

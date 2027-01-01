@@ -27,9 +27,9 @@ export const legacyLightFurnishingDefinitions = {
   "woven-pendant": defineFurnishingModel({
     legacyOnly: true,
     defaultRoomType: "dining-room",
-    component: ({ size }) => (
+    component: ({ size, ceilingMountY = 0 }) => (
       <group scale={[size[0] / 0.847, size[1] / 0.58, size[2] / 0.86]}>
-        <WovenPendantGeometry />
+        <WovenPendantGeometry ceilingMountY={ceilingMountY} />
       </group>
     ),
     label: "Woven pendant",
@@ -44,9 +44,9 @@ export const legacyLightFurnishingDefinitions = {
   "children-pendant": defineFurnishingModel({
     legacyOnly: true,
     defaultRoomType: "bedroom",
-    component: ({ size }) => (
+    component: ({ size, ceilingMountY = 0 }) => (
       <group scale={[size[0] / 0.58, size[1] / 0.479, size[2] / 0.58]}>
-        <ChildrenPendantGeometry />
+        <ChildrenPendantGeometry ceilingMountY={ceilingMountY} />
       </group>
     ),
     label: "Children's pendant",

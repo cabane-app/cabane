@@ -52,6 +52,63 @@ await withModules(async (load) => {
     }
   });
 
+  test("ceiling contact follows the painted wall head, clearing tall openings and low partitions", async () => {
+    const footprint = [
+      [0, 0],
+      [6, 0],
+      [6, 5],
+      [0, 5],
+    ];
+    const floor = {
+      ...makeStairProject().floors[0],
+      coordinates: { origin: [0, 0], metersPerPlanUnit: 1 },
+      footprint,
+      defaultWallHeightMeters: 2.6,
+      defaultCeilingHeightMeters: 2.6,
+      ceilings: undefined,
+      rooms: [{ id: "studio", polygon: footprint }],
+      walls: [
+        { id: "front", from: [0, 1], to: [6, 1], thicknessMeters: 0.15 },
+        { id: "parapet", from: [0, 3], to: [6, 3], thicknessMeters: 0.15, heightMeters: 1.1 },
+      ],
+      openings: [
+        {
+          wallId: "front",
+          offsetFromWallStartPlanUnits: 1,
+          widthPlanUnits: 1.5,
+          sillHeightMeters: 0,
+          openingHeightMeters: 2,
+        },
+        {
+          wallId: "front",
+          offsetFromWallStartPlanUnits: 3,
+          widthPlanUnits: 1.5,
+          sillHeightMeters: 0.8,
+          openingHeightMeters: 1.8,
+        },
+      ],
+    };
+    const renderer = await create(createElement(CeilingSurfaces, { floor, contactEnabled: true }));
+    try {
+      const { material } = renderer.scene.findByType("Mesh").instance;
+      const map = material.aoMap;
+      const { width, height, data } = map.image;
+      function value(x, z) {
+        const u = Math.floor((x * map.repeat.x + map.offset.x) * width);
+        const v = Math.floor((-z * map.repeat.y + map.offset.y) * height);
+        return data[v * width + u];
+      }
+      assert.equal(map.channel, 0);
+      assert.ok(value(1.7, 1.1) < value(1.7, 1.32));
+      assert.equal(value(3.75, 1.1), 255);
+      assert.equal(value(1.7, 3.1), 255);
+      await renderer.update(createElement(CeilingSurfaces, { floor, contactEnabled: false }));
+      assert.equal(renderer.scene.findByType("Mesh").instance.material.aoMap, null);
+    } finally {
+      await renderer.unmount();
+    }
+  });
+
   test("nearly coincident terrace edges preserve basement slabs, ceiling holes and every scene view", async () => {
     const polygon = [
       [0, 0],

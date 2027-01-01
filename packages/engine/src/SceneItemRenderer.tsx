@@ -225,6 +225,9 @@ function DeviceSceneItem({
         <DeviceHoverContext.Provider value={hovered}>
           <Component
             variant={resolveModelVariant(definition, item.variant).id}
+            {...(item.placement.kind === "ceiling" && {
+              ceilingMountY: item.placement.dropMeters / scale[1],
+            })}
             {...omitUndefinedProperties({ color: item.color })}
             slot={binding}
             {...omitUndefinedProperties({ state: state })}
@@ -332,6 +335,10 @@ export const SceneItemRenderer = memo(function SceneItemRenderer({
           >
             <FurnishingContent
               component={definition.component}
+              {...(item.placement.kind === "ceiling" && {
+                ceilingMountY:
+                  (item.placement.dropMeters * definition.defaultSize[1]) / item.size[1],
+              })}
               variant={resolveModelVariant(definition, item.variant).id}
               {...omitUndefinedProperties({ color: item.color })}
               size={item.size}

@@ -1,4 +1,4 @@
-import { composeHomeProjectPreview, deriveFloorLevels } from "@cabane/engine";
+import { composeHomeProjectPreview, deriveFloorLevels, resolveCeilingMounts } from "@cabane/engine";
 
 import { evaluateDerivedWalkNavigation } from "@cabane/engine";
 
@@ -44,7 +44,11 @@ export function useEditorSceneProjection({
     constructEditorWallRuns,
   );
   const previewSceneItems = ceilingDependencies.items;
-  const visualSceneItems = furnishingEditorTransaction ? furnishingEditorItems : previewSceneItems;
+  const activeItems = furnishingEditorTransaction ? furnishingEditorItems : previewSceneItems;
+  const visualSceneItems = useMemo(
+    () => resolveCeilingMounts(activeItems, { deviceModels, furnishingModels }),
+    [activeItems, deviceModels, furnishingModels],
+  );
   const selectedItem =
     !furnishingEditor.selectedGroup && furnishingEditor.selectedIds.length <= 1
       ? visualSceneItems.find((item) => item.id === furnishingEditorSelectedId)

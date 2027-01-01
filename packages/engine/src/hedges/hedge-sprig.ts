@@ -2,6 +2,44 @@ import { BufferGeometry, Color, Float32BufferAttribute } from "three";
 
 export type Shoot = "privet" | "hazel" | "laurel" | "oleander" | "blossom";
 
+/** The four atlas cells share a point of growth at the foot of the stem.
+ * A broad fold along the stem lets the opposing whorls catch different light. */
+export function leafySprigGeometry(species: Exclude<Shoot, "privet">) {
+  const tile = { hazel: 0, laurel: 1, oleander: 2, blossom: 3 }[species];
+  const flower = species === "blossom";
+  const positions: number[] = [],
+    normals: number[] = [],
+    colors: number[] = [],
+    uvs: number[] = [],
+    indices: number[] = [];
+  for (const v of [0, 0.5, 1]) {
+    for (const side of [-1, 0, 1]) {
+      const tip = flower ? 0.54 + v * 0.55 : v;
+      const width = flower ? 0.54 : species === "oleander" ? 0.86 : 1;
+      const z = (flower ? 0.23 : 0.12) - (v - 0.56) ** 2 * 0.32 - side ** 2 * 0.09;
+      const index = positions.length / 3;
+      positions.push(side * width * 0.5, tip, z);
+      normals.push(side * 0.48, 0.18 + v * 0.48, 1);
+      const value = flower ? 1.24 : 0.52 + v * 0.7;
+      colors.push(value * (0.82 + v * 0.28), value, value * (1.04 - v * 0.18));
+      uvs.push(((tile % 2) + 0.5 + side * 0.496) / 2, (1 - (tile >> 1) + 0.004 + v * 0.992) / 2);
+      if (v !== 1 && side !== 1) {
+        indices.push(index, index + 1, index + 3, index + 1, index + 4, index + 3);
+      }
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+  geometry.normalizeNormals();
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 const blades = {
   privet: { width: 0.112, length: 0.34, tip: "#6c804b", shade: "#4e6840" },
   hazel: { width: 0.122, length: 0.45, tip: "#758950", shade: "#50683d" },

@@ -253,8 +253,19 @@ await withModules(async (load) => {
       const axis = direction === "left-right" ? 2 : 0,
         ridge = direction === "left-right" ? 3 : 5;
       const positions = geometry.top.attributes.position.array;
+      const datum = geometry.top.attributes.roofDatum;
+      assert.equal(datum.count, positions.length / 3);
+      assert.ok([...datum.array].every(Number.isFinite));
       for (let i = 0; i < positions.length; i += 9) {
         const values = [positions[i + axis], positions[i + 3 + axis], positions[i + 6 + axis]];
+        // Check the distances interpolated at the triangle centre, where a seam
+        // crossing the ridge or a mirrored flat border would become visible.
+        const centre = (values[0] + values[1] + values[2]) / 3;
+        const at = i / 3;
+        const apex = (datum.getX(at) + datum.getX(at + 1) + datum.getX(at + 2)) / 3;
+        const eave = (datum.getY(at) + datum.getY(at + 1) + datum.getY(at + 2)) / 3;
+        near(apex, direction === "flat" ? centre : Math.abs(centre - ridge));
+        near(eave, direction === "flat" ? 10 - centre : ridge - apex);
         if (direction === "flat") {
           for (const offset of [1, 4, 7]) near(positions[i + offset], regions[0].baseHeight + 0.08);
         } else
@@ -427,7 +438,12 @@ await withModules(async (load) => {
     const geometry = buildRoofGeometries([floor]);
     near(projectedArea(geometry.top), 48);
     const p = geometry.top.attributes.position.array;
-    for (let i = 0; i < p.length; i += 3) near(p[i + 1], 2.5 + 0.16 + 0.08 + (p[i + 2] / 6) * 1.5);
+    const datum = geometry.top.attributes.roofDatum;
+    for (let i = 0; i < p.length; i += 3) {
+      near(p[i + 1], 2.5 + 0.16 + 0.08 + (p[i + 2] / 6) * 1.5);
+      near(datum.getX(i / 3), 6 - p[i + 2]);
+      near(datum.getY(i / 3), p[i + 2]);
+    }
     geometry.top.dispose();
     geometry.edges.dispose();
     geometry.infill.dispose();
@@ -471,6 +487,10 @@ await withModules(async (load) => {
     const geometry = buildRoofGeometries([floor], DEFAULT_ROOF_SETTINGS, "#aa3344");
     try {
       const trim = geometry.edges.attributes.position.array;
+      geometry.edges.computeBoundingBox();
+      near(geometry.edges.boundingBox.min.z, -0.188);
+      near(geometry.edges.boundingBox.max.x, 8.188);
+      assert.equal(geometry.edges.attributes.color.count, trim.length / 3);
       const heights = new Map();
       for (let i = 0; i < trim.length; i += 3) {
         const key = `${trim[i].toFixed(4)},${trim[i + 2].toFixed(4)}`;

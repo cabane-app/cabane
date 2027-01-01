@@ -204,7 +204,7 @@ await withModules(async (load) => {
       requests.push(() => ready(map));
       return map;
     });
-    const models = ["olive-tree", "deciduous-tree", "garden-shrub"];
+    const models = ["olive-tree", "deciduous-tree", "garden-shrub", "silver-birch"];
     try {
       await renderer.update(
         createElement(

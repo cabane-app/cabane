@@ -26,6 +26,21 @@ export interface GroundLawnEdge {
   lawnPlatform: boolean;
 }
 
+export interface BedEdge {
+  from: PlanPoint;
+  to: PlanPoint;
+  /** Chips spill from a loose bed toward the adjoining paving. */
+  spillNormal: PlanPoint;
+  bark: boolean;
+}
+
+function chips(finish: FloorFinishSpec) {
+  if (finish.kind !== "preset") return;
+  if (finish.preset === "pine-bark" || finish.preset === "gravel" || finish.preset === "pebbles")
+    return finish.preset;
+  return undefined;
+}
+
 interface Surface {
   id: string;
   polygon: Polygon;
@@ -46,10 +61,9 @@ const along = (a: PlanPoint, b: PlanPoint, t: number): PlanPoint => [
 
 /** Walk the visible interfaces, splitting at intersections and T-junctions before classifying
  * either side. This also keeps coincident edges and partially buried patches from doubling up. */
-export function groundLawnEdges(
-  floor: FloorSpec,
-  cutouts: readonly Polygon[] = [],
-): GroundLawnEdge[] {
+export function groundMargins(floor: FloorSpec, cutouts: readonly Polygon[] = []) {
+  const lawnEdges: GroundLawnEdge[] = [],
+    bedEdges: BedEdge[] = [];
   const zones = (floor.groundZones ?? []).filter((zone) => isFloorZoneOutline(zone.polygon));
   const platforms = (floor.outdoorPlatforms ?? []).filter((p) => isFloorZoneOutline(p.polygon));
   // Ground patches use their authored order. Rigid platform tops sit above those patches.
@@ -57,7 +71,7 @@ export function groundLawnEdges(
     ...zones,
     ...platforms.map((platform) => ({ ...platform, platform })),
   ];
-  if (!surfaces.some((surface) => surface.finish.kind !== "grass")) return [];
+  if (!surfaces.some((surface) => surface.finish.kind !== "grass")) return { lawnEdges, bedEdges };
   const blocked = [
     ...cutouts,
     ...floorSlabPolygons(floor),
@@ -77,7 +91,6 @@ export function groundLawnEdges(
     priority,
     bounds: worldBoundsForPolygon(surface.polygon, floor.coordinates),
   }));
-  const results: GroundLawnEdge[] = [];
 
   // Sample just off an edge in physical units so cm- and metre-based plans classify alike.
   const epsilon = 0.0001 / floor.coordinates.metersPerPlanUnit;
@@ -126,11 +139,26 @@ export function groundLawnEdges(
         )
           continue;
         const leftIsLawn = !leftSurface || leftSurface.finish.kind === "grass";
+        if (!leftIsLawn && rightSurface && rightSurface.finish.kind !== "grass") {
+          if (leftSurface.platform || rightSurface.platform) continue;
+          const aChips = chips(leftSurface.finish),
+            bChips = chips(rightSurface.finish);
+          if (aChips === bChips) continue;
+          // Where bark meets gravel, the lighter flakes break up the seam.
+          const fromLeft = !bChips || aChips === "pine-bark";
+          bedEdges.push({
+            from: along(a, b, splits[i - 1]),
+            to: along(a, b, splits[i]),
+            spillNormal: fromLeft ? [-nx, -ny] : [nx, ny],
+            bark: (fromLeft ? aChips : bChips) === "pine-bark",
+          });
+          continue;
+        }
         const lawn = leftIsLawn ? leftSurface : rightSurface;
         const hard = leftIsLawn ? rightSurface : leftSurface;
         if ((lawn && lawn.finish.kind !== "grass") || !hard || hard.finish.kind === "grass")
           continue;
-        results.push({
+        lawnEdges.push({
           from: along(a, b, splits[i - 1]),
           to: along(a, b, splits[i]),
           lawnNormal: leftIsLawn ? [nx, ny] : [-nx, -ny],
@@ -145,5 +173,5 @@ export function groundLawnEdges(
       }
     }
   }
-  return results;
+  return { lawnEdges, bedEdges };
 }

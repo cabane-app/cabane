@@ -183,6 +183,7 @@ export const FloorScene = memo(function FloorScene({
       {contactEnabled && (
         <ItemContactShadows
           floor={floor}
+          stairs={manifest.stairs}
           items={manifest.sceneItems}
           walk={walkMode && sceneLightingEnabled}
         />
@@ -210,7 +211,7 @@ export const FloorScene = memo(function FloorScene({
       <ElevationEdges floor={floor} />
       <ArchitecturalOutdoorPlatforms floor={floor} below={platformBelow} showGround={showGround} />
       <SolidRooms floor={floor} color={manifest.home.palette.interior} />
-      <ArchitecturalHedges floor={floor} />
+      <ArchitecturalHedges floor={floor} showGround={showGround} />
       <ArchitecturalPools floor={floor} reducedMotion={reducedMotion} />
       {floorSlabPolygons(floor).map((polygon, index) => (
         <PolygonSurface
@@ -308,6 +309,7 @@ export const FloorScene = memo(function FloorScene({
       {showCeiling && (
         <CeilingSurfaces
           floor={floor}
+          contactEnabled={contactEnabled}
           cutawayHeightMeters={ceilingCutawayHeightMeters}
           cutawayFootprint={ceilingCutawayFootprint}
         />

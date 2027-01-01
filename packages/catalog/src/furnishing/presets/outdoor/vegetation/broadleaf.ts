@@ -1,13 +1,9 @@
 import type { SceneItemSize } from "@cabane/engine";
 import { branch, foliage, finish, type Point } from "./geometry";
 
-export function broadleaf(
-  size: SceneItemSize,
-  form: "oak" | "birch" | "maple" | "willow" | "eucalyptus",
-) {
-  const forked = form === "eucalyptus" || form === "birch";
+export function broadleaf(size: SceneItemSize, form: "oak" | "maple" | "willow" | "eucalyptus") {
   const wood = [branch([0, 0, 0], [0.08, 2.7, 0], 0.18)];
-  if (forked) wood.push(branch([0, 0.12, 0], [-0.55, 3.2, 0.12], 0.13));
+  if (form === "eucalyptus") wood.push(branch([0, 0.12, 0], [-0.55, 3.2, 0.12], 0.13));
   const leaves = [];
   for (let i = 0; i < 13; i++) {
     const angle = i * 2.39996;
@@ -32,12 +28,7 @@ export function broadleaf(
         }
       }
     } else {
-      const scale: Point =
-        form === "birch"
-          ? [0.46, 0.75, 0.43]
-          : form === "oak"
-            ? [0.85, 0.62, 0.8]
-            : [0.65, 0.82, 0.65];
+      const scale: Point = form === "oak" ? [0.85, 0.62, 0.8] : [0.65, 0.82, 0.65];
       leaves.push(foliage(end, scale));
       for (let j = 0; j < 3; j++)
         leaves.push(

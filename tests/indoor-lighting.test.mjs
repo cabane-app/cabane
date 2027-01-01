@@ -78,6 +78,70 @@ await withModules(async (load) => {
     closed.map.dispose();
     open.map.dispose();
   });
+  test("the passage head shades the ceiling while the wall below stays open to the window", () => {
+    const field = bakeWindowLight(
+      {
+        ...floor,
+        openings: [
+          ...floor.openings,
+          {
+            wallId: "inner",
+            kind: "passage",
+            offsetFromWallStartPlanUnits: 4,
+            widthPlanUnits: 4,
+            sillHeightMeters: 0,
+            openingHeightMeters: 2,
+          },
+        ],
+      },
+      0,
+    );
+    assert.ok(sample(field, field.map, 3, 1.4, 2.4, 3) > 16);
+    assert.equal(sample(field, field.map, 3, 2.65, 2.4, 3), 16);
+    assert.ok(sample(field, field.map, 3, 2.65, 1.6, 3) > 16);
+    field.map.dispose();
+  });
+
+  test("only a glazed gable admits light above a windowless wall under a pitched ceiling", () => {
+    const light = (fill) =>
+      bakeWindowLight(
+        {
+          ...floor,
+          walls: [{ ...floor.walls[0], gable: { fill } }, floor.walls[1]],
+          openings: [],
+          ceilings: [
+            {
+              kind: "sloped",
+              planes: [
+                {
+                  boundary: floor.footprint,
+                  lowEdge: [
+                    [1, 2],
+                    [1, 10],
+                  ],
+                  highEdge: [
+                    [13, 2],
+                    [13, 10],
+                  ],
+                  lowHeightMeters: 2.8,
+                  highHeightMeters: 5.5,
+                },
+              ],
+            },
+          ],
+        },
+        0,
+      );
+    const glazed = light("glass"),
+      closed = light("solid");
+    assert.equal(sample(closed, closed.map, 4, 1, 1, 3), 16);
+    assert.ok(sample(glazed, glazed.map, 4, 1, 1, 3) > 16);
+    assert.ok(sample(glazed, glazed.map, 4, 1, 1, 1) > 128);
+    assert.equal(sample(glazed, glazed.map, 4, 1, 3, 3), 16);
+    glazed.map.dispose();
+    closed.map.dispose();
+  });
+
   test("a virtual room boundary transmits sky light and probes cover the vaulted ceiling", () => {
     const field = bakeWindowLight(
       {

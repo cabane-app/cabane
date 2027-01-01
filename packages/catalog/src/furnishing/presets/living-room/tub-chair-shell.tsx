@@ -50,7 +50,7 @@ shell.computeVertexNormals();
 export function TubChairShell({ color }: { color: string }) {
   return (
     <mesh name="continuous-padded-tub" geometry={shell} dispose={null} castShadow receiveShadow>
-      <ToonMaterial finish="linen" color={color} />
+      <ToonMaterial finish="velvet" color={color} />
       <Outlines color="#576f61" thickness={0.0015} screenspace={false} />
     </mesh>
   );

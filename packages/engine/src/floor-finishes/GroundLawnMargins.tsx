@@ -8,7 +8,7 @@ import { useStairSurfaceApertures } from "../stairs/surface-apertures";
 import { DEFAULT_TERRAIN_GRASS_COLOR } from "../terrain/terrain-settings";
 import { useTerrainSurface } from "../terrain/TerrainSurface";
 import type { FloorSpec } from "../types";
-import { groundLawnEdges } from "./ground-lawn-edges";
+import { groundMargins } from "./ground-lawn-edges";
 import { createTurfFringe } from "./turf-fringe";
 import { createVergeBlades } from "./verge-blades";
 
@@ -24,13 +24,13 @@ const LawnMargins = memo(function LawnMargins({ floor, groundColor, wallContact 
   const floorHoles = useStairSurfaceApertures("floor");
   const terrainHoles = useStairSurfaceApertures("terrain");
   const turf = useScannedFinish("ground-cover", "grounds");
-  const edges = useMemo(
-    () => groundLawnEdges(floor, [...floorHoles, ...terrainHoles, ...(terrain?.cutouts ?? [])]),
+  const { lawnEdges, bedEdges } = useMemo(
+    () => groundMargins(floor, [...floorHoles, ...terrainHoles, ...(terrain?.cutouts ?? [])]),
     [floor, floorHoles, terrainHoles, terrain],
   );
   const fringes = useMemo(() => {
     // A raised slab keeps its stone nosing. Blades at its base can stand proud of it.
-    const flush = edges.filter((edge) => !edge.platform && !edge.lawnPlatform);
+    const flush = lawnEdges.filter((edge) => !edge.platform && !edge.lawnPlatform);
     return [false, true].map((explicit) =>
       createTurfFringe(
         flush.filter((edge) => edge.explicitGrass === explicit),
@@ -38,10 +38,10 @@ const LawnMargins = memo(function LawnMargins({ floor, groundColor, wallContact 
         terrain,
       ),
     );
-  }, [edges, floor.coordinates, terrain]);
+  }, [lawnEdges, floor.coordinates, terrain]);
   const blades = useMemo(
-    () => createVergeBlades(edges, floor.coordinates, groundColor, terrain),
-    [edges, floor.coordinates, groundColor, terrain],
+    () => createVergeBlades([...lawnEdges, ...bedEdges], floor.coordinates, groundColor, terrain),
+    [lawnEdges, bedEdges, floor.coordinates, groundColor, terrain],
   );
   const matte = useTurfFringeMask(fringes.some(Boolean));
   useEffect(() => () => fringes.forEach((geometry) => geometry?.dispose()), [fringes]);
@@ -74,11 +74,11 @@ const LawnMargins = memo(function LawnMargins({ floor, groundColor, wallContact 
                   <CountryTurf color={groundColor} {...fringeSurface} />
                 ) : (
                   <ArchitecturalMaterial
-                    key={`${i === 0 && turf ? "turf" : "plain"}-${wallContact && !terrain ? "contact" : "flat"}`}
+                    key={`${turf ? "turf" : "plain"}-${wallContact && !terrain ? "contact" : "flat"}`}
                     feature="grounds"
-                    turf={i === 0}
+                    turf
                     color={i === 0 ? groundColor : DEFAULT_TERRAIN_GRASS_COLOR}
-                    map={i === 0 ? (turf ?? null) : null}
+                    map={turf ?? null}
                     roughness={1}
                     {...fringeSurface}
                   />

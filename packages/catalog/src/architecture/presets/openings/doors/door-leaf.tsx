@@ -2,7 +2,6 @@ import { isGardenGate, omitUndefinedProperties, useDetailedJoinery } from "@caba
 import { PanelDoorSurface } from "./panel-door-surface";
 import { gardenGateColor } from "../../../door-presets";
 import { GardenGateLeaf } from "./garden-gate-leaf";
-import { WhiteLeverDoorHandles } from "./white-lever-door-handles";
 import { ConcealedDoorLeaf } from "./concealed-door-leaf";
 import { FlushDoorLeaf } from "./flush-door-leaf";
 import { ArchedSteelGlassPanel } from "../steel-glazing";
@@ -95,7 +94,7 @@ export function DoorLeaf({
           {...(detailed && opening.variant === "french" && { latchSide: handleSide })}
         />
         {opening.variant === "french" ? (
-          <PanelDoorHandles width={width} side={handleSide} sash={detailed} />
+          <PanelDoorHandles width={width} height={height} side={handleSide} sash />
         ) : (
           <GlassDoorHandle width={width} side={handleSide} />
         )}
@@ -136,11 +135,12 @@ export function DoorLeaf({
           />
         </RoundedBox>
       )}
-      {opening.variant === "panel-white-lever" ? (
-        <WhiteLeverDoorHandles width={width} side={handleSide} />
-      ) : (
-        <PanelDoorHandles width={width} side={handleSide} />
-      )}
+      <PanelDoorHandles
+        width={width}
+        height={height}
+        side={handleSide}
+        white={opening.variant === "panel-white-lever"}
+      />
     </group>
   );
 }

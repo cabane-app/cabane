@@ -16,13 +16,13 @@ export function ArchedSteelGlassPanel({
   door?: boolean;
   frameColor?: string;
 }) {
-  const joinery = useDetailedJoinery();
-  const detailed = door && joinery;
+  const detailed = useDetailedJoinery();
   const arch = useMemo(() => {
-    const radius = width * 0.4,
-      stroke = Math.min(0.022, width * 0.055),
-      bottom = -height / 2 + 0.055,
-      shoulder = height / 2 - 0.065 - radius;
+    const rail = Math.min(0.055, width * 0.14, height * 0.14),
+      bottom = -height / 2 + rail * 0.76,
+      radius = Math.min(width * 0.4, height - 2 * rail),
+      stroke = Math.min(door ? 0.022 : 0.018, width * 0.055, radius * 0.32),
+      shoulder = height / 2 - rail - 0.005 - radius;
     const shape = new Shape();
     shape.moveTo(-radius, bottom);
     shape.lineTo(-radius, shoulder);
@@ -34,7 +34,7 @@ export function ArchedSteelGlassPanel({
     shape.lineTo(-radius + stroke, bottom);
     shape.closePath();
     return shape;
-  }, [width, height]);
+  }, [width, height, door]);
   return (
     <group name="arched-steel-glass-panel">
       <FramedGlassPanel

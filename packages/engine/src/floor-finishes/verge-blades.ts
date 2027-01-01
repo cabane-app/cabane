@@ -4,7 +4,7 @@ import { GROUND_ELEVATION_METERS } from "../ground-elevation";
 import type { TerrainSurface } from "../terrain/terrain-surface";
 import { DEFAULT_TERRAIN_GRASS_COLOR } from "../terrain/terrain-settings";
 import type { FloorCoordinates } from "../types";
-import type { GroundLawnEdge } from "./ground-lawn-edges";
+import type { BedEdge, GroundLawnEdge } from "./ground-lawn-edges";
 import { patternRandom } from "./periodic-motifs";
 
 type Batch = { positions: number[]; colors: number[]; indices: number[] };
@@ -91,7 +91,7 @@ function edgeSeed(x: number, z: number, dx: number, dz: number) {
 
 /** Sparse, static detail at foot level. Triangle cost is bounded across the whole floor. */
 export function createVergeBlades(
-  edges: readonly GroundLawnEdge[],
+  edges: readonly (GroundLawnEdge | BedEdge)[],
   coordinates: FloorCoordinates,
   groundColor: string,
   terrain: TerrainSurface,
@@ -105,7 +105,9 @@ export function createVergeBlades(
       return { edge, x, z, dx, dz, length: Math.hypot(dx, dz) };
     })
     .filter((run) => run.length > 0.08);
-  const total = runs.reduce((sum, run) => sum + run.length, 0);
+  // Reserve more stations for the smaller chips at stone-to-bed seams.
+  const weight = (edge: GroundLawnEdge | BedEdge) => ("spillNormal" in edge ? 2.3 : 1);
+  const total = runs.reduce((sum, run) => sum + run.length * weight(run.edge), 0);
   const spacing = Math.max(0.39, total / 192);
   const grass = new Color(groundColor);
   const zoneGrass = new Color(DEFAULT_TERRAIN_GRASS_COLOR);
@@ -114,10 +116,32 @@ export function createVergeBlades(
   // Carry partial spacing over the next span even when a clipped edge is very short.
   let remainder = 0.5;
   for (const { edge, x, z, dx, dz, length } of runs) {
-    const allocation = remainder + length / spacing;
+    const allocation = remainder + (length * weight(edge)) / spacing;
     const count = Math.floor(allocation);
     remainder = allocation - count;
     const random = patternRandom(edgeSeed(x, z, dx, dz));
+    if ("spillNormal" in edge) {
+      // The seam lies between two flush ground zones, both 6 mm above grade.
+      const heightAt: HeightAt = (px, pz) => soilHeight(px, pz, terrain) + 0.006;
+      const [nx, nz] = edge.spillNormal;
+      for (let j = 0; j < count; j++) {
+        const fraction = (j + 0.1 + 0.8 * random()) / count;
+        const chips = 2 + Math.floor(random() * 4);
+        for (let i = 0; i < chips; i++) {
+          const spill = random() ** 1.5 * 0.072 - 0.009;
+          const along = (random() - 0.5) * Math.min(0.24, (length / count) * 0.85);
+          addChip(
+            batch,
+            x + dx * fraction + nx * spill - nz * along,
+            z + dz * fraction + nz * spill + nx * along,
+            edge.bark,
+            heightAt,
+            random,
+          );
+        }
+      }
+      continue;
+    }
     const [nx, nz] = edge.lawnNormal;
     const preset = edge.finish.kind === "preset" ? edge.finish.preset : null;
     const isBark = preset === "pine-bark";

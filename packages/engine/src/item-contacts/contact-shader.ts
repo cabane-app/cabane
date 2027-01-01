@@ -28,8 +28,7 @@ export const contactFragment = /* glsl */ `
       inside = inside && (edge.z * relative.y - edge.w * relative.x >= 0.0);
     }
     float radius = inside ? 0.0 : sqrt(distanceSquared) / vContact.z;
-    float falloff = radius < 0.32 ? mix(1.0, 0.43, radius / 0.32)
-                                  : 0.43 * (1.0 - radius) / 0.68;
+    float falloff = (1.0-radius) * (1.0-radius);
     gl_FragColor = vec4(0.0, 0.0, 0.0, vContact.w * falloff);
   }
 `;

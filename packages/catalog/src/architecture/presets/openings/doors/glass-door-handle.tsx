@@ -38,7 +38,7 @@ export function GlassDoorHandle({ width, side }: { width: number; side: -1 | 1 }
     >
       {geometry ? (
         <mesh geometry={geometry} castShadow receiveShadow>
-          <JoineryMaterial color="#79827e" finish="metal" />
+          <JoineryMaterial color="#79827e" finish="metal" vertexColors />
         </mesh>
       ) : (
         ([-1, 1] as const).map((face) => (

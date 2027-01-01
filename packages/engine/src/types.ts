@@ -488,6 +488,8 @@ export type HomeDeviceModelComponent = ComponentType<HomeDeviceModelProps>;
 export type HomeOpeningModelComponent = ArchitectureModelComponent;
 
 export interface SceneModelProps {
+  /** Height of the supporting ceiling in unscaled model coordinates, for suspension cords. */
+  ceilingMountY?: number;
   color?: string;
   variant?: string;
   size: readonly [number, number, number];

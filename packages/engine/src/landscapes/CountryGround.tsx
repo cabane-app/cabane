@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import type { Mesh } from "three";
 import { useThree } from "@react-three/fiber";
 import { countryOrbitBounds } from "./landscape-frame";
@@ -12,6 +19,7 @@ import { planetScans } from "./planet-scans";
 import { riverCourse } from "./river-course";
 import { RiverWheel } from "./RiverWheel";
 import { retainWaves } from "../water/wave-tile";
+import { SceneLightWallMaskContext } from "../scene-light-wall-mask";
 
 const { heights } = planetScans;
 const noRaster = () => undefined;
@@ -32,6 +40,21 @@ export function CountryGround({
   const mesh = useRef<Mesh>(null);
   useEffect(retainWaves, []);
   const scene = useThree((state) => state.scene);
+  const lighting = useContext(SceneLightWallMaskContext)?.lighting;
+  const shade = planetScans.skylight;
+  const canopy = useSyncExternalStore(shade.subscribe, shade.snapshot, noRaster);
+  const grove = useSyncExternalStore(
+    planetScans.grove.subscribe,
+    planetScans.grove.snapshot,
+    noRaster,
+  );
+  useLayoutEffect(() => {
+    if (!lighting || !canopy || !walkMode) return;
+    lighting.canopy = { map: canopy, base: plot.y, grove: grove ?? null };
+    return () => {
+      lighting.canopy = undefined;
+    };
+  }, [lighting, canopy, grove, plot.y, walkMode]);
   const raster = useSyncExternalStore(heights.subscribe, heights.snapshot, noRaster);
   const planet = useMemo(() => countryPlanet(plot, surveyGrade(plot, raster)), [plot, raster]);
   const geometry = useMemo(

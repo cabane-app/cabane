@@ -64,6 +64,7 @@ export function LibraryCabinetBase({
       />
       <LibraryBlock
         size={[width, height - 0.08, depth - 0.035]}
+        color={LIBRARY_SHADOW}
         at={[0, (height + 0.08) / 2, -0.0175]}
       />
       {[-1, 1].map((side) => (
@@ -73,7 +74,7 @@ export function LibraryCabinetBase({
             at={[(side * width) / 4, 0.1 + doorHeight / 2, depth / 2 - 0.0225]}
           />
           <LibraryBlock
-            size={[0.008, 0.14, 0.014]}
+            size={[0.014, 0.14, 0.014]}
             at={[side * 0.032, height - 0.16, depth / 2 - 0.007]}
             finish="metal"
             color={LIBRARY_BRONZE}

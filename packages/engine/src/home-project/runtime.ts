@@ -13,7 +13,7 @@ import type {
   OpeningSpec,
   SceneModelEditorDescriptor,
 } from "../types";
-import { resolveItemTransform } from "./placements";
+import { resolveCeilingMounts, resolveItemTransform } from "./placements";
 import type { DeviceItemSpec, HomeProject, SceneItemSpec } from "./types";
 
 export { roomIdForItem, indoorRoomIdsOnWallFace } from "./item-rooms";
@@ -102,6 +102,15 @@ export const bindingDevicesForItem = (
 
 /** Full-home composition. Empty draft floors use composeHomeProjectPreview instead. */
 export const composeHomeBindingManifest = (
+  project: HomeProject,
+  extensions: HomeExtensionRegistry,
+): HomeBindingManifest =>
+  composeBindings(
+    { ...project, sceneItems: resolveCeilingMounts(project.sceneItems, extensions) },
+    extensions,
+  );
+
+const composeBindings = (
   project: HomeProject,
   extensions: HomeExtensionRegistry,
 ): HomeBindingManifest => ({

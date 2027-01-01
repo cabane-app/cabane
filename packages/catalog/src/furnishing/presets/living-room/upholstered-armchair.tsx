@@ -26,14 +26,14 @@ export function UpholsteredArmchair({
         )),
       )}
       <RoundedFurniturePanel
-        finish="linen"
+        finish="velvet"
         size={[0.77, 0.19, 0.76]}
         position={[0, 0.245, 0.03]}
         color={color ?? "#c8b9a2"}
         radius={0.045}
       />
       <RoundedFurniturePanel
-        finish="linen"
+        finish="velvet"
         name="armchair-seat"
         size={[0.56, 0.15, 0.58]}
         position={[0, 0.405, 0.09]}
@@ -42,7 +42,7 @@ export function UpholsteredArmchair({
       />
       {[-0.335, 0.335].map((x) => (
         <RoundedFurniturePanel
-          finish="linen"
+          finish="velvet"
           key={x}
           name="armchair-arm"
           size={[0.18, 0.58, 0.88]}
@@ -52,7 +52,7 @@ export function UpholsteredArmchair({
         />
       ))}
       <RoundedFurniturePanel
-        finish="linen"
+        finish="velvet"
         name="armchair-back"
         size={[0.67, 0.63, 0.16]}
         position={[0, 0.585, -0.36]}
@@ -60,7 +60,7 @@ export function UpholsteredArmchair({
         radius={0.06}
       />
       <RoundedFurniturePanel
-        finish="linen"
+        finish="velvet"
         name="armchair-back-cushion"
         size={[0.54, 0.48, 0.12]}
         position={[0, 0.61, -0.265]}

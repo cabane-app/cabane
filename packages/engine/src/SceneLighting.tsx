@@ -5,7 +5,7 @@ import {
   weatherSolarLighting,
   type WeatherAppearance,
 } from "./weather/weather-appearance";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Color, Object3D, Vector3, type DirectionalLight, type HemisphereLight } from "three";
 import { transitionSolarDirection } from "./solar-direction-transition";
@@ -73,6 +73,7 @@ export function SolarLighting({
     [target.sunPosition, frame.distance],
   );
   const targetSun = useMemo(() => new Color(target.sunColor), [target.sunColor]);
+  const [sunDirection] = useState(() => new Vector3(...target.sunPosition).normalize());
   const targetBackground = useMemo(
     () => new Color(target.backgroundColor),
     [target.backgroundColor],
@@ -132,6 +133,7 @@ export function SolarLighting({
       scene.environmentIntensity = probeIntensity;
       transitioning.current = false;
     } else invalidate();
+    sunDirection.copy(sun.position).sub(lightTarget.position).normalize();
     // Preserve the shadow shader across day/night changes. The dark sun contributes no light.
     const shadowsActive = sun.intensity > 0;
     if (sun.shadow.autoUpdate !== shadowsActive) {
@@ -151,6 +153,7 @@ export function SolarLighting({
       )}
       {manifest && devices && planetMode && (
         <HomeLandscape
+          sunDirection={sunDirection}
           reducedMotion={reducedMotion}
           devices={devices}
           walkMode={walkMode}

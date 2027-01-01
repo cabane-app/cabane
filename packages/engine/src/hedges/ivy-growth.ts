@@ -1,7 +1,7 @@
 import { Box3, BufferGeometry, Color, Float32BufferAttribute, Matrix4, Vector3 } from "three";
 
-const mature = ["#395632", "#49643b", "#405e3b", "#526a3e", "#4b6547"].map((hex) => new Color(hex));
-const young = ["#728b54", "#85985e", "#6b8550"].map((hex) => new Color(hex));
+const mature = ["#557640", "#687d3b", "#53723e", "#6f863b", "#5a7842"].map((hex) => new Color(hex));
+const young = ["#88a647", "#a3b556", "#83a550"].map((hex) => new Color(hex));
 const bark = new Color("#68573c");
 const twig = new Color("#6f734b");
 
@@ -15,24 +15,26 @@ export function ivyGrowth(length: number, height: number, width: number) {
     return seed / 4294967296;
   };
   const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-  const leafSize = Math.min(0.165, length * 0.43, height * 0.29, width * 0.55);
-  const wallHeight = height - leafSize * 0.43;
+  const leafSize = Math.min(0.145, length * 0.41, height * 0.28, width * 0.45);
+  const wallHeight = height - leafSize * 0.72;
   const wallSide = width * 0.22;
-  const skin = Math.min(width * 0.18, 0.08);
+  const skin = Math.min(width * 0.18, 0.116);
   const minX = -length / 2 + leafSize * 0.57,
     maxX = -minX;
-  const plants = Math.max(1, Math.min(32, Math.ceil(length / 1.08)));
+  const plants = Math.max(1, Math.min(22, Math.ceil(length / 1.08)));
+  const density = Math.min(1, (5 / plants) ** 0.61);
   const spacing = length / plants;
   const positions: number[] = [],
     colors: number[] = [],
     indices: number[] = [];
   const leaves: IvyBlade[] = [],
     tips: IvyBlade[] = [];
+  const runners: { from: Vector3; side: number; crown: boolean; trailing?: boolean }[] = [];
   // Combined bounds of the cupped atlas and opaque silhouettes, including the
   // curl at the juvenile tip. Both must respect the same path clearance.
   const bladeBounds = new Box3(
-    new Vector3(-0.571, -0.111, -0.188),
-    new Vector3(0.571, 1.011, 0.094),
+    new Vector3(-0.601, -0.201, -0.195),
+    new Vector3(0.601, 1.051, 0.094),
   );
   const transformed = new Box3();
 
@@ -69,17 +71,17 @@ export function ivyGrowth(length: number, height: number, width: number) {
   }
 
   function leaf(at: Vector3, side: number, hand: number, isYoung: boolean, overCap = false) {
-    const size = leafSize * (0.64 + random() * 0.46) * (isYoung ? 0.64 : 1);
-    const angle = hand * (1.03 + 1.95 * random());
-    const away = 0.18 + random() * 0.63;
+    const size = leafSize * (0.65 + random() * 0.45) * (isYoung ? 0.64 : 1);
+    const angle = hand * (1.22 + 1.86 * random());
+    const away = 0.21 + random() * 0.77;
     const blade = overCap
-      ? new Vector3(Math.cos(angle), 0.12, side * Math.sin(angle)).normalize()
+      ? new Vector3(Math.cos(angle), random() * 0.55 - 0.08, side * Math.sin(angle)).normalize()
       : new Vector3(Math.sin(angle), Math.cos(angle), side * away).normalize();
     const across = (
       overCap ? new Vector3(-blade.z, 0, blade.x) : new Vector3(side * blade.y, -side * blade.x, 0)
     )
       .normalize()
-      .applyAxisAngle(blade, (random() - 0.5) * 0.72);
+      .applyAxisAngle(blade, (random() - 0.5) * 1.06);
     const normal = new Vector3().crossVectors(across, blade);
     const matrix = new Matrix4()
       .makeBasis(across, blade, normal)
@@ -105,7 +107,7 @@ export function ivyGrowth(length: number, height: number, width: number) {
       const reachesCap = (colony + side + 1) % 3 === 0 || random() < 0.24;
       const reach = wallHeight * (reachesCap ? 1 : 0.56 + random() * 0.42);
       const drift = (random() - 0.5) * Math.min(spacing, 1.2);
-      const steps = Math.max(4, Math.min(35, Math.ceil(reach / 0.09)));
+      const steps = Math.max(4, Math.ceil(Math.min(25, reach / 0.092) * density));
       const stalk: Vector3[] = [];
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
@@ -123,14 +125,18 @@ export function ivyGrowth(length: number, height: number, width: number) {
         if (i > 1) leaf(at, side, i % 2 ? 1 : -1, t > 0.86);
       }
       stem(stalk, Math.min(0.012, width * 0.045), bark);
-      const shoots = Math.max(2, Math.min(8, Math.ceil(reach / 0.21)));
+      runners.push({ from: stalk[0]!, side, crown: false });
+      const shoots = Math.max(2, Math.round(Math.min(8, Math.ceil(reach / 0.21)) * density));
       for (let j = 0; j < shoots; j++) {
         const hand = j % 2 ? -1 : 1;
         const start =
           stalk[Math.min(steps - 1, Math.floor((steps * (j + 0.42 + random() * 0.38)) / shoots))]!;
         const span = Math.min(spacing * 0.66, 0.68) * (0.71 + random() * 0.46);
         const rise = Math.min(height * 0.31, 0.48) * (random() * 1.35 - 0.27);
-        const count = Math.max(3, Math.min(11, Math.ceil(Math.hypot(span, rise) / 0.065)));
+        const count = Math.max(
+          3,
+          Math.round(Math.min(11, Math.ceil(Math.hypot(span, rise) / 0.065)) * density),
+        );
         const path = [start];
         for (let k = 1; k <= count; k++) {
           const t = k / count;
@@ -147,6 +153,8 @@ export function ivyGrowth(length: number, height: number, width: number) {
           const at = new Vector3(x, y, z);
           path.push(at);
           leaf(at, side, k % 2 ? hand : -hand, k >= count - 1 && random() < 0.65);
+          if (random() < (lush ? 0.72 : 0.32) * density)
+            leaf(at, side, k % 2 ? -hand : hand, k === count);
         }
         stem(
           path.filter((_, k) => k % 2 === 0 || k === count),
@@ -173,6 +181,7 @@ export function ivyGrowth(length: number, height: number, width: number) {
       }
       if (reachesCap) {
         const start = stalk[steps]!;
+        runners.push({ from: start, side, crown: true });
         const across = new Vector3(
           clamp(start.x + Math.sin(phase) * 0.13, minX, maxX),
           wallHeight + leafSize * 0.14,
@@ -203,6 +212,46 @@ export function ivyGrowth(length: number, height: number, width: number) {
         stem(cape, Math.min(0.006, width * 0.025), twig);
       }
     }
+  // Rooting laterals run near the soil. At the coping they turn around
+  // the lip and spill back down the wall in small, irregular curtains.
+  for (const { from, side, crown } of runners.slice()) {
+    if (crown) runners.push({ from, side: -side, crown, trailing: true });
+  }
+  for (const { from, side, crown, trailing } of runners) {
+    for (const hand of [-1, 1]) {
+      const span = Math.min(0.91, spacing) * (0.42 + random() * 0.72);
+      const reach = Math.min(span, hand > 0 ? maxX - from.x : from.x - minX);
+      if (reach < leafSize * 0.4) continue;
+      const count = Math.max(2, Math.ceil((reach / 0.054) * density));
+      const phase = random() * Math.PI;
+      const path = [from];
+      const fall = trailing
+        ? (0.25 + random() * 0.5) * Math.min(height, 1)
+        : crown && random() < 0.7
+          ? random() * 0.31
+          : 0;
+      for (let k = 1; k <= count; k++) {
+        const t = k / count;
+        const drape = fall * Math.max(0, trailing ? 2 * t - 1 : 3 * t - 2) ** 2;
+        const across = Math.sin(t * 5 + phase);
+        const y = crown
+          ? wallHeight + leafSize * (0.34 + 0.125 * across) - drape
+          : leafSize * (0.55 + 0.34 * across + 0.31 * t);
+        const rim = wallSide + skin * (0.6 + 0.32 * across + 0.12 * t);
+        const z = trailing ? Math.min(1, 4 * t - 1) * rim : rim;
+        const at = new Vector3(from.x + hand * reach * t, clamp(y, 0.015, height), side * z);
+        path.push(at);
+        const fresh = k > count - 2;
+        leaf(at, side, hand, fresh, crown && !drape);
+        leaf(at, side, -hand, fresh && random() < 0.55, !crown || (!drape && random() < 0.35));
+      }
+      stem(
+        path.filter((_, k) => k % 3 === 0 || k === count),
+        Math.min(0.005, width * 0.016),
+        twig,
+      );
+    }
+  }
   const stems = new BufferGeometry();
   stems.setAttribute("position", new Float32BufferAttribute(positions, 3));
   stems.setAttribute("color", new Float32BufferAttribute(colors, 3));

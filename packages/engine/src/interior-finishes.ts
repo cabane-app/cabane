@@ -4,7 +4,7 @@ export const finishProjection = /* glsl */ `
 #endif
 
 // UV-mapped veneers already carry a board-specific cut and grain direction.
-#if !defined(USE_MAP) && (defined(CABANE_LINEN) || defined(CABANE_RATTAN) || defined(CABANE_OAK) || defined(CABANE_STONE) || defined(CABANE_TERRACOTTA))
+#if !defined(USE_MAP) && (defined(CABANE_LINEN) || defined(CABANE_WOOL) || defined(CABANE_VELVET) || defined(CABANE_RATTAN) || defined(CABANE_OAK) || defined(CABANE_STONE) || defined(CABANE_TERRACOTTA))
   #define CABANE_GRAIN
   // The neutral scans store XY relief as chroma around luminance. Rotate
   // that slope out of each projection plane before blending rounded edges.
@@ -15,6 +15,14 @@ export const finishProjection = /* glsl */ `
   }
 
   vec4 cabaneBoxGrain(vec3 p, vec3 n, vec2 span) {
+    #ifdef CABANE_WOOL
+      // Warp and weft yarns run continuously through a rug's coloured
+      // inlays. Project the whole pile on its flat backing in two taps.
+      vec3 yarn = cabaneSample(p.xz/span);
+      vec3 nap = cabaneSample(p.zx*vec2(1.82,1.37)).yxz;
+      vec3 fibre = yarn + nap*.31;
+      return vec4(fibre.x,0.,fibre.y,fibre.z);
+    #else
     vec3 w = n*n; w *= w; w *= w;
     w /= max(dot(w,vec3(1.)),.0001);
     #ifdef CABANE_OAK_HORIZONTAL
@@ -28,6 +36,7 @@ export const finishProjection = /* glsl */ `
     #endif
     vec3 slope = vec3(y.x+z.x, x.y+z.y, x.x+y.y);
     return vec4(slope - n*dot(n,slope), x.z+y.z+z.z);
+    #endif
   }
 #endif
 `;
@@ -40,17 +49,23 @@ export const surface = /* glsl */ `
       // Metres across and along the fibres. Mipmaps filter the weave out
       // at room scale, retaining broad changes in the yarn and wood figure.
       #if defined(CABANE_LINEN)
-        vec2 span = vec2(.94);
-        float contrast = 1.65, relief = 1.4;
+        vec2 span = vec2(.76);
+        float contrast = 1.37, relief = 1.24;
+      #elif defined(CABANE_VELVET)
+        vec2 span = vec2(.52,.67);
+        float contrast = 1.28, relief = .91;
+      #elif defined(CABANE_WOOL)
+        vec2 span = vec2(2.05,3.32);
+        float contrast = 1.53, relief = 1.78;
       #elif defined(CABANE_RATTAN)
         vec2 span = vec2(1.32,1.75);
         float contrast = 1.85, relief = 2.2;
       #elif defined(CABANE_OAK)
-        vec2 span = vec2(.78,1.86);
-        float contrast = 1.24, relief = .59;
+        vec2 span = vec2(.86,2.13);
+        float contrast = .88, relief = .51;
       #elif defined(CABANE_STONE)
-        vec2 span = vec2(1.72);
-        float contrast = .96, relief = 0.;
+        vec2 span = vec2(2.4);
+        float contrast = .55, relief = 0.;
       #else
         vec2 span = vec2(.54);
         float contrast = .73, relief = 1.15;
@@ -59,38 +74,72 @@ export const surface = /* glsl */ `
       normal=normalize(normal+mat3(viewMatrix)*grain.xyz*relief);
       diffuseColor.rgb*=max(.5,1.+contrast*grain.w);
     }
+  #elif defined(CABANE_PLASTER)
+    if (cabaneDetail) {
+      // One projection spans adjacent slabs without a seam at the ridge.
+      vec3 coat = texture2D(cabaneGrain,roomPos.xz*.61).rgb;
+      float grain = dot(coat,vec3(.2126,.7152,.0722));
+      diffuseColor.rgb *= 1.+.32*(grain-.502);
+    }
   #elif defined(CABANE_OAK) && defined(USE_MAP)
     if (cabaneDetail) {
       // The sRGB veneer averages .85 in linear light. Bring out the pores
       // in that same sample, leaving the stain and its mean value intact.
-      diffuseColor.rgb*=clamp(1.+.87*(sampledDiffuseColor.g-.85),.73,1.13);
+      diffuseColor.rgb*=clamp(1.+.55*(sampledDiffuseColor.g-.85),.73,1.13);
     }
   #endif
 `;
 
 export const finishResponse = /* glsl */ `
-  #if defined(CABANE_METAL) || defined(CABANE_GLASS) || defined(CABANE_MIRROR) || defined(CABANE_CERAMIC) || defined(CABANE_STONE) || defined(CABANE_OAK) || defined(CABANE_LINEN) || defined(CABANE_LEAF) || defined(CABANE_RATTAN) || defined(CABANE_TERRACOTTA)
-    if(cabaneDetail){
-      #if defined(CABANE_METAL)
-        vec3 reflected=reflect(-roomView,facing);
-        float band=smoothstep(.73,.92,abs(reflected.y))+1.2*smoothstep(.965,.99,abs(reflected.x))+.7*smoothstep(.935,.995,abs(reflected.z));
-        reflectedLight.indirectDiffuse*=1.-.78*day;
-        reflectedLight.directDiffuse*=1.-.54*day;
-        reflectedLight.indirectDiffuse+=diffuseColor.rgb*(day*(band+.052)+3.6*windowSpec);
-      #elif defined(CABANE_GLASS) || defined(CABANE_MIRROR)
-        reflectedLight.indirectDiffuse+=vec3(.92,.958,1.)*(.25*cabaneGrazing*day+windowSpec);
-      #elif defined(CABANE_LINEN) || defined(CABANE_RATTAN)
-        // The soft fibre rim picks up skylight even on dark upholstery.
-        reflectedLight.indirectDiffuse+=sqrt(diffuseColor.rgb)*(.28*cabaneGrazing*day+.07*windowSpec);
-      #elif defined(CABANE_CERAMIC)
-        reflectedLight.indirectDiffuse+=vec3(1.)*(.76*windowSpec+.17*day*cabaneGrazing);
-      #elif defined(CABANE_OAK)
-        reflectedLight.indirectDiffuse+=vec3(1.,.96,.89)*(.19*windowSpec+.065*day*cabaneGrazing);
-      #elif defined(CABANE_TERRACOTTA)
-        reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.09*windowSpec+.035*day*cabaneGrazing);
+  #if defined(CABANE_METAL) || defined(CABANE_CERAMIC) || defined(CABANE_STONE) || defined(CABANE_OAK) || defined(CABANE_LINEN) || defined(CABANE_VELVET) || defined(CABANE_WOOL) || defined(CABANE_RATTAN)
+    if (cabaneDetail) {
+      // Recover incident light from the already shadowed toon pass. This
+      // keeps the sheen in sun patches, dims it in shade and costs no tap.
+      vec3 luma = vec3(.2126,.7152,.0722);
+      float pigment = max(.035,dot(diffuseColor.rgb,luma));
+      float key = dot(reflectedLight.directDiffuse,luma)/pigment;
+      float fill = min(1.4,key+dot(reflectedLight.indirectDiffuse,luma)/pigment);
+      #if defined(CABANE_LINEN) || defined(CABANE_VELVET) || defined(CABANE_WOOL) || defined(CABANE_RATTAN)
+        float grazing = 1.-clamp(dot(facing,roomView),0.,1.);
+        vec3 fibres = mix(diffuseColor.rgb,sqrt(diffuseColor.rgb),.52);
+        #if defined(CABANE_VELVET)
+          float sheen = .07+.61*grazing*grazing;
+        #elif defined(CABANE_WOOL)
+          float sheen = .095*grazing;
+        #else
+          float sheen = .25*grazing*grazing;
+        #endif
+        reflectedLight.indirectDiffuse+=fibres*(sheen*fill+.08*windowSpec);
       #else
-        reflectedLight.indirectDiffuse+=vec3(1.)*(.31*windowSpec+.08*day*cabaneGrazing);
+        vec3 ray = reflect(-roomView,facing);
+        float spec = 0.;
+        #if NUM_DIR_LIGHTS > 0
+          float alignment = clamp(dot(mat3(viewMatrix)*ray,directionalLights[0].direction),0.,1.);
+          spec = pow(alignment,24.)*min(1.3,key)*day;
+        #endif
+        #if defined(CABANE_METAL)
+          // Brushed hardware reflects the warm floor, cooler sky and
+          // window bands. Keep the chosen metal tint under artificial light.
+          vec3 surround = mix(vec3(.58,.47,.36),vec3(.86,.95,1.),smoothstep(-.4,.45,ray.y));
+          float glint = smoothstep(.83,.99,max(abs(ray.x),abs(ray.z)))+.75*smoothstep(.71,.95,abs(ray.y));
+          vec3 metal = mix(diffuseColor.rgb,vec3(1.),.3*cabaneGrazing);
+          reflectedLight.directDiffuse*=.62;
+          reflectedLight.indirectDiffuse*=.48;
+          reflectedLight.indirectDiffuse+=metal*(fill*(surround+glint)+2.4*windowSpec+2.*spec);
+        #elif defined(CABANE_OAK)
+          reflectedLight.indirectDiffuse+=vec3(1.,.94,.85)*(.14*windowSpec+.08*fill*cabaneGrazing+.12*spec);
+        #elif defined(CABANE_STONE)
+          reflectedLight.indirectDiffuse+=vec3(.93,.97,1.)*(.46*windowSpec+.21*fill*cabaneGrazing+.29*spec);
+        #else
+          reflectedLight.indirectDiffuse+=vec3(1.)*(.76*windowSpec+.19*fill*cabaneGrazing+.45*spec);
+        #endif
       #endif
     }
+  #elif defined(CABANE_GLASS) || defined(CABANE_MIRROR)
+    if (cabaneDetail) reflectedLight.indirectDiffuse+=vec3(.92,.958,1.)*(.25*cabaneGrazing*day+windowSpec);
+  #elif defined(CABANE_TERRACOTTA)
+    if (cabaneDetail) reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.09*windowSpec+.035*day*cabaneGrazing);
+  #elif defined(CABANE_LEAF)
+    if (cabaneDetail) reflectedLight.indirectDiffuse+=vec3(1.)*(.31*windowSpec+.08*day*cabaneGrazing);
   #endif
 `;

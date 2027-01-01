@@ -27,9 +27,9 @@ export const contourFragmentShader = /* glsl */ `
   float cavity(vec4 dz, float radius) {
     vec4 horizon = dz * inversesqrt(dz * dz + radius * radius);
     vec2 gap = max(abs(dz.xz), abs(dz.yw));
-    vec2 weight = smoothstep(vec2(0.01), vec2(0.025), gap)
-                * (1.0 - smoothstep(vec2(0.10), vec2(0.42), gap));
-    return dot(max(horizon.xz + horizon.yw - 0.06, vec2(0.0)), weight);
+    vec2 weight = smoothstep(vec2(.009), vec2(.021), gap)
+                * (1.0 - smoothstep(vec2(.085), vec2(.34), gap));
+    return dot(max(horizon.xz + horizon.yw - .085, vec2(0.0)), weight);
   }
   // Four horizon samples at a common radius. Integer offsets ensure each
   // opposite pair lands on the same slope even with nearest depth sampling.
@@ -41,17 +41,17 @@ export const contourFragmentShader = /* glsl */ `
     return cavity(center-depth,unit*length(delta));
   }
   float softContact(float center, float unit, float tight) {
-    // Interleave offsets across the footprint to avoid a hard repeated outline
-    // at a fixed distance from furniture. No previous frame is required.
-    float noise=fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
-    float angle=1.5708*noise;
-    vec2 axis=vec2(cos(angle),sin(angle));
-    mat2 turn=mat2(.825,.565,-.565,.825);
-    float footprint=clamp(.19/unit,4.,68.);
-    float inner=ring(center,unit,axis*max(1.5,footprint*(.06+.14*noise)));
-    float mid=ring(center,unit,(turn*axis)*footprint*(.48-.23*noise));
-    float outer=ring(center,unit,(turn*turn*axis)*footprint*(.56+.44*noise));
-    return 1.-min(.58,.095*tight+.155*inner+.122*mid+.098*outer);
+    // Keep near contact fixed at the join and turn successive pairs so
+    // shallow reveals and pitched ceilings get a stable grazing gradient.
+    float reach = clamp(.12/unit, 5., 35.);
+    float inner = ring(center,unit,vec2(max(1., reach*.08)));
+    float mid = ring(center,unit,vec2(.32,.115)*reach);
+    float outer = ring(center,unit,vec2(.72,-.44)*reach);
+    // Broad occluders cover several radii. Fade isolated outer taps so a
+    // slender curtain rod or lamp cannot stamp distant copies on the wall.
+    outer *= smoothstep(.02,.58,mid+inner);
+    mid *= .34 + .66*smoothstep(.04,.65,inner);
+    return 1.-min(.61,.18*tight+.126*inner+.094*mid+.067*outer);
   }
   float contact(float center, vec4 neighbors) {
     float unit = pixelScale * (perspective ? center : 1.0);
@@ -95,7 +95,7 @@ export const contourFragmentShader = /* glsl */ `
     float threshold = max(0.075, center * 0.004);
     float edge = smoothstep(threshold, threshold * 2.0, jump);
     if (hasImportedModels && abs(texture2D(importedDepth, vUv).x - depth) < 0.000001) edge = 0.0;
-    vec3 shadedInk = mix(surface.rgb * 0.42, ink, 0.35);
+    vec3 shadedInk = mix(surface.rgb * 0.42, min(ink, surface.rgb * .62), 0.35);
     vec3 color = mix(surface.rgb, shadedInk, edge * (simsStyle ? 0.0 : inkStrength));
     if (contactShading && depth < 1.0) {
       color *= contact(center, vec4(left, right, down, up));

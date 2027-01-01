@@ -23,7 +23,7 @@ export function ConcealedDoorLeaf({
           color={color ?? (finish === "white" ? "#f1f0eb" : "#b89a73")}
         />
       </RoundedBox>
-      <PanelDoorHandles width={width} side={handleSide} />
+      <PanelDoorHandles width={width} height={height} side={handleSide} />
     </group>
   );
 }

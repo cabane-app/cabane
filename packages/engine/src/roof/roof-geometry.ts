@@ -15,7 +15,6 @@ import { createRoofWallLookup, roofWallFace } from "./roof-wall-finish";
 import { createRoofGableSpans } from "./roof-gable-spans";
 import {
   alignRoofRim,
-  appendRimFace,
   roofRimOffset,
   roofWallCenterlinePoint,
   type RoofRimSegment,
@@ -23,9 +22,11 @@ import {
 import { splitSlopeRim, splitSlopeSurface } from "./roof-slope-profile";
 import { createRoofInfill } from "./roof-wall-infill";
 import { sharedSlopeEdgeSpans } from "./roof-slope-seams";
+import { appendFascia, roofDatums } from "./roof-detail";
 
 type Point = [number, number];
 type RoofTrim = { positions: number[]; colors: number[] };
+type RoofTop = { positions: number[]; datums: number[] };
 const openRing = (ring: Point[]): Point[] =>
   ring.length > 1 && ring[0][0] === ring.at(-1)![0] && ring[0][1] === ring.at(-1)![1]
     ? ring.slice(0, -1)
@@ -63,7 +64,7 @@ function appendRegion(
   settings: RoofSettings,
   exteriorColor: string,
   interiorColor: string,
-  top: number[],
+  top: RoofTop,
   trim: RoofTrim,
   infill: ReturnType<typeof createRoofInfill>,
   slopes: readonly RoofRegion[],
@@ -179,8 +180,18 @@ function appendRegion(
     : settings.direction === "flat"
       ? [region.polygon]
       : halves.flatMap((half) => polygonClipping.intersection(region.polygon, half));
+  const datum = roofDatums(
+    outerRims[0],
+    axis,
+    ridge,
+    !slopeProgressAt && (settings.direction === "flat" || region.maxRise === 0),
+    slopeProgressAt,
+  );
   for (const polygon of surfaces) {
-    appendSurface(top, polygon, topHeight);
+    const start = top.positions.length;
+    appendSurface(top.positions, polygon, topHeight);
+    for (let i = start; i < top.positions.length; i += 3)
+      top.datums.push(...datum([top.positions[i], top.positions[i + 2]]));
     appendSurface(trim.positions, polygon, heightAt, true);
   }
   while (trim.colors.length < trim.positions.length) trim.colors.push(1);
@@ -190,6 +201,7 @@ function appendRegion(
   const gableTop = (point: Point, support: RoofRimSegment["support"]) =>
     heightAt(support ? roofWallCenterlinePoint(point, support) : point) - ROOF_CEILING_DEPTH_METERS;
   for (const rim of outerRims) {
+    appendFascia(trim, rim, heightAt, rim === outerRims[0]);
     for (const { from: p, to: q, seam, gabled, face, support, wallTop } of rim) {
       if (seam || Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6) continue;
       const p1 = [p[0], heightAt(p), p[1]];
@@ -197,19 +209,6 @@ function appendRegion(
       // A gable reaches the ceiling. Close the remaining depth up to the roof skin.
       const p0 = [p[0], gabled ? Math.min(p1[1], gableTop(p, support)) : bottom, p[1]];
       const q0 = [q[0], gabled ? Math.min(q1[1], gableTop(q, support)) : bottom, q[1]];
-      // Separate the folded edge and its recessed drip line within the existing 8 cm rim.
-      const lift = ([x, y, z]: number[], offset: number) => [x, y + offset, z];
-      const band = (low: number, high: number, tone: number) => {
-        appendRimFace(
-          trim.positions,
-          [lift(p1, low), lift(p1, high), lift(q1, high), lift(q1, low)],
-          wallTop,
-        );
-        while (trim.colors.length < trim.positions.length) trim.colors.push(tone);
-      };
-      band(0, 0.016, 0.38);
-      band(0.016, 0.065, 0.87);
-      band(0.065, ROOF_THICKNESS_METERS, 1.12);
       infill.add([p0, p1, q1, q0], face, walls.elevation, wallTop);
     }
   }
@@ -250,7 +249,7 @@ export function buildRoofGeometries(
   exteriorColor: string = DEFAULT_WALL_COLORS.exterior,
   interiorColor: string = DEFAULT_WALL_COLORS.interior,
 ) {
-  const top: number[] = [];
+  const top: RoofTop = { positions: [], datums: [] };
   const trim: RoofTrim = { positions: [], colors: [] };
   const infill = createRoofInfill();
   const byId = new Map(floors.map((floor) => [floor.id, floor]));
@@ -302,5 +301,7 @@ export function buildRoofGeometries(
   }
   const edges = meshGeometry(trim.positions);
   edges.setAttribute("color", new Float32BufferAttribute(trim.colors, 3));
-  return { top: meshGeometry(top), edges, infill: infill.geometry() };
+  const surface = meshGeometry(top.positions);
+  surface.setAttribute("roofDatum", new Float32BufferAttribute(top.datums, 4));
+  return { top: surface, edges, infill: infill.geometry() };
 }

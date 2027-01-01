@@ -1,12 +1,43 @@
 import { localSurfaceAt } from "../elevation/surfaces";
 import { ceilingHeightAt } from "../elevation/ceilings";
 import { planPointToWorld } from "../geometry";
-import type { FloorSpec } from "../types";
-import type { ItemPlacement } from "./types";
+import type { FloorSpec, ProjectModelRegistries } from "../types";
+import type { ItemPlacement, SceneItemSpec } from "./types";
 
 export interface ResolvedItemTransform {
   position: readonly [number, number, number];
   rotationYRadians: number;
+}
+
+/** Older placements can give a bottom-origin fixture a drop shorter than
+ * its body. Seat the canopy against the ceiling in the scene only, so the
+ * mesh, light source and selection target all use the same local origin. */
+export function resolveCeilingMounts(
+  items: readonly SceneItemSpec[],
+  models: ProjectModelRegistries,
+): readonly SceneItemSpec[] {
+  let mounted: SceneItemSpec[] | undefined;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const { placement, modelId } = item;
+    if (
+      placement.kind !== "ceiling" ||
+      modelId.startsWith("custom:") ||
+      modelId === "recessed-downlight"
+    )
+      continue;
+    const model = (item.kind === "device" ? models.deviceModels : models.furnishingModels)[modelId];
+    if (
+      model?.preferredPlacement !== "ceiling" ||
+      ("mountKind" in model && model.mountKind !== "surface")
+    )
+      continue;
+    const top = model.bounds.max[1] * (item.size[1] / model.defaultSize[1]);
+    if (top <= placement.dropMeters) continue;
+    mounted ??= items.slice();
+    mounted[i] = { ...item, placement: { ...placement, dropMeters: top } };
+  }
+  return mounted ?? items;
 }
 
 export const resolveItemTransform = (

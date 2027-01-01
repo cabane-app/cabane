@@ -27,7 +27,7 @@ export function StraightStairModel({
           <StairTreads flight={flight} plan={plan} />
         </group>
       )}
-      <ShapedStairGuards flight={flight} coordinates={flight.coordinates} />
+      <ShapedStairGuards flight={flight} coordinates={flight.coordinates} plan={plan} />
       {!plan && showUpperGuard && (
         <ShapedStairGuards flight={flight} coordinates={flight.coordinates} upper />
       )}

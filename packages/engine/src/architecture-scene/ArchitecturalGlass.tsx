@@ -22,14 +22,32 @@ const glassIncidence: MeshStandardMaterial["onBeforeCompile"] = (shader) => {
         float altitude=reflect(-roomView,facing).y;
         vec3 sky=mix(vec3(.55,.69,.79),vec3(.24,.45,.72),smoothstep(.1,.75,altitude));
         vec3 panorama=mix(vec3(.08,.106,.08),sky,smoothstep(-.06,.18,altitude));
-        vec3 clearPane=.19*outgoingLight+min(vec3(.9),reflectedLight.indirectSpecular)
-          +day*mix(vec3(.21,.19,.16),panorama,outside);
+        // A shared, sunless capture of the countryside avoids rendering a
+        // second scene per pane. Only the outside face reflects the garden.
+        if(cabaneHasGrove && outside>.01 && day>0. && frost<.5) {
+          vec3 ray=normalize(reflect(-roomView,facing)*vec3(1.,.68,1.));
+          vec2 uv=vec2(.5+atan(ray.z,ray.x)/6.283185,.5+asin(clamp(ray.y,-1.,1.))/3.141593);
+          vec2 dx=dFdx(uv),dy=dFdy(uv);
+          dx.x-=round(dx.x);
+          dy.x-=round(dy.x);
+          vec3 grove=textureGrad(cabaneGrove,uv,dx,dy).rgb;
+          panorama=mix(panorama,grove*1.14,cabaneCanopyWeight);
+          diffuseColor.a*=1.+.65*outside*day*cabaneCanopyWeight;
+        }
+        // A thin veil of daylight at grazing angles, strongest when looking
+        // towards the actual sun. Preserve a clear view out at normal incidence.
+        float againstSun=max(0.,dot(-roomView,windowSun));
+        float glare=againstSun*againstSun;
+        glare*=glare;
+        vec3 haze=vec3(1.,.72,.4)*(.22+.75*glare+1.28*glare*glare*glare);
+        vec3 clearPane=.15*outgoingLight+min(vec3(.85),reflectedLight.indirectSpecular)
+          +day*mix(haze,panorama,outside);
         // Privacy glass diffuses daylight. Compress its highlights while keeping
         // the pane dense enough to obscure sharp silhouettes on the far side.
         vec3 scatter=.55*outgoingLight+day*mix(vec3(1.,.95,.87),.21+.53*panorama,outside);
         vec3 frostedPane=vec3(.86,.96,1.)*scatter/(.89+scatter);
         outgoingLight=mix(clearPane,frostedPane,frost);
-        diffuseColor.a=min(.97,diffuseColor.a*mix(mix(.44,1.27,outside),1.65,frost));
+        diffuseColor.a=min(.97,diffuseColor.a*mix(mix(.39,1.27,outside),1.65,frost));
       }
     #endif
     #include <opaque_fragment>`,

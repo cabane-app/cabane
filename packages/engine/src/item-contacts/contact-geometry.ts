@@ -68,11 +68,11 @@ export function projectItemContacts(
       minZ = Math.min(...zs),
       maxZ = Math.max(...zs);
     const width = Math.min(maxX - minX, maxZ - minZ);
-    const spread = Math.min(maxContactSpread, 0.016 + width * 0.32);
+    const spread = Math.min(maxContactSpread, 0.024 + width * 0.42);
     const receiver = receiverFor(item, polygon, bottomY, spread);
     if (!receiver) continue;
     const gap = Math.max(0, bottomY - receiver.y - 0.002);
-    const opacity = 0.46 * Math.max(0, 1 - gap / 0.025);
+    const opacity = 0.61 * Math.max(0, 1 - gap / 0.025);
     if (!opacity) continue;
     const outline = polygonSignedArea(polygon) < 0 ? [...polygon].reverse() : polygon;
     const quad: PlanPoint[] = [

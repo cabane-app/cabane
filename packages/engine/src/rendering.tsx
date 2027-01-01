@@ -52,6 +52,8 @@ export type ToonMaterialProps = Omit<
   /** Physical finish on the authored tint. Geometry does not need UVs. */
   finish?:
     | "linen"
+    | "velvet"
+    | "wool"
     | "oak"
     | "oak-horizontal"
     | "stone"
@@ -62,6 +64,7 @@ export type ToonMaterialProps = Omit<
     | "rattan"
     | "leaf"
     | "terracotta"
+    | "plaster"
     | undefined;
   onUpdate?: (material: MeshToonMaterial) => void;
 };

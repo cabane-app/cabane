@@ -139,6 +139,7 @@ bundled under [CC0](https://polyhaven.com/license).
 
 Additional WebP finishes use these [CC0](https://polyhaven.com/license) Poly Haven materials.
 
+- Amal Kumar’s [Ganges River Pebbles](https://polyhaven.com/a/ganges_river_pebbles) supplies the 2.16 m river pebble repeat. Cabane combines diffuse and ambient occlusion scans with a reduced OpenGL normal map.
 - The mixed-format travertine floor combines individual stones from [Floor Tiles 02](https://polyhaven.com/a/floor_tiles_02) and [Marble 01](https://polyhaven.com/a/marble_01). The 2K diffuse, occlusion, OpenGL normal and roughness scans were cropped, rearranged and graded into a 3.654 m repeat with matching relief and roughness maps.
 - [Rough Linen](https://polyhaven.com/a/rough_linen), [White Oak Veneer](https://polyhaven.com/a/white_oak_veneer), [White Marble](https://polyhaven.com/a/white_marble) and [White Plaster 02](https://polyhaven.com/a/white_plaster_02) supply the neutral surface detail for textiles, woven supports, wood, stone and unglazed clay. Their reduced maps combine tonal variation with available surface relief for use with the catalog's own colors.
 
@@ -168,7 +169,15 @@ The following countryside assets also use [CC0 scans and models from Poly Haven]
 - The meadow atlas combines projections of [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) by Rob Tuytel and Rico Cilliers, [Flower Stinkkruid](https://polyhaven.com/a/flower_stinkkruid) by Jenelle van Heerden and Rico Cilliers, and [Flower Heliophila](https://polyhaven.com/a/flower_heliophila) by Jenelle van Heerden.
 - Andreas Mischok’s [Alps Field](https://polyhaven.com/a/alps_field) supplies the distant ridgeline blended into the Kloppenheim panorama.
 
+The silver birch uses cgbookcase’s CC0 [Birch Bark 01](https://www.cgbookcase.com/textures/birch-bark-01) scan, with graded color and occlusion and an OpenGL normal map. The sprays use a reduced, color-corrected cutout of Titus Tscharntke’s [birch branch](https://pixnio.com/textures-and-patterns/leaves-plants-patterns-textures/leaf-leaves-branch-birch-alpha), released under CC0.
+
+The boxwood canopy and branch cutouts (`boxwood.webp` and `boxwood-sprays.webp`) use cropped, masked, color-adjusted and tiled sections of [Buxus sempervirens foliage 1](https://commons.wikimedia.org/wiki/File:Buxus_sempervirens_foliage_1.jpg) by MPF under [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/).
+
+The shrub and oleander atlas combines [Shrub 04](https://polyhaven.com/a/shrub_04) by Rico Cilliers and a [flowering oleander](https://pixnio.com/flora-plants/flowers/leaf-flower-garden-summer-tree-nature-oleander-plant) from Pixnio, both CC0. Ivy uses color, relief and cutouts from Lennart Demes’ CC0 [Leaf Set 017](https://ambientcg.com/view?id=LeafSet017).
+
 The oak, ash and shrub geometry was generated offline with Daniel Greenheck’s EZ Tree. The bundled meshes include its oak and ash leaf textures. [EZ Tree](https://github.com/dgreenheck/ez-tree)
+
+The daylight filter combines three projections of these trees at different penumbra widths. The glazing panorama is a reduced spherical capture of the same countryside assets and sky.
 
 The catalog's garden trees and shrubs use scaled, color-adjusted WebP copies of the EZ Tree leaf sprites and the Bark Brown 02 color and normal maps from the garden tree kit.
 

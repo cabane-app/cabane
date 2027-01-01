@@ -48,6 +48,22 @@ await withModules(async (load) => {
     assert.equal(createVergeBlades([], coordinates, "#88996b", null), null);
   });
 
+  test("bark spills onto a flush path without introducing a grass strip", () => {
+    const seam = { from: edge.from, to: edge.to, spillNormal: edge.lawnNormal, bark: true };
+    const geometry = createVergeBlades([seam], coordinates, "#98a361", terrain);
+    const positions = geometry.getAttribute("position");
+    let furthest = 0;
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i),
+        z = positions.getZ(i);
+      const above = positions.getY(i) - GROUND_ELEVATION_METERS - terrain.offsetAt(x, z) - 0.006;
+      assert.ok(above > 0 && above < 0.012, "chips stay on the path underfoot");
+      furthest = Math.max(furthest, z - 2);
+    }
+    assert.ok(furthest > 0.025 && furthest < 0.1);
+    geometry.dispose();
+  });
+
   test("the grass lives on its support and disappears where a deck separates from grade", () => {
     const grassDeck = { ...edge, platform: false, explicitGrass: true, lawnPlatform: true };
     const blades = createVergeBlades([grassDeck], coordinates, "#aa1212", null);

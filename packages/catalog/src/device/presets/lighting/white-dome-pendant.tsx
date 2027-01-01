@@ -20,8 +20,13 @@ const inner = [
   [0.244, 0.003],
 ].map(([r, y]) => new Vector2(r, y));
 /** Lower shade rim is Y=0; ceiling canopy reaches Y=1. */
-export function WhiteDomePendantModel({ state, visualState }: HomeDeviceModelProps) {
+export function WhiteDomePendantModel({
+  state,
+  visualState,
+  ceilingMountY = 1,
+}: HomeDeviceModelProps) {
   const finish = connectedLightFinish(visualState);
+  const extension = Math.max(0, ceilingMountY - 1);
   return (
     <group name="catalog-white-dome-pendant">
       <mesh name="white-dome-outer-shade" castShadow receiveShadow>
@@ -40,11 +45,11 @@ export function WhiteDomePendantModel({ state, visualState }: HomeDeviceModelPro
         <cylinderGeometry args={[0.04, 0.04, 0.05, 24]} />
         <ToonMaterial color="#c7a67b" />
       </mesh>
-      <mesh name="pendant-cord" position={[0, 0.6225, 0]}>
-        <cylinderGeometry args={[0.002, 0.002, 0.705, 8]} />
+      <mesh name="pendant-cord" position={[0, 0.6225 + extension / 2, 0]}>
+        <cylinderGeometry args={[0.0035, 0.0035, 0.705 + extension, 8]} />
         <ToonMaterial color="#dedbd2" />
       </mesh>
-      <mesh name="ceiling-canopy" position={[0, 0.9875, 0]} castShadow>
+      <mesh name="ceiling-canopy" position={[0, 0.9875 + extension, 0]} castShadow>
         <cylinderGeometry args={[0.035, 0.035, 0.025, 16]} />
         <ToonMaterial color="#eeede7" />
       </mesh>

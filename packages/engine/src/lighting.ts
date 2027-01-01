@@ -91,7 +91,7 @@ export const deriveSolarLighting = (
     ? { azimuth: 180, elevation: 35 }
     : style === "sims"
       ? { azimuth: 228, elevation: 42 }
-      : { azimuth: 25, elevation: walkMode ? 24 : 28 };
+      : { azimuth: 14, elevation: walkMode ? 21 : 28 };
   const effective =
     mode === "live"
       ? sunState
@@ -127,7 +127,7 @@ export const deriveSolarLighting = (
     ],
     sunIntensity:
       (walkMode && studioDaylight && style === "default" && mode === "day"
-        ? 4.1
+        ? 5.2
         : MAX_SUN_INTENSITY) * sunlightProgress,
     sunColor: studioDaylight
       ? mixColor(HORIZON_SUN, DAY_SUN, temperature)

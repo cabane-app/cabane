@@ -1,4 +1,5 @@
 import { Box3, Vector3, type BufferGeometry, type Mesh, type Object3D } from "three";
+import type { HomeManifest } from "../types";
 import { itemContactFootprints } from "./contact-footprints";
 import {
   maxContactSpread,
@@ -29,9 +30,18 @@ export class FloorContactBake {
 
   constructor(private readonly floor: Object3D) {}
 
-  *furnishings() {
+  *occluders(scene: Object3D, floorId: string, stairs: HomeManifest["stairs"] = []) {
     for (const { root, receiver } of this.items.values()) {
       if (receiver && !root.userData.deviceBindingId) yield receiver;
+    }
+    // Flights are siblings of the floor. Transform the actual treads into
+    // floor-local metres so open risers and curved landings keep their gaps.
+    if (!stairs.length) return;
+    this.floor.updateWorldMatrix(true, false);
+    for (const stair of stairs) {
+      if ((stair.terrain?.floorId ?? stair.lowerFloorId) !== floorId) continue;
+      const flight = scene.getObjectByName("stair-" + stair.id);
+      if (flight) yield contactReceiverGroup(this.floor, flight, true);
     }
   }
 

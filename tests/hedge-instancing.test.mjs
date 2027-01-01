@@ -8,26 +8,56 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 await withModules(async (load) => {
   const { ClippedHedge } = await load("/packages/engine/src/hedges/ClippedHedge.tsx");
   const { HedgeModel } = await load("/packages/engine/src/hedges/HedgeModel.tsx");
-  test("the natural clipped hedge fits the declared envelope as one continuous opaque canopy", async () => {
-    const renderer = await create(
-      createElement(HedgeModel, { style: "clipped", length: 18, height: 1.35, width: 0.65 }),
-    );
-    try {
-      const meshes = renderer.scene.findAll((node) => node.instance.isMesh);
-      assert.equal(meshes.length, 1);
-      const mesh = meshes[0].instance;
-      assert.equal(mesh.name, "boxwood-canopy");
-      assert.equal(mesh.material.transparent, false);
-      const box = new Box3().setFromObject(mesh);
-      assert.ok(box.min.distanceTo(new Vector3(-9, 0, -0.325)) < 1e-6);
-      assert.ok(box.max.distanceTo(new Vector3(9, 1.35, 0.325)) < 1e-6);
-      const uv = mesh.geometry.getAttribute("uv");
-      const u = Array.from({ length: uv.count }, (_, i) => uv.getX(i));
-      assert.equal(Math.max(...u) - Math.min(...u), 18, "leaf scale stays in world metres");
-    } finally {
-      await renderer.unmount();
-    }
-  });
+  for (const style of ["clipped", "rounded"])
+    test(`the ${style} boxwood fits one opaque canopy and one cutout batch in the picked envelope`, async () => {
+      const renderer = await create(
+        createElement(HedgeModel, { style, length: 18, height: 1.35, width: 0.65 }),
+      );
+      try {
+        const meshes = renderer.scene.findAll((node) => node.instance.isMesh);
+        assert.equal(meshes.length, 2);
+        const mesh = meshes[0].instance;
+        assert.equal(mesh.name, "boxwood-canopy");
+        assert.equal(mesh.material.transparent, false);
+        const box = new Box3().setFromObject(mesh);
+        assert.ok(box.min.distanceTo(new Vector3(-9, 0, -0.325)) < 1e-6);
+        assert.ok(box.max.distanceTo(new Vector3(9, 1.35, 0.325)) < 1e-6);
+        const uv = mesh.geometry.getAttribute("uv");
+        const u = Array.from({ length: uv.count }, (_, i) => uv.getX(i));
+        assert.equal(Math.max(...u) - Math.min(...u), 18, "leaf scale stays in world metres");
+        for (const [length, height, width] of [
+          [5.5, 1.6, 0.8],
+          [0.1, 0.2, 3],
+          [1.5, 5, 0.2],
+          [80, 2.5, 1.3],
+        ]) {
+          await renderer.update(createElement(HedgeModel, { style, length, height, width }));
+          const canopy = renderer.scene.instance.getObjectByName("boxwood-canopy");
+          const sprays = renderer.scene.instance.getObjectByName("boxwood-sprays");
+          assert.ok(sprays.material.alphaTest > 0 && !sprays.material.transparent);
+          const envelope = new Box3(
+            new Vector3(-length / 2, 0, -width / 2),
+            new Vector3(length / 2, height, width / 2),
+          ).expandByScalar(1e-5);
+          for (const piece of [canopy, sprays]) {
+            assert.ok(envelope.containsBox(new Box3().setFromObject(piece)), piece.name);
+          }
+          for (const along of [-0.45, 0, 0.45]) {
+            const ray = new Raycaster(
+              new Vector3(along * length, 0.45 * height, width / 2 + 1),
+              new Vector3(0, 0, -1),
+            );
+            assert.ok(
+              ray.intersectObject(canopy).length,
+              "a continuous solid remains selectable between the shoots",
+            );
+          }
+          assert.ok((canopy.geometry.index.count + sprays.geometry.index.count) / 3 < 10000);
+        }
+      } finally {
+        await renderer.unmount();
+      }
+    });
   test("stylized clipped hedge cap owns the visible top and upper sides without coplanar body faces", async () => {
     const renderer = await create(
       createElement(ClippedHedge, { length: 6, height: 1.4, width: 0.65 }),
@@ -67,6 +97,7 @@ await withModules(async (load) => {
       await renderer.unmount();
     }
   });
+  const { NativeHedge } = await load("/packages/engine/src/hedges/NativeHedge.tsx");
   for (const [style, expectedShoots] of [
     ["rounded", ["privet-sprays"]],
     ["bushy", ["hazel-sprays"]],
@@ -74,7 +105,9 @@ await withModules(async (load) => {
   ]) {
     test(`${style} hedges keep a continuous pickable canopy, fitted instanced shoots and a bounded long run`, async () => {
       const dimensions = { length: 5.5, width: 0.8, height: 1.6 };
-      const renderer = await create(createElement(HedgeModel, { style, ...dimensions }));
+      // The stylized rounded fallback retains the native privet model.
+      const Model = style === "rounded" ? NativeHedge : HedgeModel;
+      const renderer = await create(createElement(Model, { style, ...dimensions }));
       try {
         const original = renderer.scene
           .findAll((n) => n.instance.isInstancedMesh)
@@ -90,7 +123,7 @@ await withModules(async (load) => {
           [1.5, 5, 0.2],
           [80, 2.5, 1.3],
         ]) {
-          await renderer.update(createElement(HedgeModel, { style, length, height, width }));
+          await renderer.update(createElement(Model, { style, length, height, width }));
           const meshes = renderer.scene.findAll((n) => n.instance.isMesh).map((n) => n.instance);
           const canopy = meshes.find((mesh) => mesh.name === "continuous-foliage");
           canopy.updateMatrixWorld(true);

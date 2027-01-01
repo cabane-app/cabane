@@ -23,9 +23,7 @@ const alongBottom = (edges, id) =>
   edges.filter((edge) => edge.surfaceId === id && edge.from[1] === 0 && edge.to[1] === 0);
 
 await withModules(async (load) => {
-  const { groundLawnEdges } = await load(
-    "/packages/engine/src/floor-finishes/ground-lawn-edges.ts",
-  );
+  const { groundMargins } = await load("/packages/engine/src/floor-finishes/ground-lawn-edges.ts");
 
   test("contiguous finishes expose only turf-facing intervals, including reversed outlines and partial T-junctions", () => {
     const paving = zone("paving", stone, rectangle(0, 0, 9, 2).reverse());
@@ -34,7 +32,15 @@ await withModules(async (load) => {
     // A partly overlapping, higher zone obscures the left metre of paving.
     const cover = zone("cover", bark, rectangle(-2, -1, 1, 3));
     const areas = [paving, mulch, lawn, cover];
-    const edges = groundLawnEdges({ ...floor, groundZones: areas });
+    const { lawnEdges: edges, bedEdges } = groundMargins({ ...floor, groundZones: areas });
+    assert.equal(bedEdges.length, 2);
+    const mulchSeam = bedEdges.find(({ from, to }) => from[1] === 0 && to[1] === 0);
+    assert.deepEqual(span(mulchSeam), [3, 6]);
+    assert.ok(mulchSeam.bark && mulchSeam.spillNormal[1] === 1);
+    assert.deepEqual(
+      groundMargins({ ...floor, groundZones: [mulch, { ...paving, finish: bark }] }).bedEdges,
+      [],
+    );
     const bottom = alongBottom(edges, "paving").sort((a, b) => span(a)[0] - span(b)[0]);
     assert.deepEqual(bottom.map(span), [
       [1, 3],
@@ -57,7 +63,7 @@ await withModules(async (load) => {
       [205, 300],
       [105, 200],
     ];
-    const edges = groundLawnEdges({
+    const { lawnEdges: edges } = groundMargins({
       ...floor,
       coordinates: { origin: [10, -100], metersPerPlanUnit: 0.01 },
       groundZones: [zone("paving", stone, bounds), zone("turf", grass, island)],
@@ -83,7 +89,7 @@ await withModules(async (load) => {
       edges: [],
       elevation: { offsetMeters: 0.8, edges: [] },
     };
-    const edges = groundLawnEdges(
+    const { lawnEdges: edges, bedEdges } = groundMargins(
       {
         ...floor,
         rooms: [{ id: "inside", polygon: rectangle(7, -1, 8, 0) }],
@@ -95,6 +101,7 @@ await withModules(async (load) => {
       [rectangle(9, -1, 11, 1)],
     );
     assert.ok(edges.every((edge) => edge.sourceId !== "deck"));
+    assert.equal(bedEdges.length, 0);
     assert.deepEqual(alongBottom(edges, "path").map(span), [
       [2, 3.75],
       [6.25, 7],
@@ -114,7 +121,7 @@ await withModules(async (load) => {
       ],
       defaultEdge: { kind: "open" },
     };
-    const edges = groundLawnEdges({ ...floor, outdoorPlatforms: [platform] });
+    const { lawnEdges: edges } = groundMargins({ ...floor, outdoorPlatforms: [platform] });
     assert.deepEqual(
       edges.map((edge) => edge.edgeIndex),
       [0, 2, 3],
@@ -146,7 +153,7 @@ await withModules(async (load) => {
       terrain,
     );
     receiver.rotateX(-Math.PI / 2).translate(0, -0.044, 0);
-    const fringe = createTurfFringe(groundLawnEdges(site), site.coordinates, terrain);
+    const fringe = createTurfFringe(groundMargins(site).lawnEdges, site.coordinates, terrain);
     const material = new MeshBasicMaterial({ side: DoubleSide });
     const top = new Mesh(fringe, material),
       finish = new Mesh(receiver, material);

@@ -1,4 +1,5 @@
 import { finishProjection, finishResponse, surface } from "./interior-finishes";
+import { daylightProbe, windowLightResponse } from "./interior-daylight";
 import {
   ShaderChunk,
   Matrix4,
@@ -13,6 +14,7 @@ import type { MirrorImage } from "./planar-mirror";
 
 type SurfaceMaps = Partial<Record<string, Texture | null | undefined>>;
 export type InteriorLighting = {
+  canopy?: { map: Texture; base: number; grove: Texture | null } | undefined;
   windows?: WindowLight | undefined;
   maps?: SurfaceMaps | undefined;
   mirror?: MirrorImage | undefined;
@@ -23,6 +25,10 @@ export const interiors = new WeakMap<Scene, InteriorLighting>();
 export function interiorUniforms() {
   return {
     cabaneField: { value: null as Data3DTexture | null },
+    cabaneCanopy: { value: null as Texture | null },
+    cabaneGrove: { value: null as Texture | null },
+    cabaneHasGrove: { value: false },
+    cabaneCanopyWeight: { value: 0 },
     cabaneOcclusion: { value: null as Data3DTexture | null },
     cabaneVolume: { value: false },
     cabaneElevation: { value: 0 },
@@ -44,6 +50,12 @@ export function bindInterior(u: Uniforms, scene: Scene, material: Material) {
   const field = state?.windows;
   u.cabaneWalk.value = !!field;
   u.cabaneField.value = field?.map ?? null;
+  const canopy = state?.canopy;
+  u.cabaneCanopy.value = canopy?.map ?? null;
+  u.cabaneGrove.value = canopy?.grove ?? null;
+  u.cabaneHasGrove.value = !!canopy?.grove;
+  u.cabaneCanopyWeight.value =
+    field && canopy ? Math.max(0, Math.min(1, (8 - (field.elevation - canopy.base)) / 5)) : 0;
   u.cabaneVolume.value = !!state?.occlusion;
   u.cabaneOcclusion.value = state?.occlusion ?? null;
   if (field) {
@@ -66,6 +78,10 @@ export function bindInterior(u: Uniforms, scene: Scene, material: Material) {
 const declarations = /* glsl */ `
 #define CABANE_INTERIOR
 uniform highp sampler3D cabaneField;
+uniform sampler2D cabaneCanopy;
+uniform sampler2D cabaneGrove;
+uniform bool cabaneHasGrove;
+uniform float cabaneCanopyWeight;
 uniform highp sampler3D cabaneOcclusion;
 uniform bool cabaneVolume;
 uniform float cabaneElevation;
@@ -85,43 +101,7 @@ ${finishProjection}
 `;
 
 const indirect = /* glsl */ `
-  // Sample sky visibility in metres, independent of resolution and camera.
-  vec3 roomView=(isOrthographic ? vec3(0.,0.,1.) : normalize(vViewPosition)) * mat3(viewMatrix);
-  vec3 facing=inverseTransformDirection(normal, viewMatrix);
-  float cabaneGrazing=pow(1.-clamp(dot(facing,roomView),0.,1.),4.);
-  vec3 windowRadiance=vec3(0.);
-  float windowSpec=0.;
-  float day=0.;
-  #if NUM_DIR_LIGHTS > 0
-    day=clamp(directionalLights[0].color.r/2.8,0.,1.);
-  #endif
-  vec3 cell=(roomPos.xzy+roomNormal.xzy*.055-cabaneLower)*cabaneScale;
-  if (cabaneWalk && day>0. && all(lessThan(abs(cell.xy-.5),vec2(.5))) && cell.z>0. && cell.z<1.08) {
-    vec4 field=texture(cabaneField,clamp(cell,0.,1.));
-    float indoor=smoothstep(.01,.062,field.a)*smoothstep(0.,.04,cell.z)*(1.-smoothstep(.95,1.08,cell.z));
-    float flux=max(0.,(field.a*255.-16.)/239.);
-    vec3 direction=(field.rgb*255.-128.)/126.;
-    float sky=length(direction);
-    vec3 incoming=direction/max(.001,sky);
-    // Opposing windows still add diffuse light but should not act as a
-    // single hard, randomly oriented emitter as their directions cancel.
-    float focus=clamp(sky/max(.001,flux),0.,1.);
-    float diffuse=mix(.28,max(0.,dot(incoming,facing)),focus)*flux;
-    // A broad source spans more of the reflection as the surface approaches it.
-    float highlight=max(0.,dot(reflect(-roomView,facing),incoming));
-    windowSpec=pow(highlight,mix(42.,6.,flux))*sky*indoor*day;
-    // Warm reflected light from the floor on downward-facing surfaces.
-    float underside=max(0.,-roomNormal.y);
-    vec3 bounce=vec3(1.,.78,.59)*(.038+.205*flux+underside*(.085+.21*flux));
-    windowRadiance=(bounce+mix(vec3(.94,.96,1.),vec3(1.,.76,.58),underside)*(1.43*diffuse))*indoor*day;
-    // Cooler skylight outdoors, warm bounced light on enclosed surfaces.
-    reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.41,.36,.33),indoor*day);
-    #ifdef STANDARD
-      reflectedLight.indirectDiffuse+=material.diffuseContribution*windowRadiance;
-    #else
-      reflectedLight.indirectDiffuse+=diffuseColor.rgb*windowRadiance;
-    #endif
-  }
+  ${windowLightResponse}
   ${finishResponse}
   if(cabaneWalk && cabaneVolume){
     vec3 surfaceProbe=roomPos+roomNormal*.095;
@@ -160,6 +140,9 @@ export function applyInteriorShading(
     shader.fragmentShader
       .replace("#include <lights_toon_pars_fragment>", softDiffuse)
       .replace("#include <opaque_fragment>", silveredGlass + "\n#include <opaque_fragment>")
-      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + surface)
+      .replace(
+        "#include <normal_fragment_maps>",
+        "#include <normal_fragment_maps>\n" + surface + daylightProbe,
+      )
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n" + indirect);
 }

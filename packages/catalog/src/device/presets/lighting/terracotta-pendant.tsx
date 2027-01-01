@@ -40,19 +40,24 @@ const bulbColor = (visualState: HomeDeviceModelProps["visualState"]) => {
   }
 };
 
-export function TerracottaPendantModel({ state, visualState }: HomeDeviceModelProps) {
+export function TerracottaPendantModel({
+  state,
+  visualState,
+  ceilingMountY = 0.64,
+}: HomeDeviceModelProps) {
   const bulb = bulbColor(visualState);
   const brightness = lightBrightnessRatio(state);
+  const extension = Math.max(0, ceilingMountY - 0.64);
 
   return (
     <group name="catalog-terracotta-pendant">
-      <mesh castShadow position={[0, 0.608, 0]}>
+      <mesh name="ceiling-canopy" castShadow position={[0, 0.608 + extension, 0]}>
         <cylinderGeometry args={[0.055, 0.075, 0.064, 24]} />
         <ToonMaterial color={TERRACOTTA_DARK} finish="terracotta" />
         <Outlines color="#43251d" thickness={0.005} screenspace={false} />
       </mesh>
-      <mesh castShadow position={[0, 0.49, 0]}>
-        <cylinderGeometry args={[0.007, 0.007, 0.19, 10]} />
+      <mesh name="pendant-cord" castShadow position={[0, 0.49 + extension / 2, 0]}>
+        <cylinderGeometry args={[0.007, 0.007, 0.19 + extension, 10]} />
         <ToonMaterial color="#574b44" />
       </mesh>
       <mesh castShadow receiveShadow position={[0, 0.355, 0]}>

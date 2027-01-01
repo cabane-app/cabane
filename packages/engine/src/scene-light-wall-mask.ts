@@ -80,6 +80,13 @@ const directLightContribution =
 // or behind its wall the direct contribution is exactly zero; skip its BRDF.
 const maskedLighting = ShaderChunk.lights_fragment_begin
   .replace(
+    "getDirectionalLightInfo( directionalLight, directLight );",
+    `getDirectionalLightInfo( directionalLight, directLight );
+     #if defined(CABANE_INTERIOR) && UNROLLED_LOOP_INDEX == 0
+       directLight.color *= cabaneSunFilter;
+     #endif`,
+  )
+  .replace(
     pointLightInfo,
     `{ vec3 toLamp = pointLight.position - geometryPosition;
      if (pointLight.color != vec3(0.0) &&

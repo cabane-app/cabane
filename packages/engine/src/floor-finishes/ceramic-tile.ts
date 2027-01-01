@@ -45,9 +45,21 @@ export const paintCeramicTile = (
 // bevel away at a distance, where the canvas mip chain carries the grout.
 function glaze(columns: 2 | 4) {
   const onBeforeCompile: MeshStandardMaterial["onBeforeCompile"] = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <normal_fragment_begin>",
-      `#include <normal_fragment_begin>
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <roughnessmap_fragment>",
+        /* glsl */ `
+      float roughnessFactor = roughness;
+      #ifdef USE_ROUGHNESSMAP
+        float glaze = texture2D(roughnessMap,vRoughnessMapUv*.74).g-.50;
+        roughnessFactor += glaze*.16;
+        diffuseColor.rgb *= 1.+glaze*.19;
+      #endif
+    `,
+      )
+      .replace(
+        "#include <normal_fragment_begin>",
+        `#include <normal_fragment_begin>
       #ifdef USE_MAP
         vec2 repeatGrid = vec2(${columns}.0, 4.);
         vec2 tile = vec2(vMapUv.x,-vMapUv.y)*repeatGrid;
@@ -68,7 +80,7 @@ function glaze(columns: 2 | 4) {
         diffuseColor.rgb *= 1.+.052*firing;
         roughnessFactor = mix(roughnessFactor+.09*firing,.81,detail*(1.-smoothstep(0.,.66,bevel)));
       #endif`,
-    );
+      );
   };
   return { onBeforeCompile, customProgramCacheKey: () => `ceramic-${columns}` };
 }

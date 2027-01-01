@@ -1,6 +1,7 @@
 import { lightBrightnessRatio, ToonMaterial, type HomeDeviceModelProps } from "@cabane/engine";
 import { DoubleSide, Vector2 } from "three";
 import { connectedLightFinish } from "./connected-light-finish";
+import { PendantCord } from "./PendantCord";
 
 // Nested cane drums, with a folded leading edge on both sides of each shade.
 const tiers = [0.172, 0.229, 0.29].map((radius, index) => {
@@ -23,23 +24,22 @@ const tiers = [0.172, 0.229, 0.29].map((radius, index) => {
 export function ChildrenPendantGeometry({
   color = "#b88958",
   brightness = 0.35,
+  ceilingMountY = 0,
 }: {
   readonly color?: string;
   readonly brightness?: number;
+  ceilingMountY?: number;
 }) {
   return (
     <group name="suspension-rotin-etagee-chambre-enfant">
-      <mesh position={[0, -0.075, 0]} castShadow>
-        <cylinderGeometry args={[0.004, 0.004, 0.15, 8]} />
-        <ToonMaterial color="#dfd5c6" />
-      </mesh>
+      <PendantCord socket={-0.15} ceiling={ceilingMountY} color="#dfd5c6" />
       <mesh position={[0, -0.163, 0]} castShadow>
         <cylinderGeometry args={[0.045, 0.06, 0.055, 20]} />
         <ToonMaterial color="#76533a" finish="oak" />
       </mesh>
       {tiers.map((profile, i) => (
         <mesh key={i} name="bound-woven-tier" castShadow receiveShadow>
-          <latheGeometry args={[profile, 40]} />
+          <latheGeometry args={[profile, 36]} />
           <ToonMaterial
             color={color}
             finish="rattan"
@@ -61,11 +61,16 @@ export function ChildrenPendantGeometry({
   );
 }
 
-export function ChildrenPendantModel({ state, visualState }: HomeDeviceModelProps) {
+export function ChildrenPendantModel({
+  state,
+  visualState,
+  ceilingMountY = 0,
+}: HomeDeviceModelProps) {
   const finish = connectedLightFinish(visualState);
   return (
     <group name={`device-state-${visualState}`}>
       <ChildrenPendantGeometry
+        ceilingMountY={ceilingMountY}
         brightness={finish.emissiveIntensity * lightBrightnessRatio(state)}
       />
     </group>

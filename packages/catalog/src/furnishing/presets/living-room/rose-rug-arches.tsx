@@ -35,7 +35,7 @@ bands.computeVertexNormals();
 export function RoseRugArches() {
   return (
     <mesh name="tufted-ivory-arches" geometry={bands} dispose={null} receiveShadow>
-      <ToonMaterial finish="linen" color="#fff4e5" vertexColors />
+      <ToonMaterial finish="wool" color="#fff4e5" vertexColors />
     </mesh>
   );
 }

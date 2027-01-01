@@ -110,6 +110,7 @@ export function PlatformSlab({
           >
             <ToonMaterial
               color={piece.ceilingColor ?? CEILING_SURFACE_COLOR}
+              finish="plaster"
               side={buryInTerrain ? BackSide : DoubleSide}
             />
           </mesh>

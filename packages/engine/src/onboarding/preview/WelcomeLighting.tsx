@@ -52,14 +52,13 @@ export function WelcomeLighting({
   const sun = useRef<DirectionalLight>(null);
   const last = useRef({ daylight: -1, walk });
   const { floors } = manifest;
-  const { target, position, radius, far } = useMemo(() => {
+  const { target, position, direction, radius, far } = useMemo(() => {
     const frame = solarShadowFrame(floors);
     const target = new Object3D();
     target.position.set(...frame.center);
-    const position = target.position
-      .clone()
-      .addScaledVector(target.position.clone().set(-0.55, 0.75, 0.37).normalize(), frame.distance);
-    return { target, position, radius: frame.radius, far: frame.far };
+    const direction = target.position.clone().set(-0.55, 0.75, 0.37).normalize();
+    const position = target.position.clone().addScaledVector(direction, frame.distance);
+    return { target, position, direction, radius: frame.radius, far: frame.far };
   }, [floors]);
 
   useFrame(({ gl, scene }) => {
@@ -94,6 +93,7 @@ export function WelcomeLighting({
     <>
       {walk && <color ref={sky} attach="background" args={[DAY.sky]} />}
       <HomeLandscape
+        sunDirection={direction}
         manifest={manifest}
         devices={devices}
         walkMode={walk}

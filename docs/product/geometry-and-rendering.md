@@ -105,9 +105,11 @@ the larger square ground, as do Walk and editor previews. The terrain takes
 the home's ground color over a 2.5 m turf scan. The lawn and its feathered
 edges reuse a rotated, larger-scale sample for gentle variations in the grass.
 A pale mineral edge and a feathered contact shadow surround the base.
-Clipped box hedges use a single opaque canopy with a rounded shoulder and
-a metre-scaled boxwood leaf pattern.
-Rounded and bushy hedges carry modeled leaf tips over a continuous canopy.
+Clipped and rounded boxwood share an opaque, selectable canopy and a batch of
+photographed leaf cutouts with a metre-scaled repeat. The catalog garden
+hedge uses the same clipped model. A single garden mesh follows the grade
+under the planting runs to fade pine bark into the surrounding grass.
+Bushy hedges carry layered sprays over a continuous canopy.
 Tall mixed hedges combine broad laurel leaves with narrow oleander shoots and
 flower clusters. Ivy climbs and trails over a capped wall. Low masonry
 boundaries use staggered limestone courses, recessed mortar and individual
@@ -493,6 +495,15 @@ denser tint. The window sash has a mitred profile and a recessed glazing bead.
 In Default, painted exterior walls have a ground-level plinth and bevelled
 surrounds where windows and fully glazed doors have enough clearance.
 The contour pass stops at frosted glass so room outlines stay private.
+Casement handles and hinges follow their moving leaf. Sliding sills carry
+a track for each panel. In countryside Walk, clear glazing viewed from
+outside samples a shared panoramic capture of the garden. The panorama
+approximates reflections and does not include edits to the lot.
+
+Window probes account for glazed gables and the head height of passages.
+Low daylight in countryside Walk uses a stationary oak and ash projection
+to soften the direct sun and its bounce. Plaster ceilings share one contact
+map per floor. Stair treads and furniture also shade their supports.
 
 In the Default style, panel doors have bevelled, recessed fields on both faces
 and mitred casings. Timber grain follows each panel, rail and stile, tinted by

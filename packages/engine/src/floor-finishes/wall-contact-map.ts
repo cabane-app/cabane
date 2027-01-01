@@ -6,18 +6,27 @@ import {
   type BufferGeometry,
 } from "three";
 import { wallFrame } from "../architecture-geometry/wall-coordinate-frame";
+import { leanPlanPolygon } from "../architecture-geometry/wall-lean";
 import { worldBoundsForPolygon } from "../geometry";
 import type { FloorSpec } from "../types";
 
-/** Indirect light falls off at the foot of walls, including those behind the camera. */
-export function createWallContactMap(floor: FloorSpec) {
-  const walls = floor.walls.filter((wall) => !wall.virtual);
+/** Indirect light falls off where walls meet a slab, including outside the camera frustum. */
+export function createWallContactMap(floor: FloorSpec, surface: "floor" | "ceiling" = "floor") {
+  const overhead = surface === "ceiling";
+  const level = floor.defaultCeilingHeightMeters;
+  const walls = floor.walls
+    .filter((wall) => !wall.virtual)
+    .map((wall) => {
+      if (!overhead) return wall;
+      const [from, to] = leanPlanPolygon([wall.from, wall.to], floor, level);
+      return { ...wall, from, to };
+    });
   if (!walls.length) return null;
   const bounds = worldBoundsForPolygon(
     walls.flatMap((wall) => [wall.from, wall.to]),
     floor.coordinates,
   );
-  const reach = 0.75;
+  const reach = overhead ? 0.43 : 0.75;
   const padding = reach + Math.max(...walls.map((wall) => wall.thicknessMeters)) / 2;
   const spanX = bounds.width + 2 * padding,
     spanZ = bounds.depth + 2 * padding;
@@ -31,7 +40,9 @@ export function createWallContactMap(floor: FloorSpec) {
     const { from, direction, length } = wallFrame(wall, floor);
     const half = wall.thicknessMeters / 2;
     const radius = half + reach;
-    const strength = Math.min(1, (wall.heightMeters ?? floor.defaultWallHeightMeters) / 1.3);
+    const top = wall.heightMeters ?? floor.defaultWallHeightMeters ?? level;
+    const strength = overhead ? Math.min(1, 1 - (level - top) / reach) : Math.min(1, top / 1.3);
+    if (strength <= 0) continue;
     function shade(start: number, end: number) {
       if (end <= start) return;
       const ax = from[0] + direction[0] * start,
@@ -58,9 +69,15 @@ export function createWallContactMap(floor: FloorSpec) {
         }
       }
     }
-    // Low-sill openings admit light between the jambs, including full-height glass.
-    const cuts = floor.openings
-      .filter((opening) => opening.wallId === wall.id && opening.sillHeightMeters < 0.12)
+    // A window can interrupt contact above, below, or on both sides.
+    const cuts = (floor.openings ?? [])
+      .filter(
+        (opening) =>
+          opening.wallId === wall.id &&
+          (overhead
+            ? opening.sillHeightMeters + opening.openingHeightMeters > level - 0.12
+            : opening.sillHeightMeters < 0.12),
+      )
       .sort((a, b) => a.offsetFromWallStartPlanUnits - b.offsetFromWallStartPlanUnits);
     let cursor = 0;
     for (const cut of cuts) {
@@ -71,10 +88,13 @@ export function createWallContactMap(floor: FloorSpec) {
     shade(cursor, length);
   }
   const map = new DataTexture(pixels, width, height, RedFormat);
-  map.channel = 1;
+  // Ceiling shapes already have world X, -Z in uv. Floor finishes retain
+  // their own UVs so the contact atlas uses a separate X, Z channel.
+  map.channel = overhead ? 0 : 1;
   map.magFilter = map.minFilter = LinearFilter;
   map.repeat.set(density / width, density / height);
   map.offset.set(-minX * map.repeat.x, -minZ * map.repeat.y);
+  if (overhead) map.repeat.y *= -1;
   map.needsUpdate = true;
   return map;
 }

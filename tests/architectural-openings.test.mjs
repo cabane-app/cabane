@@ -18,6 +18,85 @@ await withModules(async (load) => {
   const { GlassDoorHandle } = await load(
     "/packages/catalog/src/architecture/presets/openings/doors/glass-door-handle.tsx",
   );
+  const { DoorLeaf } = await load(
+    "/packages/catalog/src/architecture/presets/openings/doors/door-leaf.tsx",
+  );
+  test("lever and lock bezels sit on flat timber on both sides, including narrow leaves", async () => {
+    for (const variant of ["panel", "panel-white-lever", "french"]) {
+      for (const [width, handleSide] of [
+        [0.81, 1],
+        [0.23, -1],
+      ]) {
+        const renderer = await create(
+          createElement(DoorLeaf, {
+            opening: { variant, finish: "wood" },
+            width,
+            height: 2,
+            handleSide,
+          }),
+        );
+        try {
+          const scene = renderer.scene.instance;
+          scene.updateMatrixWorld(true);
+          const solid = [];
+          scene.traverse((mesh) => {
+            if (mesh.isMesh && mesh.material.isMeshStandardMaterial && !mesh.material.transparent)
+              solid.push(mesh);
+          });
+          assert.equal(solid.length, 2, "one timber mesh and one combined hardware mesh");
+          const [timber, hardware] = solid;
+          const points = hardware.geometry.attributes.position;
+          const face = variant === "french" ? 0.0325 : 0.025;
+          for (const side of [-1, 1]) {
+            const ray = new Raycaster(new Vector3(), new Vector3(0, 0, -side));
+            let seats = 0;
+            for (let i = 0; i < points.count; i++) {
+              ray.ray.origin.fromBufferAttribute(points, i).applyMatrix4(hardware.matrixWorld);
+              if (Math.abs(ray.ray.origin.z - face * side) > 0.00001) continue;
+              ray.ray.origin.z += side * 0.005;
+              const hit = ray.intersectObject(timber, false)[0];
+              assert.ok(
+                hit && Math.abs(hit.distance - 0.005) < 0.00001,
+                `${variant} backplate overhang`,
+              );
+              seats++;
+            }
+            assert.ok(seats > 0);
+          }
+        } finally {
+          await renderer.unmount();
+        }
+      }
+    }
+  });
+
+  test("French bars stand above both glass faces and keep the panes open", async () => {
+    const renderer = await create(
+      createElement(DoorLeaf, {
+        opening: { variant: "french", finish: "white" },
+        width: 0.8,
+        height: 2,
+        handleSide: 1,
+      }),
+    );
+    try {
+      const scene = renderer.scene.instance;
+      scene.updateMatrixWorld(true);
+      for (const side of [-1, 1]) {
+        // The wider lock stile shifts the grid centre 40 mm toward the hinge.
+        const depthAt = (x, y) => {
+          const ray = new Raycaster(new Vector3(x, y, side), new Vector3(0, 0, -side));
+          return ray.intersectObject(scene, true)[0].point.z * side;
+        };
+        assert.ok(depthAt(-0.04, 0.1) > 0.02, "post proud of glass");
+        assert.ok(depthAt(0.1, 0.189) > 0.02, "rail proud of glass");
+        assert.ok(Math.abs(depthAt(0.1, 0.1) - 0.012) < 0.00001, "clear pane");
+      }
+    } finally {
+      await renderer.unmount();
+    }
+  });
+
   test("glass pulls share buffers until the last copy unmounts and keep independent materials", async () => {
     const handle = () => create(createElement(GlassDoorHandle, { width: 0.9, side: 1 }));
     const first = await handle();
@@ -114,6 +193,71 @@ await withModules(async (load) => {
     }
   });
 
+  test("casement fittings seat on the opening stile on both sides and move with the sash", async () => {
+    const floor = ownerHomeProject.floors[0];
+    const model = floor.openings.find((opening) => opening.kind === "window");
+    const wall = floor.walls.find(({ id }) => id === model.wallId);
+    const width = 0.82;
+    for (const [glazing, openingSide, hingeSide] of [
+      ["clear", "right", "start"],
+      ["privacy", "left", "end"],
+    ]) {
+      const opening = {
+        ...model,
+        variant: "plain",
+        glazing,
+        operation: "casement",
+        panelCount: 1,
+        openingSide,
+        hingeSide,
+        widthPlanUnits: width / floor.coordinates.metersPerPlanUnit,
+        openingHeightMeters: 1.26,
+      };
+      const render = (position) =>
+        createElement(WindowModel, { opening, floor, wall, position, reducedMotion: true });
+      const renderer = await create(render(0));
+      try {
+        for (const position of [0, 1]) {
+          if (position) await renderer.update(render(position));
+          renderer.scene.instance.updateMatrixWorld(true);
+          const handle = renderer.scene.instance.getObjectByName(
+            `opening-window-handle-${glazing}`,
+          );
+          assert.equal(handle.scale.x, hingeSide === "start" ? 1 : -1);
+          assert.equal(handle.scale.z, openingSide === "right" ? 1 : -1);
+          const x = width / 2 - 0.055 * 0.32;
+          const eye = handle.localToWorld(new Vector3(x, 0, 0.2));
+          const direction = handle
+            .localToWorld(new Vector3(x, 0, 0))
+            .sub(eye)
+            .normalize();
+          const hits = new Raycaster(eye, direction).intersectObjects(
+            handle.parent.children.filter((piece) => piece !== handle),
+            true,
+          );
+          assert.ok(hits.length);
+          const bearing = handle.worldToLocal(hits[0].point.clone()).z;
+          // The same mesh contains inset knuckles on the opposite stile.
+          const vertices = handle.geometry.getAttribute("position");
+          const box = new Box3();
+          for (let index = 0; index < vertices.count; index++) {
+            if (vertices.getX(index) > 0)
+              box.expandByPoint(new Vector3().fromBufferAttribute(vertices, index));
+          }
+          assert.ok(
+            Math.abs(box.min.z - bearing) < 0.001,
+            `plate at ${box.min.z}, sash at ${bearing}`,
+          );
+          assert.ok(box.max.z - bearing < 0.058, "grip clears the shutter");
+          const sill = renderer.scene.instance.getObjectByName("window-sill");
+          sill.geometry.computeBoundingBox();
+          assert.ok(sill.geometry.boundingBox.max.y < 0.008);
+        }
+      } finally {
+        await renderer.unmount();
+      }
+    }
+  });
   test("opening colors survive portable parsing and recolor every door/window family with exact reset", async () => {
     const project = structuredClone(ownerHomeProject);
     const floor = project.floors[0];

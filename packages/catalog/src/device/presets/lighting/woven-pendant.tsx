@@ -3,6 +3,7 @@ import type { HomeDeviceModelProps } from "@cabane/engine";
 import { DoubleSide, Vector2 } from "three";
 import { connectedLightFinish } from "./connected-light-finish";
 import { binding, ribs, shade } from "./woven-pendant-shade";
+import { PendantCord } from "./PendantCord";
 
 const socket = [
   [0, -0.436],
@@ -15,13 +16,16 @@ const socket = [
   [0, -0.294],
 ].map(([r, y]) => new Vector2(r, y));
 
-export function WovenPendantGeometry({ brightness = 0 }: { readonly brightness?: number }) {
+export function WovenPendantGeometry({
+  brightness = 0,
+  ceilingMountY = 0,
+}: {
+  readonly brightness?: number;
+  ceilingMountY?: number;
+}) {
   return (
     <group name="woven-pendant">
-      <mesh position={[0, -0.15, 0]}>
-        <cylinderGeometry args={[0.004, 0.004, 0.3, 8]} />
-        <ToonMaterial color="#a3967e" />
-      </mesh>
+      <PendantCord socket={-0.3} ceiling={ceilingMountY} color="#a3967e" />
       <mesh>
         <latheGeometry args={[socket, 12]} />
         <ToonMaterial finish="metal" color="#8c7355" />
@@ -63,11 +67,14 @@ export function WovenPendantGeometry({ brightness = 0 }: { readonly brightness?:
   );
 }
 
-export function WovenPendantModel({ state, visualState }: HomeDeviceModelProps) {
+export function WovenPendantModel({ state, visualState, ceilingMountY = 0 }: HomeDeviceModelProps) {
   const finish = connectedLightFinish(visualState);
   return (
     <group name={`device-state-${visualState}`}>
-      <WovenPendantGeometry brightness={finish.emissiveIntensity * lightBrightnessRatio(state)} />
+      <WovenPendantGeometry
+        ceilingMountY={ceilingMountY}
+        brightness={finish.emissiveIntensity * lightBrightnessRatio(state)}
+      />
     </group>
   );
 }

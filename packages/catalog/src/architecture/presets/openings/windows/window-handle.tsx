@@ -1,51 +1,50 @@
-import { RoundedBox } from "@cabane/engine";
-import { Outlines, ToonMaterial } from "@cabane/engine";
-import type { WindowSpec } from "@cabane/engine";
+import { useEffect, useMemo } from "react";
+import { JoineryMaterial, useDetailedJoinery, type WindowSpec } from "@cabane/engine";
 import { OpeningFrameBox } from "../opening-frame-box";
+import { casementFittings } from "./casement-fittings";
 
 export function WindowHandle({
   handleSide,
   faceSide,
   width,
+  height,
+  depth,
   glazing,
 }: {
   handleSide: -1 | 1;
   faceSide: -1 | 1;
   width: number;
+  height: number;
+  depth: number;
   glazing: WindowSpec["glazing"];
 }) {
-  if (glazing === "clear") {
+  const detailed = useDetailedJoinery();
+  const geometry = useMemo(
+    () => (detailed ? casementFittings(width, height, depth) : null),
+    [detailed, width, height, depth],
+  );
+  useEffect(() => () => geometry?.dispose(), [geometry]);
+  const name = `opening-window-handle-${glazing}`;
+  if (geometry)
     return (
-      <group
-        name="opening-window-handle-clear"
-        position={[handleSide * (width / 2 - Math.min(0.07, width * 0.2)), -0.02, faceSide * 0.075]}
-        scale={[1, 1, faceSide]}
-      >
-        <OpeningFrameBox size={[0.045, 0.2, 0.055]} position={[0, 0, 0]} />
-      </group>
-    );
-  }
-
-  return (
-    <group
-      name="opening-window-handle-privacy"
-      position={[handleSide * (width / 2 - Math.min(0.07, width * 0.2)), -0.08, faceSide * 0.085]}
-      scale={[1, 1, faceSide]}
-    >
-      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.025, 0.025, 0.03, 12]} />
-        <ToonMaterial color="#747a79" />
-      </mesh>
-      <RoundedBox
-        args={[0.025, 0.16, 0.032]}
-        radius={0.012}
-        smoothness={2}
-        position={[0, -0.055, 0.02]}
+      <mesh
+        name={name}
+        geometry={geometry}
+        scale={[handleSide, 1, faceSide]}
         castShadow
+        receiveShadow
       >
-        <ToonMaterial color="#747a79" />
-        <Outlines thickness={0.004} color="#353938" screenspace={false} />
-      </RoundedBox>
+        <JoineryMaterial finish="metal" color="#ded6c9" vertexColors />
+      </mesh>
+    );
+  const rail = Math.min(0.055, 0.14 * width, 0.14 * height);
+  return (
+    <group name={name} scale={[handleSide, 1, faceSide]}>
+      <OpeningFrameBox
+        size={[rail * 0.48, Math.min(0.16, height * 0.36), 0.05]}
+        position={[width / 2 - rail * 0.32, -Math.min(0.045, height * 0.1), depth / 2 + 0.025]}
+        color="#aca99e"
+      />
     </group>
   );
 }

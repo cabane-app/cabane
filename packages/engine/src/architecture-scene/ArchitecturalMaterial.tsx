@@ -4,6 +4,7 @@ import { ToonMaterial } from "../rendering";
 import { useGraphicsFeature } from "../graphics-features";
 import { SceneStyleContext } from "../scene-style";
 import { ceramicGlaze } from "../floor-finishes/ceramic-tile";
+import { surfaceDetail } from "../floor-finishes/surface-detail";
 import { withStockShadowDepth } from "../shadow-map-cache";
 
 type SurfaceProps = Pick<
@@ -29,6 +30,7 @@ type SurfaceProps = Pick<
   feature?: "finishes" | "grounds";
   turf?: boolean;
   tileColumns?: 2 | 4 | undefined;
+  detail?: keyof typeof surfaceDetail | undefined;
   ref?: RefCallback<MeshStandardMaterial | MeshToonMaterial>;
 };
 
@@ -53,26 +55,32 @@ export function ArchitecturalMaterial({
   feature = "finishes",
   turf = false,
   tileColumns,
+  detail,
   ...props
 }: SurfaceProps) {
   const style = useContext(SceneStyleContext);
   const enabled = useGraphicsFeature(feature);
   const { ref } = props;
-  const registerGlaze = useCallback(
+  const registerSurface = useCallback(
     (material: MeshStandardMaterial | null) => {
       if (material) withStockShadowDepth(material);
       return ref?.(material);
     },
     [ref],
   );
+  const finish = tileColumns ? ceramicGlaze[tileColumns] : detail && surfaceDetail[detail];
   return style === "sims" || !enabled ? (
     <ToonMaterial {...props} />
   ) : (
     <meshStandardMaterial
-      key={tileColumns ?? (props.bumpMap ? "relief" : "flat")}
+      key={
+        tileColumns
+          ? `glaze-${tileColumns}-${Boolean(props.roughnessMap)}`
+          : (detail ?? (props.bumpMap ? "relief" : "flat"))
+      }
       {...props}
       roughness={roughness}
-      {...(tileColumns && { ...ceramicGlaze[tileColumns], ref: registerGlaze })}
+      {...(finish && { ...finish, ref: registerSurface })}
       {...(turf && props.map ? { onBeforeCompile: turfVariation } : {})}
     />
   );

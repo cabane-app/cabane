@@ -5,19 +5,26 @@ import { DOOR_FRAME_JAMB_WIDTH_METERS } from "./door-frame-dimensions";
 export function casedFrameGeometry(width: number, height: number, depth: number) {
   const rail = DOOR_FRAME_JAMB_WIDTH_METERS;
   const half = depth / 2;
+  // Mirror the same stepped architrave on either side of the reveal.
+  // Third coordinate shades the strip leading to the next point.
+  const face = [
+    [0, half - 0.01, 0.86],
+    [0.003, half - 0.007, 0.92],
+    [0.01, half - 0.007, 0.58],
+    [0.012, half - 0.009, 0.64],
+    [0.015, half - 0.009, 0.82],
+    [0.018, half - 0.004, 0.96],
+    [0.023, half - 0.002, 1],
+    [rail - 0.016, half - 0.002, 0.74],
+    [rail - 0.013, half - 0.005, 0.66],
+    [rail - 0.01, half - 0.005, 0.9],
+    [rail - 0.007, half, 1],
+    [rail - 0.003, half, 0.92],
+    [rail, half - 0.003, 0.87],
+  ];
   const section = [
-    [0, -half + 0.005, 0.85],
-    [0, half - 0.005, 0.82],
-    [0.003, half - 0.002, 0.92],
-    [0.011, half - 0.002, 0.83],
-    [0.014, half, 1],
-    [rail - 0.006, half, 0.98],
-    [rail, half - 0.004, 0.9],
-    [rail, -half + 0.004, 0.9],
-    [rail - 0.006, -half, 0.98],
-    [0.014, -half, 1],
-    [0.011, -half + 0.002, 0.83],
-    [0.003, -half + 0.002, 0.92],
+    ...face,
+    ...face.map(([u, z], i) => [u, -z, face[i - 1]?.[2] ?? 0.74]).reverse(),
   ];
   const positions: number[] = [],
     uvs: number[] = [],
@@ -42,7 +49,8 @@ export function casedFrameGeometry(width: number, height: number, depth: number)
         const x = member === 0 ? inset : member === 1 ? width - inset : end ? width - inset : inset;
         const y = member === 2 ? mitre : end ? mitre : 0;
         positions.push(x, y, z);
-        uvs.push(u / 0.86 + member * 0.17, (member === 2 ? x : y) / 1.86);
+        const across = a[0] === b[0] ? z : u;
+        uvs.push(across / 0.86 + member * 0.17, (member === 2 ? x : y) / 1.86);
         colors.push(a[2], a[2], a[2]);
       }
       if (member === 1) indices.push(start, start + 2, start + 1, start, start + 3, start + 2);

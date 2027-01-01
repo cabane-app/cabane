@@ -11,13 +11,20 @@ import nightSkyUrl from "./assets/night-sky.webp?url";
 import heightsUrl from "./assets/pasture-heights.png?url";
 import duffNormalUrl from "./assets/understory-ground-normal.webp?url";
 import duffUrl from "./assets/understory-ground.webp?url";
+import skylightUrl from "./assets/skylight.webp?url";
+import groveUrl from "./assets/garden-reflection.webp?url";
 
 const clampSky = (texture: Texture) => {
   texture.wrapT = ClampToEdgeWrapping;
 };
 
 export const planetScans = {
+  // Projected oak and ash leaves at three penumbra widths, in linear light.
+  skylight: scan(skylightUrl, 1, NoColorSpace, (texture) => {
+    texture.anisotropy = 1;
+  }),
   daySky: scan(daySkyUrl, 1, SRGBColorSpace, clampSky),
+  grove: scan(groveUrl, 1, SRGBColorSpace, clampSky),
   nightSky: scan(nightSkyUrl, 1, SRGBColorSpace, clampSky),
   heights: scan(heightsUrl, 1, NoColorSpace, (texture) => {
     texture.wrapS = texture.wrapT = ClampToEdgeWrapping;

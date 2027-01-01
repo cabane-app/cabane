@@ -10,6 +10,7 @@ import { DEFAULT_ROOF_SETTINGS } from "./roof-settings";
 import { SceneStyleContext } from "../scene-style";
 import { roofFinish } from "./roof-finish";
 import { withStockShadowDepth } from "../shadow-map-cache";
+import { useScannedFinish } from "../scanned-finishes";
 
 function registerRoofFinish(material: MeshStandardMaterial | null) {
   if (material) withStockShadowDepth(material);
@@ -39,6 +40,7 @@ export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
   const receiveSun = useGraphicsFeature("lighting");
   const style = useContext(SceneStyleContext);
   const detailed = useGraphicsFeature("finishes") && style === "default";
+  const grain = useScannedFinish(detailed ? "surface-stone" : undefined);
   useEffect(
     () => () => {
       geometry.top.dispose();
@@ -52,7 +54,9 @@ export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
       <mesh name="roof-slopes" geometry={geometry.top} castShadow receiveShadow>
         {detailed ? (
           <meshStandardMaterial
+            key={grain ? "grain" : "smooth"}
             ref={registerRoofFinish}
+            roughnessMap={grain ?? null}
             color={settings.color}
             side={DoubleSide}
             roughness={0.57}
@@ -66,6 +70,7 @@ export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
       <mesh name="roof-edges" geometry={geometry.edges} castShadow receiveShadow>
         <ArchitecturalMaterial
           color={settings.edgeColor}
+          roughness={0.58}
           side={DoubleSide}
           vertexColors={detailed}
         />

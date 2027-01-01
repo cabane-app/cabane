@@ -10,11 +10,15 @@ import {
 } from "three";
 import grassUrl from "./assets/finishes/ground-cover.webp?url";
 import boxwoodUrl from "./assets/finishes/boxwood.webp?url";
+import boxwoodSpraysUrl from "./hedges/boxwood-sprays.webp?url";
+import hedgeSpraysUrl from "./hedges/hedge-sprays.webp?url";
 import nativeFoliageUrl from "./assets/finishes/native-foliage.webp?url";
 import ivyLeavesUrl from "./hedges/ivy-leaves.webp?url";
 import herringboneUrl from "./assets/finishes/herringbone.webp?url";
 import gravelUrl from "./assets/finishes/gravel.webp?url";
 import gravelNormalUrl from "./assets/finishes/gravel-normal.webp?url";
+import pebblesUrl from "./assets/finishes/pebbles.webp?url";
+import pebblesNormalUrl from "./assets/finishes/pebbles-normal.webp?url";
 import limestoneUrl from "./assets/finishes/limestone.webp?url";
 import joineryOakUrl from "./assets/finishes/joinery-oak.webp?url";
 import oakUrl from "./assets/finishes/oak.webp?url";
@@ -95,6 +99,11 @@ export function scan(
 const oak = scan(oakUrl);
 const nativeFoliage = scan(nativeFoliageUrl);
 const ivyLeaves = scan(ivyLeavesUrl);
+const leafAtlas = (url: string) =>
+  scan(url, 1, SRGBColorSpace, (texture) => {
+    texture.anisotropy = 2;
+    texture.wrapS = texture.wrapT = ClampToEdgeWrapping;
+  });
 
 /** Original greyscale leaf artwork is part of the hedge model in every scene style. */
 export function useNativeHedgeMap(kind: "foliage" | "ivy" = "foliage") {
@@ -107,6 +116,7 @@ export function useNativeHedgeMap(kind: "foliage" | "ivy" = "foliage") {
   return useSyncExternalStore(source.subscribe, source.snapshot, noTexture);
 }
 const gravelRepeat = floorFinishPreset("gravel").repeatMeters / 2;
+const pebbleRepeat = floorFinishPreset("pebbles").repeatMeters / 2.16;
 const barkRepeat = floorFinishPreset("pine-bark").repeatMeters / 2;
 // Nine interlocking French-pattern modules, each six 20.3 cm units square.
 const travertineRepeat = floorFinishPreset("travertine").repeatMeters / (18 * 0.203);
@@ -134,7 +144,10 @@ type ScanId =
   | "joinery-oak"
   | "ground-cover"
   | "boxwood"
+  | "boxwood-sprays"
+  | "hedge-sprays"
   | "gravel-normal"
+  | "pebbles-normal"
   | "pine-bark-normal";
 const sources: Partial<Record<ScanId, ReturnType<typeof scan>>> = {
   "surface-linen": scan(linenDetailUrl, 1, NoColorSpace),
@@ -149,6 +162,8 @@ const sources: Partial<Record<ScanId, ReturnType<typeof scan>>> = {
   limestone: scan(limestoneUrl, limestoneRepeat),
   gravel: scan(gravelUrl, gravelRepeat),
   "gravel-normal": scan(gravelNormalUrl, gravelRepeat, NoColorSpace),
+  pebbles: scan(pebblesUrl, pebbleRepeat),
+  "pebbles-normal": scan(pebblesNormalUrl, pebbleRepeat, NoColorSpace),
   "pine-bark": scan(pineBarkUrl, barkRepeat),
   "pine-bark-normal": scan(pineBarkNormalUrl, barkRepeat, NoColorSpace),
   masonry: scan(masonryUrl),
@@ -159,6 +174,8 @@ const sources: Partial<Record<ScanId, ReturnType<typeof scan>>> = {
   "joinery-oak": scan(joineryOakUrl),
   "ground-cover": scan(grassUrl, 1 / 2.5),
   boxwood: scan(boxwoodUrl, 1 / 0.92),
+  "boxwood-sprays": leafAtlas(boxwoodSpraysUrl),
+  "hedge-sprays": leafAtlas(hedgeSpraysUrl),
 };
 
 export function useScannedFinish(

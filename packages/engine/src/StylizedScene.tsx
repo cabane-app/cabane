@@ -156,11 +156,7 @@ function SceneContourPass({
     material.uniforms.nearPlane.value = lens.near;
     material.uniforms.farPlane.value = lens.far;
     material.uniforms.perspective.value = Boolean(lens.isPerspectiveCamera);
-    material.uniforms.inkStrength.value = detailedFinishes
-      ? lens.isPerspectiveCamera
-        ? 0.27
-        : 0.35
-      : 0.72;
+    material.uniforms.inkStrength.value = detailedFinishes ? 0.35 : 0.72;
     // Sample symmetrically at fractional DPR. Half-texel ties in nearest depth
     // filtering can otherwise pick different distances on opposite slopes.
     const step = Math.max(1, Math.round(gl.getPixelRatio()));

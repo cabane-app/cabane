@@ -232,6 +232,89 @@ await withModules(async (load) => {
   const { deriveStairFlight } = await load("/packages/engine/src/stairs/flight-geometry.ts");
   const { makeStairProject } = await load("/tests/fixtures/multiple-floors.ts");
   const { Matrix4 } = await import("three");
+  const { FloorContactBake } = await load(
+    "/packages/engine/src/item-contacts/floor-contact-bake.ts",
+  );
+  const { bakeAmbientVolume } = await load("/packages/engine/src/item-contacts/ambient-volume.ts");
+
+  test("Walk bakes the treads into the lower storey's light volume at their actual elevation", async () => {
+    const project = makeStairProject();
+    const flight = deriveStairFlight(project, project.stairs[0]);
+    const renderer = await create(
+      createElement(
+        "group",
+        { position: [0, 3, 0] },
+        createElement("group", { name: "floor" }),
+        createElement(StraightStairModel, { flight, showUpperGuard: false }),
+      ),
+    );
+    try {
+      const scene = renderer.scene.instance;
+      const bake = new FloorContactBake(scene.getObjectByName("floor"));
+      assert.equal([...bake.occluders(scene, "first", project.stairs)].length, 0);
+      const field = {
+        map: { image: { width: 64, height: 64 } },
+        height: 2.8,
+        scale: new Vector3(1 / 8, 1 / 8, 1 / 2.8),
+        lower: new Vector3(),
+      };
+      const job = bakeAmbientVolume(bake.occluders(scene, "ground", project.stairs), field);
+      let step;
+      do {
+        step = job.next();
+      } while (!step.done);
+      const { width, height, data } = step.value.image;
+      const at = (x, level) => data[(level * height + 27) * width + x * 16];
+      assert.ok(at(4, 0) > 160, "the first tread shades the floor beneath");
+      assert.equal(at(4, 5), 0, "the space above the tread stays clear");
+      assert.equal(at(2, 0), 0, "the walkway beside the stairs stays clear");
+      step.value.dispose();
+    } finally {
+      await renderer.unmount();
+    }
+  });
+
+  test("shaped grips stay upright and metal fittings share one instance batch on each route", async () => {
+    const project = makeStairProject();
+    for (const shape of ["straight", "l-shaped", "u-shaped", "spiral"]) {
+      const flight = deriveStairFlight(project, {
+        ...project.stairs[0],
+        shape,
+        rotationYRadians: 0.6,
+        lowerRunMeters: 2,
+        upperRunMeters: 2,
+        turn: "left",
+        diameterMeters: 2.5,
+        direction: "clockwise",
+        totalTurnDegrees: 270,
+      });
+      const renderer = await create(
+        createElement(ShapedStairGuards, { flight, coordinates: project.coordinates }),
+      );
+      try {
+        const scene = renderer.scene.instance;
+        const grip = scene.getObjectByName("stair-grip");
+        const posts = scene.getObjectByName("stair-post");
+        assert.ok(grip.isInstancedMesh && posts.isInstancedMesh);
+        assert.equal(renderer.scene.findAll((n) => n.instance.isMesh).length, 2);
+        for (const mesh of [grip, posts]) {
+          assert.ok(mesh.geometry.attributes.position.count <= 3 * 64);
+          assert.ok(mesh.geometry.attributes.color.count);
+          for (const attribute of Object.values(mesh.geometry.attributes))
+            assert.ok(attribute.array.every(Number.isFinite));
+        }
+        const frame = new Matrix4();
+        for (let i = 0; i < grip.count; i++) {
+          grip.getMatrixAt(i, frame);
+          assert.ok(new Vector3(0, 1, 0).transformDirection(frame).y > 0);
+          assert.ok(Math.abs(new Vector3(1, 0, 0).transformDirection(frame).y) < 1e-5);
+        }
+      } finally {
+        await renderer.unmount();
+      }
+    }
+  });
+
   test("a single open-flight mesh preserves each tread and its overlap in plan and 3D", async () => {
     const project = makeStairProject();
     const flight = deriveStairFlight(project, {
