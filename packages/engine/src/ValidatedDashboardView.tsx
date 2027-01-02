@@ -52,6 +52,7 @@ import { resolvePublishedActionBarItems } from "./action-bar/action-bar-config";
 import { CustomizeActionBarMenuItem } from "./CustomizeActionBarMenuItem";
 
 import { SceneMenuIcon } from "./SceneMenuIcon";
+import { GraphicsQualityMenuItem } from "./GraphicsQualityMenuItem";
 import { ProjectSupportMenuItems } from "./ProjectSupportMenuItems";
 import { loadInvertYAxis } from "./walk-preferences";
 
@@ -507,7 +508,7 @@ export function ValidatedDashboardView(props: Parameters<typeof useDashboardCont
                         <span>Retry connection</span>
                       </button>
                     )}
-                    {settingsMenuItem}
+                    {settingsMenuItem ?? <GraphicsQualityMenuItem />}
                     <ProjectSupportMenuItems />
                     {!demoSession &&
                       ["connected", "connecting", "reconnecting", "error"].includes(

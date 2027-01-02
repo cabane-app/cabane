@@ -8,6 +8,7 @@ export const daylightProbe = /* glsl */ `
   vec3 direction = vec3(0.);
   vec3 windowSun = vec3(0.);
   float garden = 0.;
+  float outdoorLight = 0.;
   vec3 canopy = vec3(.24);
   #if NUM_DIR_LIGHTS > 0
     day = clamp(directionalLights[0].color.r / 2.8, 0., 1.);
@@ -32,6 +33,17 @@ export const daylightProbe = /* glsl */ `
         cabaneSunFilter = mix(1.,.13 + 1.72*beam, garden*smoothstep(0.,.12,flux));
       }
     }
+    // Two soft changes in slope separate the planes of the house in
+    // sunlight. Bend only the sun response, preserving texture gradients,
+    // the continuous penumbra on a flat wall and light from the fixtures.
+    outdoorLight = (1.-indoor)*cabaneCanopyWeight*day;
+    if (outdoorLight>0.) {
+      float cosine = clamp(dot(normal,directionalLights[0].direction),0.,1.);
+      float planes = .28*smoothstep(.12,.34,cosine)
+                   + .46*smoothstep(.46,.69,cosine)
+                   + .26*smoothstep(.78,1.,cosine);
+      cabaneSunFilter *= mix(1.,planes/max(cosine,.01),outdoorLight*.42);
+    }
   #endif
 `;
 
@@ -40,6 +52,14 @@ export const windowLightResponse = /* glsl */ `
   vec3 facing = inverseTransformDirection(normal,viewMatrix);
   float cabaneGrazing = pow(1.-clamp(dot(facing,roomView),0.,1.),4.);
   float windowSpec = 0.;
+  // Open shade picks up the sky, while soffits and the foot of the facade
+  // receive warmer light reflected from the paving.
+  if (outdoorLight>0.) {
+    float lower = 1.-smoothstep(.15,2.1,roomPos.y-cabaneElevation);
+    float bounce = clamp(.28-.72*facing.y+.34*lower,0.,1.);
+    vec3 fill = mix(vec3(.81,.94,1.08),vec3(1.43,1.16,.83),bounce);
+    reflectedLight.indirectDiffuse *= mix(vec3(1.),fill,outdoorLight);
+  }
   if (indoor > 0.) {
     float sky = length(direction);
     vec3 incoming = direction / max(.001,sky);

@@ -22,10 +22,9 @@ import {
 import { splitSlopeRim, splitSlopeSurface } from "./roof-slope-profile";
 import { createRoofInfill } from "./roof-wall-infill";
 import { sharedSlopeEdgeSpans } from "./roof-slope-seams";
-import { appendFascia, roofDatums } from "./roof-detail";
+import { appendFascia, roofDatums, type RoofTrim } from "./roof-detail";
 
 type Point = [number, number];
-type RoofTrim = { positions: number[]; colors: number[] };
 type RoofTop = { positions: number[]; datums: number[] };
 const openRing = (ring: Point[]): Point[] =>
   ring.length > 1 && ring[0][0] === ring.at(-1)![0] && ring[0][1] === ring.at(-1)![1]
@@ -248,9 +247,12 @@ export function buildRoofGeometries(
   settings: RoofSettings = DEFAULT_ROOF_SETTINGS,
   exteriorColor: string = DEFAULT_WALL_COLORS.exterior,
   interiorColor: string = DEFAULT_WALL_COLORS.interior,
+  detailedEaves = false,
 ) {
   const top: RoofTop = { positions: [], datums: [] };
-  const trim: RoofTrim = { positions: [], colors: [] };
+  // Extend the folded fascia over exposed walls for a real sun-dependent
+  // shadow. Roof planes, shared seams and the parapet trims stay in place.
+  const trim: RoofTrim = { positions: [], colors: [], overhang: detailedEaves ? 0.18 : 0.088 };
   const infill = createRoofInfill();
   const byId = new Map(floors.map((floor) => [floor.id, floor]));
   const regions = deriveRoofRegions(floors);

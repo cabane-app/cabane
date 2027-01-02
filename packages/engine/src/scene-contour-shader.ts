@@ -2,6 +2,14 @@ export const contourFragmentShader = /* glsl */ `
   uniform bool simsStyle;
   uniform bool studioLighting;
   uniform bool contactShading;
+  uniform bool lightContacts;
+  uniform float airStrength;
+  uniform vec3 sunInView;
+  uniform vec2 rayScale;
+  #ifdef GARDEN_SHAFTS
+    uniform highp sampler2DShadow sunDepth;
+    uniform mat4 viewToShadow;
+  #endif
   uniform float pixelScale;
   uniform float inkStrength;
   uniform sampler2D beauty;
@@ -56,6 +64,7 @@ export const contourFragmentShader = /* glsl */ `
   float contact(float center, vec4 neighbors) {
     float unit = pixelScale * (perspective ? center : 1.0);
     float tight = cavity(center - neighbors, unit);
+    if(lightContacts) return 1. - min(.39, .215*tight);
     if(perspective) return softContact(center,unit,tight);
     // Reuse the four contour samples, then reach diagonally about 10 cm.
     // Cap the footprint on close-ups, with no noise or temporal history.
@@ -66,6 +75,40 @@ export const contourFragmentShader = /* glsl */ `
                          distanceAt(vUv - b), distanceAt(vUv + b));
     float broad = cavity(center - diagonal, unit * stride * 1.4142);
     return 1.0 - min(0.46, 0.16 * tight + 0.13 * broad);
+  }
+  // Scatter sunlight in the air between the eye and the surface. The depth
+  // buffer already excludes the sky. Keep near wall and room details clear.
+  vec3 airLight(vec3 color, float center) {
+    vec3 ray = vec3((2.*vUv-1.)*rayScale,-1.);
+    float lengthToEye = length(ray);
+    float sun = max(0.,dot(ray/lengthToEye,sunInView));
+    float forward = sun*sun;
+    forward *= forward;
+    forward *= forward;
+    float path = max(0.,center*lengthToEye - 6.);
+    float haze = airStrength*path/(327.+path);
+    vec3 light = mix(vec3(.235,.396,.576),vec3(.89,.645,.35),forward);
+    vec3 air = mix(color,light,min(haze,.42));
+    #ifdef GARDEN_SHAFTS
+      // Reuse the directional shadow map along the first few metres of
+      // backlit rays. A fixed subpixel stagger breaks up sampling planes.
+      if(sun>.62 && center>1.) {
+        float reach = min(center,18.);
+        vec3 stride = mat3(viewToShadow)*ray*(reach/6.);
+        float jitter = fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+        vec3 p = viewToShadow[3].xyz + jitter*stride;
+        float exposed = 0.;
+        for(int i=0;i<6;i++) {
+          vec3 sides = min(p,1.-p);
+          float border = smoothstep(0.,.09,min(sides.x,min(sides.y,sides.z)));
+          exposed += texture(sunDepth,p)*border;
+          p += stride;
+        }
+        float warmth = smoothstep(.62,1.,sun)*(.28+forward*forward);
+        air += vec3(1.,.72,.39)*(.0013*warmth*exposed*reach*airStrength);
+      }
+    #endif
+    return air;
   }
   vec3 studioColor(vec3 color, bool backdrop) {
     vec2 offset = vUv - vec2(0.47, 0.54);
@@ -100,7 +143,10 @@ export const contourFragmentShader = /* glsl */ `
     if (contactShading && depth < 1.0) {
       color *= contact(center, vec4(left, right, down, up));
     }
-    if (studioLighting) color = studioColor(color, !perspective && depth == 1.0);
+    if (studioLighting) {
+      if(airStrength > 0. && depth < 1.) color = airLight(color,center);
+      color = studioColor(color, !perspective && depth == 1.0);
+    }
     if (simsStyle) {
       float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
       color = max(vec3(0.0), mix(vec3(luminance), color, 1.12));

@@ -218,6 +218,7 @@ function LeafShoots({
     >
       <ToonMaterial
         key={atlas ? "leaf" : "solid"}
+        finish={atlas && species !== "blossom" ? "leaf" : undefined}
         map={atlas ?? null}
         alphaTest={atlas ? 0.31 : 0}
         vertexColors
@@ -255,7 +256,7 @@ export function NativeHedge({
       >
         <ToonMaterial
           key={leaves ? "mapped" : "solid"}
-          color={leaves ? "#ffffff" : "#b9c1b1"}
+          color={leaves ? (active ? [1.49, 1.32, 1.19] : "#ffffff") : "#b9c1b1"}
           map={leaves ?? null}
           vertexColors
         />

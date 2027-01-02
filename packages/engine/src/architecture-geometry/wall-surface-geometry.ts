@@ -1,4 +1,5 @@
-import { BufferGeometry, Float32BufferAttribute } from "three";
+import { BufferGeometry, Float32BufferAttribute, Int8BufferAttribute } from "three";
+import type { Horizontal } from "./architecture-geometry-contract";
 import { wallFrame, wallSurfaceU } from "./wall-coordinate-frame";
 import type { FloorSpec, WallSpec, WallSurfaceFinish } from "../types";
 import { wallSurfaceRepeatHeight } from "../wall-types";
@@ -6,20 +7,30 @@ import { wallSurfaceRepeatHeight } from "../wall-types";
 export const paintedWallU = (x: number, z: number, nx: number, nz: number) => x * nz - z * nx;
 
 /** Painted faces, caps and opening reveals each carry the plaster at its 1 m scale. */
-export function projectPaintedWallUVs(geometry: BufferGeometry) {
+export function projectPaintedWallUVs(
+  geometry: BufferGeometry,
+  outward?: Horizontal | null,
+  grounded = false,
+) {
   const positions = geometry.getAttribute("position");
   const normals = geometry.getAttribute("normal");
   const uv =
     geometry.getAttribute("uv") ??
     new Float32BufferAttribute(new Float32Array(positions.count * 2), 2);
+  // Both sides share a draw. Zero keeps room paint, negative marks exposed
+  // stucco, positive adds contact where it actually meets the garden.
+  const exposure = outward ? new Int8Array(positions.count) : null;
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i),
       y = positions.getY(i),
       z = positions.getZ(i);
     if (Math.abs(normals.getY(i)) > 0.7) uv.setXY(i, x, z);
     else uv.setXY(i, paintedWallU(x, z, normals.getX(i), normals.getZ(i)), y);
+    if (outward && exposure && normals.getX(i) * outward[0] + normals.getZ(i) * outward[1] > 0.8)
+      exposure[i] = grounded ? 1 : -1;
   }
   geometry.setAttribute("uv", uv);
+  if (exposure) geometry.setAttribute("facade", new Int8BufferAttribute(exposure, 1));
 }
 
 /** Partition the existing standalone mesh without changing its junction trims or cutouts. */

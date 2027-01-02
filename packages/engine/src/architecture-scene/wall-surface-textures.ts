@@ -107,14 +107,16 @@ export function useWallFaceMaterial(surfaces: readonly Surface[]) {
   const plaster = useScannedFinish(painted ? "wall-paint" : undefined);
   const tiled = surfaces.some(({ finish }) => ceramicColumns(finish?.pattern));
   const relief = useScannedFinish(painted || tiled ? "surface-plaster" : undefined);
-  return (finish: WallSurfaceFinish | undefined) => {
+  return (finish: WallSurfaceFinish | undefined, outside = false) => {
     const map = finish ? textures.get(finish) : (plaster ?? null);
     const tileColumns = ceramicColumns(finish?.pattern);
     return {
       map,
       color: map ? "white" : (finish?.color ?? "white"),
       ...(tileColumns ? { roughness: 0.34, tileColumns, roughnessMap: relief ?? null } : {}),
-      ...(!finish && relief ? { roughnessMap: relief, detail: "plaster" as const } : {}),
+      ...(!finish && relief
+        ? { roughnessMap: relief, detail: outside ? ("facade" as const) : ("plaster" as const) }
+        : {}),
     };
   };
 }

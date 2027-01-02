@@ -7,12 +7,15 @@ import {
   type Object3D,
 } from "three";
 import type { PlanPoint } from "../types";
-import { polygonSignedArea } from "../geometry";
+import { polygonCentroid, polygonSignedArea } from "../geometry";
+import { supportHull } from "./contact-slice";
 import type { itemContactFootprints } from "./contact-footprints";
-import type { createContactReceiverResolver } from "./contact-receivers";
+import { coplanar, type createContactReceiverResolver } from "./contact-receivers";
 
 type Face = readonly [PlanPoint, PlanPoint, PlanPoint];
-export const maxContactSpread = 0.08;
+export const maxContactSpread = 0.45;
+const footSpread = 0.08;
+const outdoorSurface = /^(?:ground-zone-|platform-finish-|diorama-ground$)/;
 
 function edgeSide(a: PlanPoint, b: PlanPoint, p: PlanPoint) {
   return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
@@ -60,7 +63,8 @@ export function projectItemContacts(
   receiverFor: ReturnType<typeof createContactReceiverResolver>,
 ): ContactPatch[] {
   const patches: ContactPatch[] = [];
-  for (const { polygon, bottomY } of footprints) {
+  let support: { owner: Object3D; y: number } | undefined;
+  function project(polygon: PlanPoint[], bottomY: number, diffuse = false) {
     const xs = polygon.map(([x]) => x),
       zs = polygon.map(([, z]) => z);
     const minX = Math.min(...xs),
@@ -68,12 +72,21 @@ export function projectItemContacts(
       minZ = Math.min(...zs),
       maxZ = Math.max(...zs);
     const width = Math.min(maxX - minX, maxZ - minZ);
-    const spread = Math.min(maxContactSpread, 0.024 + width * 0.42);
+    const spread = diffuse
+      ? Math.min(maxContactSpread, 0.15 + Math.sqrt(polygonSignedArea(polygon)) * 0.54)
+      : Math.min(footSpread, 0.024 + width * 0.42);
     const receiver = receiverFor(item, polygon, bottomY, spread);
-    if (!receiver) continue;
+    if (!receiver) return;
+    if (!patches.length) support = receiver;
+    else if (
+      support &&
+      (support.owner !== receiver.owner || Math.abs(support.y - receiver.y) > coplanar)
+    )
+      support = undefined;
+    if (diffuse && !support) return;
     const gap = Math.max(0, bottomY - receiver.y - 0.002);
-    const opacity = 0.61 * Math.max(0, 1 - gap / 0.025);
-    if (!opacity) continue;
+    const opacity = (diffuse ? 0.41 : 0.61) * Math.max(0, 1 - gap / 0.025);
+    if (!opacity) return;
     const outline = polygonSignedArea(polygon) < 0 ? [...polygon].reverse() : polygon;
     const quad: PlanPoint[] = [
       [minX - spread, minZ - spread],
@@ -87,6 +100,19 @@ export function projectItemContacts(
     if (polygons.length)
       patches.push({ outline, polygons, y: receiver.y + 0.00035, spread, opacity });
   }
+  for (const { polygon, bottomY } of footprints) project(polygon, bottomY);
+  // Outdoors there is no indoor ambient volume under raised seats. Keep the
+  // crisp soles and fill between them only on a single, level terrace or path.
+  if (!support || !outdoorSurface.test(support.owner.name) || patches.length !== footprints.length)
+    return patches;
+  const hull = supportHull(footprints.flatMap((foot) => foot.polygon));
+  const area = polygonSignedArea(hull);
+  // Skip small hardware and large open structures, such as pergolas.
+  if (area < 0.018 || area > 3.5) return patches;
+  const [cx, cz] = polygonCentroid(hull);
+  if (hull.some(([x, z]) => Math.hypot(x - cx, z - cz) > 1.65)) return patches;
+  const inset = hull.map(([x, z]): PlanPoint => [cx + 0.84 * (x - cx), cz + 0.84 * (z - cz)]);
+  project(inset, footprints[0].bottomY, true);
   return patches;
 }
 

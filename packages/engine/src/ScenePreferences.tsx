@@ -1,6 +1,7 @@
 import { usePlanetMode, setPlanetMode } from "./landscapes/planet-mode";
 import { useState } from "react";
 import { useSceneStyle, setSceneStyle } from "./scene-style";
+import { useGraphicsQuality, setGraphicsQuality } from "./graphics-quality";
 import { useMeasurementUnits, setMeasurementUnits } from "./measurement-units";
 import {
   loadInvertYAxis,
@@ -35,6 +36,7 @@ export function ScenePreferences({
   const planetMode = usePlanetMode(homeId ?? "");
   const units = useMeasurementUnits();
   const sceneStyle = useSceneStyle();
+  const graphics = useGraphicsQuality();
   const [overlayPreferences, setOverlayPreferences] = useState(loadOverlayPreferences);
   const [inverted, setInverted] = useState(loadInvertYAxis);
   const [lightingMode, setLightingMode] = useState(loadLightingMode);
@@ -107,6 +109,28 @@ export function ScenePreferences({
             </fieldset>
             <p className="walk-preferences__hint">
               Sims uses faceted models, a richer palette and stronger lighting. Saved on this
+              device.
+            </p>
+          </div>
+          <div className="walk-preferences__group">
+            <h3>Graphics quality</h3>
+            <fieldset className="walk-preferences__choices">
+              <legend>Graphics quality</legend>
+              {(["auto", "low"] as const).map((quality) => (
+                <label key={quality}>
+                  <input
+                    type="radio"
+                    name="graphics-quality"
+                    value={quality}
+                    checked={quality === graphics}
+                    onChange={() => setGraphicsQuality(quality)}
+                  />
+                  <span>{quality === "auto" ? "Auto" : "Low"}</span>
+                </label>
+              ))}
+            </fieldset>
+            <p className="walk-preferences__hint">
+              Low reduces resolution and foliage detail for smoother Orbit and Walk views on this
               device.
             </p>
           </div>

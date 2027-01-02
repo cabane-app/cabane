@@ -139,6 +139,21 @@ export const finishResponse = /* glsl */ `
     if (cabaneDetail) reflectedLight.indirectDiffuse+=vec3(.92,.958,1.)*(.25*cabaneGrazing*day+windowSpec);
   #elif defined(CABANE_TERRACOTTA)
     if (cabaneDetail) reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.09*windowSpec+.035*day*cabaneGrazing);
+  #elif defined(CABANE_TREE_BARK)
+    // Warm ground bounce softens the cold sky tint in the bark furrows.
+    reflectedLight.indirectDiffuse *= 1. + day*vec3(1.59,1.07,.62);
+  #elif defined(CABANE_LEAF) && defined(USE_MAP) && NUM_DIR_LIGHTS == 1
+    // At the end of the light loop directLight contains the shadowed sun.
+    // Thin leaves pass warm light through their backs and reflect a soft
+    // glint along the fold. Use the existing scan to spare the woody stem.
+    vec3 sun = directLight.color * RECIPROCAL_PI;
+    float back = saturate(.18 - .88*dot(normal,directLight.direction));
+    float through = saturate(-dot(geometryViewDir,directLight.direction));
+    float green = smoothstep(.015,.16,sampledDiffuseColor.g - .75*sampledDiffuseColor.r);
+    vec3 transmitted = diffuseColor.rgb * vec3(1.86,1.35,.61) * back * (.53+1.65*through*through);
+    float sheen = smoothstep(.79,.99,dot(reflect(-geometryViewDir,normal),directLight.direction));
+    reflectedLight.directDiffuse += sun * green * (transmitted + .082*sheen);
+    reflectedLight.indirectDiffuse *= 1. + day * green * vec3(1.28,.78,.42);
   #elif defined(CABANE_LEAF)
     if (cabaneDetail) reflectedLight.indirectDiffuse+=vec3(1.)*(.31*windowSpec+.08*day*cabaneGrazing);
   #endif

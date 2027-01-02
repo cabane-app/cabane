@@ -54,7 +54,9 @@ export const DioramaGround = memo(function DioramaGround({
   const centerZ = authored?.centerZ ?? terrain?.centerZ ?? frame?.centerZ ?? requestedCenterZ;
   const width = authored?.width ?? terrain?.size ?? frame?.width ?? requestedSize;
   const depth = authored?.depth ?? terrain?.size ?? frame?.depth ?? requestedSize;
-  const { inset, radius, lawnRadius } = groundEdgeProfile(width, depth, authored?.margins);
+  const { inset: rim, radius, lawnRadius } = groundEdgeProfile(width, depth, authored?.margins);
+  // Cover the pale display-board rim where the two turf meshes meet at a distance.
+  const inset = countryside ? 0 : rim;
   const grounds = useGraphicsFeature("grounds");
   const natural = useContext(SceneStyleContext) === "default" && grounds;
   const turf = useScannedFinish("ground-cover", "grounds");

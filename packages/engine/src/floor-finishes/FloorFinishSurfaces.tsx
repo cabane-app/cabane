@@ -8,7 +8,8 @@ import { useCabaneDom } from "./../CabaneDom";
 import { useHoveredRoom, useRoomHoverTarget, useRoomHoverEnabled } from "../room-status/RoomHover";
 import { useStairSurfaceApertures } from "../stairs/surface-apertures";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { CountryLawnContext, CountryTurf } from "../landscapes/CountryTurf";
 import { DoubleSide, type Mesh, type Texture } from "three";
 import { ToonMaterial } from "../rendering";
 import { useScannedFinish } from "../scanned-finishes";
@@ -70,6 +71,7 @@ function FinishSurface({
   const preset = finish.kind === "preset" ? floorFinishPreset(finish.preset) : null;
   const repeatMeters = preset?.repeatMeters ?? 1;
   const lawn = variant === "scene" && finish.kind === "grass";
+  const countryLawn = useContext(CountryLawnContext) && lawn && cutPools;
   const terrain = useTerrainSurface();
   const groundTerrain =
     cutPools && variant === "scene" && floor.id === terrain?.floorId ? terrain : null;
@@ -119,7 +121,7 @@ function FinishSurface({
   const grain =
     Boolean(tileColumns) || detail === "earth" || detail === "mineral" || detail === "plaster";
   const scan = useScannedFinish(
-    lawn ? "ground-cover" : solid ? "painted-plaster" : scanId,
+    lawn && !countryLawn ? "ground-cover" : solid ? "painted-plaster" : scanId,
     lawn ? "grounds" : "finishes",
   );
   const relief = useScannedFinish(
@@ -257,6 +259,15 @@ function FinishSurface({
         side={DoubleSide}
         polygonOffset={layer > 0}
         polygonOffsetFactor={-layer}
+        polygonOffsetUnits={-layer}
+      />
+    ) : countryLawn ? (
+      <CountryTurf
+        color={color}
+        aoMap={wallContact}
+        side={DoubleSide}
+        polygonOffset={layer > 0}
+        polygonOffsetFactor={slopeBias}
         polygonOffsetUnits={-layer}
       />
     ) : (

@@ -16,7 +16,7 @@ export function plantingMask(
     depth = Math.max(lot.depth + 52, 2.1 * radius);
   const left = lot.centerX - width / 2,
     top = lot.centerZ - depth / 2;
-  const density = layout.beds.length ? 5 : 3;
+  const density = layout.beds.length || plot.site?.edges.length ? 5 : 3;
   const w = Math.max(32, Math.min(704, Math.ceil(width * density))),
     h = Math.max(32, Math.min(704, Math.ceil(depth * density)));
   const pixels = new Uint8Array(w * h * 4);
@@ -40,8 +40,32 @@ export function plantingMask(
       }
     }
   }
-  for (const d of layout.drifts) footprint(d.x, d.z, d.rx * 1.12, d.rz * 1.12, 0, 0.72);
+  for (const d of layout.drifts) footprint(d.x, d.z, d.rx * 1.12, d.rz * 1.12, 0, d.cover ?? 0.72);
   for (const [x, z] of layout.beds) footprint(x, z, 0.85, 0.85, 3, 1);
+  // Fine contacts live in the existing mask. Stamp along actual walls and
+  // hedges and pool rims, including sides facing away from the property.
+  for (const { from, to, offset, out, pool } of plot.site?.edges ?? []) {
+    const dx = to[0] - from[0],
+      dz = to[1] - from[1];
+    const steps = Math.max(1, Math.min(1024, Math.ceil(Math.hypot(dx, dz) / 0.24)));
+    const shade = offset + (pool === "flush" ? 0.24 : out ? 0.39 : 0.62);
+    for (let i = 0; i <= steps; i++) {
+      const x = from[0] + (dx * i) / steps - plot.surveyX,
+        z = from[1] + (dz * i) / steps - plot.surveyZ;
+      footprint(x, z, shade, shade, 1, out || pool === "flush" ? 0.52 : 0.92);
+      if (!out && !pool) footprint(x, z, shade * 1.4, shade * 1.4, 0, 0.55);
+    }
+  }
+  for (const { at, radius } of plot.site?.canopies ?? []) {
+    const x = at[0] - plot.surveyX,
+      z = at[1] - plot.surveyZ;
+    footprint(x, z, radius * 1.3, radius * 1.25, 2, 0.65);
+    footprint(x, z, 0.64 + radius * 0.26, 0.57 + radius * 0.26, 1, 1);
+    footprint(x, z, radius * 1.12, radius * 0.97, 0, 0.86);
+  }
+  for (const p of [...layout.ferns, ...layout.sedges, ...layout.rosettes]) {
+    footprint(p.x, p.z, 0.14 + p.size * 0.42, 0.15 + p.size * 0.45, 1, 0.62);
+  }
   const trees = layout.trees;
   for (const tree of trees) {
     footprint(tree.x, tree.z, tree.size * 0.65, tree.size * 0.55, 2, 0.89);

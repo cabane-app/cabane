@@ -22,7 +22,7 @@ export function plantMaterial(
   light: GardenLight,
   foliage: boolean,
   distant: boolean,
-  lowCover = false,
+  lowCover: boolean | "meadow" = false,
   lod?: PlantLod,
 ) {
   // Slender blades and small horizon crowns only need diffuse light. Nearby
@@ -52,6 +52,15 @@ export function plantMaterial(
       float tip=clamp(position.y*${lowCover ? "3.2" : "1."},0.,1.);
       float gust=sin(stem.x*.18+stem.y*.09+gardenTime*1.72)+.34*sin(stem.y*.39+gardenTime*2.61+position.y*5.);
       transformed.xz+=vec2(.012,.006)*gust*tip*tip;
+      #ifdef USE_INSTANCING_COLOR
+        ${
+          lowCover
+            ? `float leaf=clamp(position.y*4.9,0.,1.);
+             vColor.rgb*=mix(vec3(.58,.69,.66),vec3(1.69,1.56,1.18),leaf);`
+            : `float crown=clamp(position.y*1.15,0.,1.);
+             vColor.rgb*=mix(vec3(.68,.77,.78),vec3(1.29,1.23,1.05),crown);`
+        }
+      #endif
     `,
       );
     shader.vertexShader = shader.vertexShader.replace(
@@ -133,8 +142,53 @@ export function plantMaterial(
         "#include <normal_fragment_begin>",
         `#include <normal_fragment_begin>
         vec3 skyUp=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));
-        normal=normalize(normal*.34+skyUp*.89);`,
+        normal=normalize(normal*${lowCover === "meadow" ? ".23" : ".39"}+skyUp*.89);`,
       );
+      // Only blades lit by the sun catch its warm glint. Reuse the direct
+      // light already attenuated by the shadow map, including at dusk.
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `#if NUM_DIR_LIGHTS > 0
+          float facingSun=max(0.,-dot(normalize(vViewPosition),directionalLights[0].direction));
+          // The back of a blade still transmits sunlight when its card is
+          // nearly perpendicular to the key. Retain the actual shadow.
+          vec3 beam = diffuseColor.rgb*directLight.color*RECIPROCAL_PI;
+          outgoingLight += (reflectedLight.directDiffuse*.28+beam*.26)
+            * vec3(1.22,1.,.52)*facingSun*facingSun;
+        #endif
+        #include <opaque_fragment>`,
+      );
+    }
+    if (lowCover === "meadow") {
+      // The bottom half of the botanical atlas contains the flowering stems.
+      // Tint only their bright petals. Nearby stems bloom in the same colour.
+      shader.vertexShader =
+        "varying vec3 petalTint;\n" +
+        shader.vertexShader.replace(
+          "#include <project_vertex>",
+          `#include <project_vertex>
+        #ifdef USE_INSTANCING_COLOR
+          float cropped=1.-smoothstep(.24,.57,length(instanceMatrix[1].xyz));
+          vColor.rgb*=mix(vec3(1.),vec3(1.29,1.38,1.22),cropped);
+        #endif
+        float bank=sin(dot(stem,vec2(.69,.78)))+.63*sin(dot(stem,vec2(-.83,1.24)));
+        petalTint=mix(vec3(1.3,1.04,.83),vec3(1.48,.24,.31),smoothstep(.12,.79,bank));
+        petalTint=mix(petalTint,vec3(.69,.46,1.24),smoothstep(.58,1.07,-bank));`,
+        );
+      shader.fragmentShader =
+        "varying vec3 petalTint;\n" +
+        shader.fragmentShader.replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+        #ifdef USE_MAP
+          float blade=step(.5,vMapUv.y);
+          float flower=(1.-blade)*smoothstep(.22,.58,min(diffuseColor.r,diffuseColor.g));
+          // The atlas carries its own dense interior shade. Recover the
+          // colour of fine blades before applying the live garden lighting.
+          diffuseColor.rgb+=blade*vec3(.086,.119,.052);
+          diffuseColor.rgb*=mix(vec3(1.),petalTint,flower);
+        #endif`,
+        );
     }
     if (foliage && !lowCover) {
       // Leaves transmit warm light when viewed against the sun. Keep bark

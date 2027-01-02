@@ -10,11 +10,12 @@ export function TreeBark({ maps, fluted = false }: { maps: GardenMaps; fluted?: 
   return (
     <ToonMaterial
       key={`${bark?.id}-${normal?.id}`}
-      color={fluted ? (bark ? [1.5, 1.72, 1.89] : "white") : bark ? "#cbb89e" : "#896547"}
+      color={fluted ? (bark ? [1.38, 1.97, 2.85] : "white") : bark ? "#cbb89e" : "#896547"}
+      defines={bark ? { CABANE_TREE_BARK: 1 } : {}}
       vertexColors={fluted}
       map={bark ?? null}
       normalMap={normal ?? null}
-      normalScale={[0.64, 0.64]}
+      normalScale={[0.49, 0.49]}
     />
   );
 }
@@ -24,6 +25,7 @@ export function GardenLeaves({ maps, tint }: { maps: GardenMaps; tint: string })
   return (
     <ToonMaterial
       key={leaves?.id ?? "plain"}
+      finish={leaves ? "leaf" : undefined}
       vertexColors
       side={DoubleSide}
       map={leaves ?? null}

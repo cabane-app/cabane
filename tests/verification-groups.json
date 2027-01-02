@@ -171,6 +171,9 @@
     "tests": [
       "camera-stream.test.mjs",
       "country-planet.test.mjs",
+      "graphics-quality.test.mjs",
+      "plant-instances.test.mjs",
+      "planet-mode.test.mjs",
       "command-scheduler.test.mjs",
       "connect-action-bar.test.mjs",
       "connect-sign-in.test.mjs",

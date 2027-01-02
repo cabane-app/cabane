@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { useCoarsePointer } from "../scene-input-preferences";
+import { useGraphicsQuality } from "../graphics-quality";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF, useTexture } from "@react-three/drei";
 import {
@@ -95,8 +96,9 @@ export function GardenPlanting({
   wind: boolean;
 }) {
   const touch = useCoarsePointer();
+  const low = useGraphicsQuality() === "low";
   // Match the projected size used by CPU cell culling and the shader's crossfade.
-  const detailScale = touch ? 0.76 : 1;
+  const detailScale = low ? 0.64 : touch ? 0.76 : 1;
   const light = useMemo<GardenLight>(
     () => ({
       breeze: { value: 0 },
@@ -148,7 +150,7 @@ export function GardenPlanting({
       alphaTest: 0.24,
     });
     source.color.setRGB(1.28, 1.36, 1.13);
-    const material = plantMaterial(source, light, true, false, true);
+    const material = plantMaterial(source, light, true, false, "meadow");
     source.dispose();
     return material;
   }, [meadowMap, light]);
@@ -165,6 +167,7 @@ export function GardenPlanting({
       <Shelter.Provider value={shelterAt}>
         <group name="garden-planting">
           <WoodyPlanting
+            low={low}
             nodes={assets.nodes}
             layout={layout}
             planet={planet}
@@ -172,6 +175,7 @@ export function GardenPlanting({
             walkMode={walkMode}
           />
           <RidgeFirs
+            low={low}
             map={assets.firMap}
             plants={layout.firs}
             planet={planet}
@@ -196,7 +200,7 @@ export function GardenPlanting({
                 plants={layout[kind]}
                 planet={planet}
                 material={meadowMaterial}
-                detailPixels={kind === "grasses" ? 66 : 39}
+                detailPixels={kind === "grasses" ? (walkMode ? 66 : 48) : walkMode ? 39 : 31}
                 castShadow={false}
               />
             ))}
@@ -226,54 +230,70 @@ export function GardenPlanting({
 }
 
 function RidgeFirs({
+  low,
   map,
   plants,
   planet,
   light,
   walkMode,
 }: {
+  low: boolean;
   map: Texture;
   plants: Layout["firs"];
   planet: CountryPlanet;
   light: GardenLight;
   walkMode: boolean;
 }) {
-  const geometry = useMemo(() => [ridgeFir(), ridgeFir(true)], []);
-  const materials = useMemo(() => {
+  const batches = useMemo(() => {
     map.colorSpace = SRGBColorSpace;
     const source = new MeshStandardMaterial({ map, side: DoubleSide, vertexColors: true });
     // Preserve the coverage of fine needles as they collapse into the last mip levels.
-    const materials = [0.29, 0.13].map((alphaTest, i) => {
-      source.alphaTest = alphaTest;
-      return plantMaterial(source, light, false, true, false, walkMode ? firLods[i] : undefined);
+    const levels = (low ? [firLods[1]] : firLods).map((level) => {
+      const lod = low ? undefined : level;
+      source.alphaTest = level.near ? 0.29 : 0.13;
+      return {
+        geometry: ridgeFir(!level.near),
+        material: plantMaterial(source, light, false, true, false, walkMode ? lod : undefined),
+        lod,
+        name: level.near ? "garden-ridge-firs" : "garden-ridge-firs-mid",
+      };
     });
     source.dispose();
-    return materials;
-  }, [map, light, walkMode]);
-  useEffect(() => () => geometry.forEach((shape) => shape.dispose()), [geometry]);
-  useEffect(() => () => materials.forEach((material) => material.dispose()), [materials]);
-  return geometry.map((shape, i) => (
+    return levels;
+  }, [map, light, walkMode, low]);
+  useEffect(
+    () => () => {
+      for (const { geometry, material } of batches) {
+        geometry.dispose();
+        material.dispose();
+      }
+    },
+    [batches],
+  );
+  return batches.map(({ name, geometry, material, lod }) => (
     <PlantInstances
-      key={i}
-      name={i ? "garden-ridge-firs-mid" : "garden-ridge-firs"}
-      geometry={shape}
-      material={materials[i]}
+      key={name}
+      name={name}
+      geometry={geometry}
+      material={material}
       plants={plants}
       planet={planet}
       distant
       castShadow={false}
-      lod={firLods[i]}
+      lod={lod}
     />
   ));
 }
 
 function WoodyPlanting({
+  low,
   nodes,
   layout,
   planet,
   light,
   walkMode,
 }: {
+  low: boolean;
   nodes: GardenPlantingAssets["nodes"];
   layout: Layout;
   planet: CountryPlanet;
@@ -300,13 +320,15 @@ function WoodyPlanting({
           const mesh = nodes[kind + "-" + part] as Mesh<BufferGeometry, MeshStandardMaterial>;
           const distant = kind.startsWith("distant");
           const mid = (nodes[kind + "-" + part + "-mid"] as Mesh | undefined)?.geometry;
-          // In Orbit only one level is visible, so both levels can reuse the original shader.
+          // Low keeps the same silhouettes and shadow casters, without the near
+          // geometry or either half of the two-mesh Walk transition.
+          const paired = mid && !low;
           const shared =
-            walkMode && mid
+            walkMode && paired
               ? null
               : plantMaterial(mesh.material, light, part === "leaves", distant);
-          return (mid ? [mesh.geometry, mid] : [mesh.geometry]).map((geometry, i) => {
-            const lod = mid ? { near: i === 0, pixels: 64 } : undefined;
+          return (paired ? [mesh.geometry, mid] : [mid ?? mesh.geometry]).map((geometry, i) => {
+            const lod = paired ? { near: i === 0, pixels: 64 } : undefined;
             return {
               kind,
               part,
@@ -320,7 +342,7 @@ function WoodyPlanting({
           });
         }),
       ),
-    [nodes, light, walkMode],
+    [nodes, light, walkMode, low],
   );
   useEffect(
     () => () => {

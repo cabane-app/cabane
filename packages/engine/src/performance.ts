@@ -1,3 +1,5 @@
+import type { GraphicsQuality } from "./graphics-quality";
+
 export interface SceneRenderingQuality {
   dpr: [minimum: number, maximum: number];
   shadowMapSize: 1024 | 2048;
@@ -8,7 +10,13 @@ export const sceneRenderingQuality = (
   coarsePointer: boolean,
   walkMode: boolean,
   qualityTier: 0 | 1 | 2,
+  preference: GraphicsQuality = "auto",
 ): SceneRenderingQuality => {
+  if (preference === "low") {
+    // Drop the four-sample HDR buffer. Keep touch Walk's adaptive downshifts.
+    const cap = walkMode && coarsePointer ? [0.75, 0.85, 1][qualityTier] : 1;
+    return { dpr: [0.75, cap], shadowMapSize: 1024, antialias: false };
+  }
   if (!coarsePointer) {
     return { dpr: [1.25, 2], shadowMapSize: 2048, antialias: true };
   }
@@ -27,6 +35,6 @@ export const sceneRenderingQuality = (
 export const foregroundRenderingDpr = (
   quality: SceneRenderingQuality,
 ): [minimum: number, maximum: number] => [
-  Math.max(1, quality.dpr[0]),
-  Math.max(1.25, quality.dpr[1]),
+  Math.min(quality.dpr[1], Math.max(1, quality.dpr[0])),
+  quality.dpr[1],
 ];

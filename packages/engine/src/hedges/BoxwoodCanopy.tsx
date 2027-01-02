@@ -103,7 +103,7 @@ export function BoxwoodCanopy({
         <ArchitecturalMaterial
           key={leaves ? "leaves" : "solid"}
           feature="grounds"
-          color={leaves ? "#ffffff" : "#536343"}
+          color={leaves ? [1.71, 1.46, 1.22] : "#536343"}
           map={leaves ?? null}
           vertexColors
           roughness={0.96}
@@ -112,6 +112,7 @@ export function BoxwoodCanopy({
       <mesh name="boxwood-sprays" geometry={shoots} visible={!!sprays} receiveShadow>
         <meshStandardMaterial
           key={sprays ? "sprays" : "loading"}
+          defines={{ CABANE_LEAF: 1 }}
           map={sprays ?? null}
           vertexColors
           alphaTest={0.35}

@@ -9,7 +9,7 @@ import { GROUND_ELEVATION_METERS } from "../ground-elevation";
 
 import { homeGroundFrame } from "../architecture-scene/diorama-frame";
 import { createTerrainSurface } from "../terrain/terrain-surface";
-import { windowBorders } from "./window-borders";
+import { gardenSite } from "./garden-site";
 
 const Countryside = lazy(() =>
   import("./RuralLandscape").then((module) => ({ default: module.Countryside })),
@@ -59,8 +59,11 @@ export function HomeLandscape({
     const span = lot ? Math.max(lot.width, lot.depth) : Math.max(maxX - minX, maxZ - minZ) + 7;
     // Anchor the treeline to the home so resizing the lawn keeps the scenery in place.
     const surveyScale = Math.max(0.48, (Math.max(maxX - minX, maxZ - minZ) + 5) / 49);
+    const terrain = !apartment
+      ? createTerrainSurface(manifest.home.terrain, manifest.floors)
+      : null;
     return {
-      borders: windowBorders(manifest, devices),
+      site: gardenSite(manifest, devices, plantingLot, terrain),
       plantingLot: plantingLot ?? {
         centerX: (minX + maxX) / 2,
         centerZ: (minZ + maxZ) / 2,
@@ -73,7 +76,7 @@ export function HomeLandscape({
       groundColor: manifest.home.palette.ground,
       width: lot?.width ?? span,
       depth: lot?.depth ?? span,
-      terrain: !apartment ? createTerrainSurface(manifest.home.terrain, manifest.floors) : null,
+      terrain,
       x: lot?.centerX ?? (minX + maxX) / 2,
       z: lot?.centerZ ?? (minZ + maxZ) / 2,
       y: base - apartment + GROUND_ELEVATION_METERS,

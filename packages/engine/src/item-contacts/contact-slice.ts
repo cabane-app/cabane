@@ -24,11 +24,11 @@ function convexHull(points: Point[]) {
 
 // Keep actual extreme vertices. A densely rounded corner must not displace
 // the important straight sides when reducing an imported perimeter.
-function limitHull(hull: Point[]) {
-  if (hull.length <= 32) return hull;
+function limitHull(hull: Point[], count = 32) {
+  if (hull.length <= count) return hull;
   const selected = new Set<number>();
-  for (let i = 0; i < 32; i++) {
-    const angle = (i * Math.PI) / 16;
+  for (let i = 0; i < count; i++) {
+    const angle = (i * 2 * Math.PI) / count;
     const x = Math.cos(angle),
       z = Math.sin(angle);
     let best = -Infinity,
@@ -43,6 +43,11 @@ function limitHull(hull: Point[]) {
     selected.add(index);
   }
   return hull.filter((_, i) => selected.has(i));
+}
+
+// The broad shadow needs only a few extremes, even for rounded feet.
+export function supportHull(points: Point[]) {
+  return limitHull(convexHull(points), 8);
 }
 
 /** Weld the clipped triangles at UV/material seams, retaining discrete feet. */

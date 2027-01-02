@@ -281,6 +281,45 @@ await withModules(async (load) => {
     }
   });
 
+  test("an exterior soffit projects a shadow without moving the flat roof plane", () => {
+    const floor = makeFloor([rectangle(0, 0, 6, 6)]);
+    floor.walls = floor.footprint.map((from, i, points) => ({
+      from,
+      to: points[(i + 1) % points.length],
+      id: "wall-" + i,
+      classification: "exterior",
+      heightMeters: 2.5,
+      thicknessMeters: 0.2,
+    }));
+    const settings = { ...DEFAULT_ROOF_SETTINGS, direction: "flat" };
+    const compact = buildRoofGeometries([floor], settings);
+    const detailed = buildRoofGeometries([floor], settings, undefined, undefined, true);
+    const mat = new MeshBasicMaterial({ side: DoubleSide });
+    try {
+      const shade = (roof, z) =>
+        new Raycaster(new Vector3(3, 1, z), new Vector3(0, 1, 0)).intersectObject(
+          new Mesh(roof.edges, mat),
+        );
+      assert.equal(shade(compact, -0.22).length, 0);
+      assert.ok(shade(detailed, -0.22).length > 0);
+      assert.equal(shade(detailed, -0.32).length, 0);
+      assert.deepEqual(
+        detailed.top.attributes.position.array,
+        compact.top.attributes.position.array,
+      );
+      assert.equal(
+        detailed.edges.attributes.position.count,
+        compact.edges.attributes.position.count,
+      );
+    } finally {
+      mat.dispose();
+      for (const roof of [compact, detailed]) {
+        roof.top.dispose();
+        roof.edges.dispose();
+        roof.infill.dispose();
+      }
+    }
+  });
   test("preserves L-shaped outlines, detached components, and open courtyard holes", () => {
     const l = makeFloor([
       [

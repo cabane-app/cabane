@@ -19,10 +19,13 @@ import {
   Color,
   DepthTexture,
   HalfFloatType,
+  Matrix4,
   NearestFilter,
   ShaderMaterial,
   Vector2,
+  Vector3,
   WebGLRenderTarget,
+  type DirectionalLight,
   type PerspectiveCamera,
 } from "three";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
@@ -76,6 +79,12 @@ function SceneContourPass({
         simsStyle: { value: false },
         studioLighting: { value: false },
         contactShading: { value: false },
+        lightContacts: { value: !antialias },
+        airStrength: { value: 0 },
+        sunInView: { value: new Vector3() },
+        rayScale: { value: new Vector2() },
+        viewToShadow: { value: new Matrix4() },
+        sunDepth: { value: null },
         pixelScale: { value: 1 },
         inkStrength: { value: 0.72 },
         beauty: { value: target.texture },
@@ -194,6 +203,39 @@ function SceneContourPass({
         size.x,
         size.y,
       );
+      // Reconstruct perspective rays after the main camera's matrices are
+      // current. Use the same animated direction as the countryside sky.
+      const sun =
+        studioLighting && style === "default" && completePlanetScenes.has(scene)
+          ? scene.children.find(
+              (o): o is DirectionalLight =>
+                (o as DirectionalLight).isDirectionalLight && o.castShadow,
+            )
+          : undefined;
+      // Only full-size PCF maps have enough resolution for the shaft samples.
+      // A comparison sampler must have a matching texture even in Orbit.
+      const map = sun?.shadow.map;
+      const depth = antialias && map && map.width >= 2048 ? map.depthTexture : null;
+      const sampleSun = depth?.compareFunction != null;
+      if (!!material.defines.GARDEN_SHAFTS !== sampleSun) {
+        material.defines.GARDEN_SHAFTS = sampleSun;
+        material.needsUpdate = true;
+      }
+      material.uniforms.sunDepth.value = sampleSun ? depth : null;
+      material.uniforms.airStrength.value = 0;
+      if (lens.isPerspectiveCamera && sun) {
+        material.uniforms.airStrength.value = Math.min(1, sun.intensity / 3.2);
+        const inverse = lens.projectionMatrixInverse.elements;
+        (material.uniforms.rayScale.value as Vector2).set(inverse[0], inverse[5]);
+        (material.uniforms.sunInView.value as Vector3)
+          .subVectors(sun.position, sun.target.position)
+          .transformDirection(lens.matrixWorldInverse);
+        if (sampleSun)
+          (material.uniforms.viewToShadow.value as Matrix4).multiplyMatrices(
+            sun.shadow.matrix,
+            lens.matrixWorld,
+          );
+      }
       gl.setRenderTarget(previousTarget);
       quad.render(gl);
     } catch (error) {

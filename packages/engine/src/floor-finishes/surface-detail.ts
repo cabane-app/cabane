@@ -118,16 +118,40 @@ function floorScan(profile: "limestone" | "boards" | "parquet") {
 
 // The neutral plaster scan packs a pair of height slopes around its luminance.
 // Change their scale and weight for rough clay, smooth paint and loose soil.
-function grainProfile(strength: number, scale: number) {
+function grainProfile(strength: number, scale: number, facade = false) {
   const onBeforeCompile: MeshStandardMaterial["onBeforeCompile"] = (shader) => {
+    if (facade) {
+      shader.vertexShader =
+        "attribute float facade; varying float vFacade;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n vFacade = facade;",
+        );
+      shader.fragmentShader = "varying float vFacade;\n" + shader.fragmentShader;
+    }
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <roughnessmap_fragment>",
         /* glsl */ `
       vec3 plaster = texture2D(roughnessMap,vRoughnessMapUv*${scale}).rgb;
       float shade = dot(plaster,vec3(.2126,.7152,.0722));
+      float grainStrength = ${strength};
+      float reliefStrength = ${strength};
+      ${
+        facade
+          ? /* glsl */ `
+      // The exterior and interior share the same packed scan. Warm the lime
+      // slightly and deepen its relief without changing the reverse face.
+      float stucco = abs(vFacade);
+      grainStrength += .135 * stucco;
+      reliefStrength += .26 * stucco;
+      float contact = max(0.,vFacade) * (1.-smoothstep(-.075,.33,vRoughnessMapUv.y));
+      diffuseColor.rgb *= (1. + vec3(.005,-.002,-.018)*stucco) * (1. - .43*contact*contact);
+      `
+          : ""
+      }
       float roughnessFactor = min(1., roughness + .20*(shade-.5));
-      diffuseColor.rgb *= 1. + ${strength}*(shade-.5);
+      diffuseColor.rgb *= 1. + grainStrength*(shade-.5);
     `,
       )
       .replace(
@@ -136,11 +160,14 @@ function grainProfile(strength: number, scale: number) {
       #include <normal_fragment_begin>
       vec3 along = cross(viewMatrix[1].xyz,normal);
       if (dot(along,along)<.25) along = viewMatrix[0].xyz;
-      normal = normalize(normal + ${strength * 2} * ((plaster.r-shade)*along + (plaster.b-shade)*cross(normal,along)));
+      normal = normalize(normal + 2.*reliefStrength * ((plaster.r-shade)*along + (plaster.b-shade)*cross(normal,along)));
     `,
       );
   };
-  return { onBeforeCompile, customProgramCacheKey: () => `grain-${strength}-${scale}` };
+  return {
+    onBeforeCompile,
+    customProgramCacheKey: () => (facade ? "stucco" : `grain-${strength}-${scale}`),
+  };
 }
 
 // Keep the scale and registered normals of the garden scans. A broad,
@@ -165,6 +192,7 @@ export const surfaceDetail = {
   parquet: floorScan("parquet"),
   limestone: floorScan("limestone"),
   plaster: grainProfile(0.14, 0.85),
+  facade: grainProfile(0.14, 0.85, true),
   mineral: grainProfile(0.43, 0.64),
   earth: grainProfile(0.83, 1.63),
   garden: { onBeforeCompile: garden, customProgramCacheKey: () => "garden-finish" },

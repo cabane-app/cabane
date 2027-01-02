@@ -5,7 +5,7 @@ import {
   weatherSolarLighting,
   type WeatherAppearance,
 } from "./weather/weather-appearance";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Color, Object3D, Vector3, type DirectionalLight, type HemisphereLight } from "three";
 import { transitionSolarDirection } from "./solar-direction-transition";
@@ -89,10 +89,20 @@ export function SolarLighting({
   const transitioning = useRef(false);
   const { invalidate, scene } = useThree();
 
+  useLayoutEffect(() => {
+    // Three reads mapSize when allocating the target. Resize it in place so
+    // quality changes preserve the current sun, including an ongoing sunset.
+    const shadow = sunRef.current?.shadow;
+    if (!shadow) return;
+    shadow.map?.setSize(shadowMapSize, shadowMapSize);
+    // PCF needs a valid depth texture even when the sun is dark.
+    shadow.needsUpdate = true;
+    invalidate();
+  }, [invalidate, shadowMapSize]);
   useEffect(() => {
     transitioning.current = true;
     invalidate();
-  }, [invalidate, target, lightTarget, shadowMapSize]);
+  }, [invalidate, target, lightTarget]);
   useFrame((_, delta) => {
     const sun = sunRef.current;
     const hemisphere = hemisphereRef.current;
@@ -138,7 +148,7 @@ export function SolarLighting({
     const shadowsActive = sun.intensity > 0;
     if (sun.shadow.autoUpdate !== shadowsActive) {
       sun.shadow.autoUpdate = shadowsActive;
-      sun.shadow.needsUpdate = shadowsActive;
+      if (shadowsActive) sun.shadow.needsUpdate = true;
     }
   }, -1);
   return (
@@ -174,7 +184,6 @@ export function SolarLighting({
       />
       <primitive object={lightTarget} />
       <directionalLight
-        key={shadowMapSize}
         ref={sunRef}
         castShadow
         target={lightTarget}
@@ -186,11 +195,9 @@ export function SolarLighting({
         color={initial.current.sunColor}
         intensity={initial.current.sunIntensity}
         shadow-autoUpdate={initial.current.sunIntensity > 0}
-        // PCF shaders need a valid depth texture even when the sun starts dark.
-        shadow-needsUpdate={true}
         shadow-intensity={studio ? 0.95 : studioDaylight ? 0.77 : 0.62}
         shadow-radius={
-          studio ? (shadowMapSize / 1024) * (walkMode ? 0.72 : 1.2) : studioDaylight ? 3 : 2
+          studio ? (shadowMapSize / 1024) * (walkMode ? 1.1 : 1.48) : studioDaylight ? 3 : 2
         }
         shadow-mapSize-width={shadowMapSize}
         shadow-mapSize-height={shadowMapSize}

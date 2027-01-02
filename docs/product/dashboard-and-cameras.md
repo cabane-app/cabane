@@ -286,7 +286,11 @@ Browser pointer-lock loss or refusal pauses mouse input without changing views;
 clicking the scene resumes mouse control. Explicit walk-mode exit remains available.
 The Home menu opens Settings in the editor. Settings → Explore offers Invert Y axis
 for mouse and touch look controls, preserving its existing browser-local preference.
-Settings → Orbital view contains visual style, room overlays, lighting and weather.
+Settings → Orbital view contains visual style, graphics quality, room overlays,
+lighting and weather. **Graphics quality** applies to both Orbit and Walk across
+homes in the current browser. **Auto** is the default. **Low** reduces resolution
+and vegetation detail for slower devices. On an embedded dashboard without
+editor settings, the More options menu offers a **Low graphics quality** switch.
 The former Preferences dialog is removed.
 
 The More options menu uses aligned action rows for Switch workspace, Send feedback,

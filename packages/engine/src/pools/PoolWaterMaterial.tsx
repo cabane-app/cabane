@@ -82,11 +82,34 @@ const sunlight = /* glsl */ `
     // Gated by direct lighting so wave highlights die away in shade.
     vec3 halfWater = normalize(poolV + directionalLights[0].direction);
     float specular = max(0., dot(normal, halfWater));
-    float glitter = .76 * pow(specular, 94.) + 9. * pow(specular, 610.);
-    outgoingLight += reflectedLight.directDiffuse * ((.36 + 1.4 * transmission) * caustic + glitter);
+    float halo = pow(specular, 94.);
+    float glint = pow(specular, 610.);
+    vec3 glitter = reflectedLight.directDiffuse * (.76 * halo + 9. * glint);
+    outgoingLight += reflectedLight.directDiffuse * ((.36 + 1.4 * transmission) * caustic);
     float daylight = clamp(directionalLights[0].color.r / 2.8, 0., 1.);
     vec3 reflection = reflect(-poolV, normal) * mat3(viewMatrix);
     vec3 sky = mix(vec3(.74, .88, .98), vec3(.23, .53, .83), max(0., reflection.y));
+    #ifdef CABANE_INTERIOR
+    // At water level the canopy breaks the horizon into strips of light and
+    // shade. Reuse the windows' panorama in place of the open sky in Walk.
+    if (cabaneHasGrove) {
+      vec2 uv = vec2(.5 + atan(reflection.z, reflection.x) / 6.283185,
+                     .499 + .274 * asin(clamp(reflection.y, -.085, 1.)));
+      float blur = min(3.9, 1.65 + 22. * fwidth(reflection.y));
+      vec3 grove = textureLod(cabaneGrove, uv, blur).rgb;
+      sky = grove * vec3(.5, .67, .91) + vec3(.115, .155, .2) * smoothstep(.08, .38, grove.b);
+      float grazing = 1. - facingWater;
+      fresnel = mix(fresnel, .03 + .87 * grazing * grazing * grazing, daylight);
+      // The leading slope catches the sky. The curvature channel limits
+      // the white highlights to the narrow tips of the short waves.
+      float facet = smoothstep(.017, .097, reflection.y - facingWater);
+      float crest = smoothstep(.54, .75, .64 * swell.a + .36 * chop.a) * facet * chop.b;
+      float sun = reflectedLight.directDiffuse.g / max(.04, diffuseColor.g);
+      glint *= glint;
+      glitter = mix(glitter, vec3(1., .95, .86) * sun *
+                    (.17 * halo + 6.4 * glint * glint + .74 * crest * crest), daylight);
+    } else
+    #endif
     if (poolClouds) {
       vec2 uv = vec2(.57 + atan(reflection.z, reflection.x) / 6.283185,
                      .2 + .8 * asin(clamp(reflection.y, -.35, 1.)) / 1.570796);
@@ -95,7 +118,27 @@ const sunlight = /* glsl */ `
       dy.x -= round(dy.x);
       sky = textureGrad(poolSky, uv, dx, dy).rgb;
     }
-    outgoingLight = mix(outgoingLight, mix(vec3(.025, .04, .075), sky, daylight), fresnel);
+    vec3 reflectedSky = mix(vec3(.025, .04, .075), sky, daylight);
+    if (daylight < .32) {
+      // The daytime panorama supplies only the silhouette at night. Light
+      // comes from the actual sky fill, with no synthetic moon or sun glint.
+      float night = 1. - smoothstep(0., .32, daylight);
+      float openSky = smoothstep(.025, .55, sky.b);
+      float elevation = smoothstep(-.075, .44, reflection.y);
+      float facet = smoothstep(-.093, .107, reflection.y - facingWater);
+      vec3 nightSky = vec3(0.);
+      #if NUM_HEMI_LIGHTS > 0
+        nightSky = hemisphereLights[0].skyColor * (.012 + openSky * (.047 + .106 * elevation))
+                   * (.69 + .61 * facet);
+      #endif
+      reflectedSky = mix(reflectedSky, nightSky, night);
+      float grazing = 1. - facingWater;
+      fresnel = mix(fresnel, .13 + .65 * grazing * grazing, night);
+      glitter *= 1. - night;
+      outgoingLight *= 1. - night * (.33 - .25 * swell.a - .15 * chop.a);
+      diffuseColor.a = mix(diffuseColor.a, .97, .68 * night);
+    }
+    outgoingLight = mix(outgoingLight + glitter, reflectedSky, fresnel);
   #endif
 `;
 
@@ -154,7 +197,7 @@ export function PoolWaterMaterial({
       forceSinglePass
       depthWrite={false}
       onBeforeCompile={compile}
-      customProgramCacheKey={() => "pool-water-v2"}
+      customProgramCacheKey={() => "pool-water-v4"}
     />
   );
 }

@@ -1,6 +1,7 @@
 import type { FieldPlot } from "./country-survey";
 import { Vector3 } from "three";
 import type { CountryPlanet } from "./country-planet";
+import { plantParcel, plantReach, type PlantingDrift } from "./parcel-meadow";
 import { meadowEdge } from "./meadow";
 import { plantWindowBorders } from "./window-borders";
 import stems from "./assets/hedgerow-stems.json";
@@ -34,7 +35,7 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
     distant: [] as Plant[],
     firs: [] as Plant[],
     boughs: [] as Plant[],
-    drifts: [] as { x: number; z: number; rx: number; rz: number }[],
+    drifts: [] as PlantingDrift[],
   };
   const cx = lot.centerX - plot.surveyX,
     cz = lot.centerZ - plot.surveyZ;
@@ -144,7 +145,7 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
         const x = near.x + Math.cos(a) * r * (alongX ? 1.45 : 0.84);
         const z = near.z + Math.sin(a) * r * (alongX ? 0.84 : 1.45);
         if (clear(x, z) < 0.5) continue;
-        if (j < 4) garden.shrubs.push(plant(x, z, 0.42 + random() * 1.03, 1.2 + random() * 0.48));
+        if (j < 4) garden.shrubs.push(plant(x, z, 0.56 + random() * 1.54, 1.2 + random() * 0.48));
         else if (j < 8)
           garden.stones.push(plant(x, z, 0.14 + random() * 0.38, 0.95 + random() * 0.5));
         else if (j < 19 && damp) garden.ferns.push(plant(x, z, 0.42 + random() * 0.56));
@@ -182,8 +183,11 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
   const surface = new Vector3(),
     up = new Vector3(),
     biome = new Vector3();
-  garden.trees = garden.trees.filter(({ x, z }) => {
+  garden.trees = garden.trees.filter(({ x, z, size }) => {
     if (Math.hypot(x - cx, z - cz) > treeLimit) return false;
+    const trunk = size * 0.065 + 0.18;
+    if (plot.site && plot.site.clearance(x + plot.surveyX, z + plot.surveyZ, trunk) < trunk)
+      return false;
     planet.point(x, z, surface, up, biome);
     return biome.x < 0.4 || biome.y > 0.035;
   });
@@ -207,7 +211,8 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
         tone: understory(),
       };
       if (i < 4) garden.ferns.push(p);
-      else if (i === 4) garden.shrubs.push(p);
+      else if (i === 4)
+        garden.shrubs.push({ ...p, size: p.size * (clear(x, z) > 2.5 ? 1.68 : 1.06) });
       else if (i < 9) garden.rosettes.push(p);
       else garden.sedges.push(p);
     }
@@ -276,12 +281,6 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
       else garden.litter.push(p);
     }
   }
-  // Understory can extend past the last dry tree on a slope.
-  const dry = ({ x, z }: Plant) => {
-    if (clear(x, z) < 5) return true;
-    planet.point(x, z, surface, up, biome);
-    return biome.y > 0.018;
-  };
   for (const kind of [
     "grasses",
     "flowers",
@@ -293,7 +292,17 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
     "litter",
     "sedges",
   ] as const)
-    garden[kind] = garden[kind].filter(dry);
+    garden[kind] = garden[kind].filter((plant) => {
+      const { x, z } = plant;
+      const out = clear(x, z);
+      if (plot.site) {
+        const reach = plantReach(kind, plant);
+        if (plot.site.clearance(x + plot.surveyX, z + plot.surveyZ, reach) < reach) return false;
+      }
+      if (out < 5) return true;
+      planet.point(x, z, surface, up, biome);
+      return biome.y > 0.018;
+    });
   // Equal-area sites keep the far hemisphere sparse, with smaller trees on exposed ridges.
   const farRandom = gardenRandom(47113);
   // Short stands extend some groves down a slope. Keep the gaps between stands
@@ -376,5 +385,7 @@ export function gardenLayout(plot: FieldPlot, planet: CountryPlanet) {
       0.075 + 0.085 * farRandom(),
     );
   }
-  return { ...garden, beds: plantWindowBorders(garden, plot, gardenRandom(91751)) };
+  const beds = plantWindowBorders(garden, plot, gardenRandom(91751));
+  plantParcel(garden, plot, gardenRandom);
+  return { ...garden, beds };
 }

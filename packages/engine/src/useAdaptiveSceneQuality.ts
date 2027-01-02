@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useGraphicsQuality } from "./graphics-quality";
 import { foregroundRenderingDpr, sceneRenderingQuality } from "./performance";
 
 export function useAdaptiveSceneQuality(coarsePointer: boolean, walkMode: boolean) {
@@ -6,7 +7,8 @@ export function useAdaptiveSceneQuality(coarsePointer: boolean, walkMode: boolea
   const qualityPinned = useRef(false);
   const lastQualityDirection = useRef<"up" | "down" | null>(null);
   const qualityDirectionChanges = useRef(0);
-  const quality = sceneRenderingQuality(coarsePointer, walkMode, qualityTier);
+  const preference = useGraphicsQuality();
+  const quality = sceneRenderingQuality(coarsePointer, walkMode, qualityTier, preference);
   const canvasDpr = walkMode ? quality.dpr : foregroundRenderingDpr(quality);
   const adjustQuality = (direction: "up" | "down") => {
     if (qualityPinned.current) return;

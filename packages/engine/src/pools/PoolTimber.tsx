@@ -1,11 +1,11 @@
 import { useEffect, useMemo } from "react";
 import { DoubleSide } from "three";
-import { ToonMaterial } from "../rendering";
+import { ArchitecturalMaterial } from "../architecture-scene/ArchitecturalMaterial";
+import { useScannedFinish } from "../scanned-finishes";
 import type { FloorCoordinates, PoolSpec } from "../types";
-import { POOL_GROUND_Y, poolVerticalLayout } from "./pool-footprint";
-import { poolTimberBraces, poolTimberGeometry } from "./pool-timber-geometry";
+import { poolTimberGeometry } from "./pool-timber-geometry";
 
-/** Structural shell, horizontal timber courses and projecting corner/intermediate braces. */
+/** The shell, courses and uprights share a single draw and a single oak scan. */
 export function PoolTimber({
   pool,
   coordinates,
@@ -14,28 +14,27 @@ export function PoolTimber({
   coordinates: FloorCoordinates;
 }) {
   const geometry = useMemo(() => poolTimberGeometry(pool, coordinates), [pool, coordinates]);
-  const braces = useMemo(() => poolTimberBraces(pool, coordinates), [pool, coordinates]);
+  const grain = useScannedFinish("joinery-oak", "grounds");
   useEffect(() => () => geometry.dispose(), [geometry]);
-  const bottom = POOL_GROUND_Y + 0.012;
-  const top = poolVerticalLayout(pool).rim - 0.012;
   return (
     <group name={`pool-timber-${pool.id}`}>
-      <mesh name={`pool-timber-shell-${pool.id}`} geometry={geometry} castShadow receiveShadow>
-        <ToonMaterial color="white" vertexColors side={DoubleSide} />
+      <mesh
+        name={`pool-timber-shell-${pool.id}`}
+        userData={{ thumbnailPending: grain === null }}
+        geometry={geometry}
+        castShadow
+        receiveShadow
+      >
+        <ArchitecturalMaterial
+          feature="grounds"
+          vertexColors
+          side={DoubleSide}
+          map={grain ?? null}
+          bumpMap={grain ?? null}
+          bumpScale={0.0025}
+          roughness={0.54}
+        />
       </mesh>
-      {braces.map((brace, index) => (
-        <mesh
-          key={index}
-          name={`pool-timber-brace-${pool.id}-${index}`}
-          position={[brace.x, (bottom + top) / 2, brace.z]}
-          rotation={[0, brace.angle, 0]}
-          castShadow
-          receiveShadow
-        >
-          <boxGeometry args={[0.105, top - bottom, 0.07]} />
-          <ToonMaterial color="#c79550" />
-        </mesh>
-      ))}
     </group>
   );
 }

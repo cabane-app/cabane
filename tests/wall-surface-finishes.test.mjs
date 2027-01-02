@@ -214,6 +214,39 @@ await withModules(async (load) => {
     assert.ok(boards > 0 && returns > 0);
     contact.map.dispose();
   });
+  test("merged exterior paint keeps ground contact off upper levels and the indoor face", async () => {
+    const floor = structuredClone(e.neutralDemoManifest.floors[0]);
+    const view = (baseElevationMeters, allowContact = true) =>
+      createElement(ArchitecturalWalls, {
+        floor,
+        baseElevationMeters,
+        allowContact,
+        fade: false,
+        reducedMotion: true,
+        interiorColor: "#ffffff",
+        exteriorColor: "#ffffff",
+      });
+    const renderer = await create(view(-0.05));
+    try {
+      for (const [base, enabled, expected] of [
+        [-0.05, true, 1],
+        [0, true, -1],
+        [-0.05, false, -1],
+      ]) {
+        await renderer.update(view(base, enabled));
+        const painted = renderer.scene.findAll(
+          (node) => !!node.instance.geometry?.attributes.facade,
+        );
+        assert.ok(painted.length);
+        const masks = painted.flatMap(({ instance }) =>
+          Array.from(instance.geometry.attributes.facade.array),
+        );
+        assert.deepEqual(new Set(masks), new Set([0, expected]));
+      }
+    } finally {
+      await renderer.unmount();
+    }
+  });
   test("the contour pass sees the room through clear glass and stops at privacy glass", async () => {
     const pane = (privacy) =>
       createElement("mesh", null, createElement(ArchitecturalGlass, { privacy }));
@@ -244,16 +277,33 @@ await withModules(async (load) => {
           exteriorTrim: true,
         });
         const meshes = groups.map(({ geometry }) => new Mesh(geometry, material));
-        const hit = (x, sign = 1) =>
-          new Raycaster(new Vector3(x, y, -sign), new Vector3(0, 0, sign), 0, 1.2).intersectObjects(
-            meshes,
-          )[0];
+        const hit = (x, sign = 1, height = y) =>
+          new Raycaster(
+            new Vector3(x, height, -sign),
+            new Vector3(0, 0, sign),
+            0,
+            1.2,
+          ).intersectObjects(meshes)[0];
         const outside = hit(jamb);
         const depth = host.thicknessMeters / 2;
         assert.ok(Math.abs(outside.point.z + depth + (patterned ? 0 : 0.018)) < 1e-6);
         assert.ok(Math.abs(hit(jamb, -1).point.z - depth) < 1e-6);
         assert.equal(hit(jamb + 0.1), undefined);
         assert.equal(groups[meshes.indexOf(outside.object)].outwardNormal[1], -1);
+        const bed = window.sillHeightMeters - 0.077;
+        const outer = hit(jamb + 0.1, 1, bed);
+        assert.ok(Math.abs(outer.point.z + depth + (patterned ? 0 : 0.083)) < 1e-6);
+        assert.ok(Math.abs(hit(jamb + 0.1, -1, bed).point.z - depth) < 1e-6);
+        const slope = new Raycaster(
+          new Vector3(jamb + 0.1, y, -depth - 0.05),
+          new Vector3(0, -1, 0),
+        ).intersectObjects(meshes)[0];
+        if (patterned) assert.equal(slope, undefined);
+        else
+          assert.ok(
+            slope.face.normal.y > 0.95 && slope.face.normal.z < 0,
+            "stone sheds rain outwards",
+          );
         groups.forEach(({ geometry }) => geometry.dispose());
       }
     }

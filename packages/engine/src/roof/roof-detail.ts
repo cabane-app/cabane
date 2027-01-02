@@ -31,8 +31,7 @@ export function roofDatums(
   };
 }
 
-type Trim = { positions: number[]; colors: number[] };
-const OVERHANG = 0.088;
+export type RoofTrim = { positions: number[]; colors: number[]; overhang: number };
 
 // Keep the full 80 mm edge within its original vertical envelope. A dark
 // soffit, timber fascia and projecting metal drip share the same trim draw.
@@ -54,7 +53,12 @@ const flush = [
   [0, ROOF_THICKNESS_METERS, 1.12],
 ];
 
-export function appendFascia(trim: Trim, rim: RoofRimSegment[], heightAt: Height, outer: boolean) {
+export function appendFascia(
+  trim: RoofTrim,
+  rim: RoofRimSegment[],
+  heightAt: Height,
+  outer: boolean,
+) {
   const offsets = rim.map(({ from, to, face, wallTop, seam }) => {
     if (
       !outer ||
@@ -74,8 +78,8 @@ export function appendFascia(trim: Trim, rim: RoofRimSegment[], heightAt: Height
     const a = offsets[index],
       b = offsets[neighbor];
     if (!a) return [0, 0];
-    if (!b) return [a[0] * OVERHANG, a[1] * OVERHANG];
-    const factor = OVERHANG / Math.max(0.55, 1 + a[0] * b[0] + a[1] * b[1]);
+    if (!b) return [a[0] * trim.overhang, a[1] * trim.overhang];
+    const factor = trim.overhang / Math.max(0.55, 1 + a[0] * b[0] + a[1] * b[1]);
     return [(a[0] + b[0]) * factor, (a[1] + b[1]) * factor];
   };
   for (const [i, { from, to, seam, wallTop }] of rim.entries()) {

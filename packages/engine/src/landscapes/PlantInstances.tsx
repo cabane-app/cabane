@@ -147,7 +147,9 @@ export function PlantInstances({
     batch.visible = false;
     scratch.first = true;
     for (const cell of data.cells) cell.visible = -1;
-  }, [data, plants.length, scratch]);
+    // R3F replaces the InstancedMesh when either constructor argument
+    // changes, even when every plant and the camera stayed in place.
+  }, [data, plants.length, scratch, geometry, material]);
   useFrame(({ camera, gl }) => {
     const batch = mesh.current;
     if (!batch?.instanceColor) return;

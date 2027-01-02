@@ -26,13 +26,26 @@ remembers the setting separately for each home.
 The first frame in the demo, Welcome and personal workspaces waits for the
 terrain, planting and sky. Both Walk panoramas load together so switching
 views or lighting can use them immediately.
-The countryside keeps the lawn open around the home. Groups of oak and ash frame all four sides at different depths. Ferns, sedges, fallen branches and mossy stones follow the terrain outside the parcel. Both views share the same planting positions and patches of leaf litter. Distant trees retain their silhouettes with simpler meshes. Fine ground cover thins as it shrinks on screen, and idle Orbit renders on demand.
+Groups of oak and ash frame the home at different depths. The generated tree trunks and
+fallen branches stay outside the parcel. Low meadow plants grow across its
+edges in irregular groups, leaving open stretches of lawn. Both views share
+the same planting positions and patches of leaf litter. Distant trees retain
+their silhouettes with simpler meshes. Fine ground cover thins as it shrinks
+on screen, and idle Orbit renders on demand.
 The countryside wraps around a finite planet. The editable parcel retains its authored grade, and woods beyond its edges follow the curve into a winding river, terraced bluffs and lakes. Fir groves occupy the higher banks, and a thin atmospheric rim picks out the horizon in Orbit. Zooming out in Orbit reveals the globe while rotation stays anchored to the home.
 The yard and surrounding ground share a world-space grass finish with scanned
-surface normals and roughness. Short grass extends into measured empty margins.
-Wildflowers and tall grass grow in irregular patches beyond the parcel. The
-ferns and rocks use simplified scans. Touch screens switch to lighter planting
-at a shorter distance. Walk shows an alpine horizon and stays within the parcel.
+surface normals, roughness and a continuous planting mask. Grass, wildflowers,
+ferns and small shrubs can fill gaps between buildings and beside hedges.
+Placement accounts for plant width, paths, terraces, pools, stairs, entrances,
+exposed basements and placed objects. Sheltered groups follow the actual faces
+of hedges and exterior walls. Low plants can grow under a placed tree's crown,
+including on bark mulch around its trunk. Painted ground layers follow their
+visible order, so a path cuts through a lawn and a later patch of grass can
+reopen an area of paving. Raised platforms stay clear. The ferns and rocks
+use simplified scans.
+Large gardens limit the number of clusters. Touch screens switch to lighter
+planting at a shorter distance. Walk shows an alpine horizon and stays within
+the parcel.
 Low clusters of shrubs, ferns, stones and flowers grow in clear grass beneath
 ground-floor windows. They stay clear of entryways and authored landscaping
 and leave the saved home unchanged. At close Orbit zooms, foreground trees
@@ -198,9 +211,12 @@ valleys or expose pitch/overhang controls. Optional `home.roof` settings preserv
 old projects through defaults.
 Pools cut ground surfaces and contribute collision. Their water shares a small
 wave texture with the river. Liner depth and distance to the walls control
-absorption, caustics and foam. Planet mode reflects the daylight panorama at
-grazing angles. Water receives scene lighting and shadows. Orbit taps and Walk
-laser hits cause rings and instanced droplets. Only impacts request additional
+absorption, caustics and foam. Country pools reflect the sky in Orbit and the
+shared garden panorama in Walk. Ripple crests catch the sun where the water
+is lit. At night, the ambient sky lights the ripples and the trees break up
+their reflections. Above-ground wooden pools use oak staves, braces and a
+projecting rim. Orbit taps and Walk laser hits cause rings and instanced
+droplets. Only impacts request additional
 frames, and reduced motion pauses waves and disables splashes.
 Floor finishes support solid colors, Grass with the default terrain color, and
 the preset IDs exported by `FLOOR_PATTERN_PRESET_IDS`, including wood, stone/tile,
@@ -264,15 +280,18 @@ along the floor and at adjoining walls, following the height of each junction
 and its openings. The floor and return wall occlude light together at corners.
 Placed objects also shade the level surface beneath each opaque foot or base.
 These soft shadows widen with the support up to 8 cm, clip to the edges
-of the supporting surface, and follow edits in Arrange. Moving a
+of the supporting surface, and follow edits in Arrange. Objects resting
+on one level outdoor surface also cast a broader, fainter contact shadow
+under their bases, clipped to that same support. Moving a
 table updates the shadows of objects at its old and new positions. The floor
 keeps displaying its last complete set of shadows while it updates the affected
 contacts.
 
 The contour pass subtracts the opposite depth slope to suppress lines on slanted
-surfaces. Default also pairs these samples with four diagonal depth samples
-to shade small visible recesses in the same pass. Opposing slopes cancel on
-flat faces. Depth gaps over 42 cm contribute no shading across silhouettes.
+surfaces. Default uses four additional diagonal depth samples in Orbit and
+three rings of samples in Walk to shade small visible recesses in the same pass.
+Low reuses just the four contour neighbours. Opposing slopes cancel on
+flat faces. Depth gaps over 34 cm contribute no shading across silhouettes.
 This screen-space approximation supplements the baked contacts and only
 sees surfaces in the current depth buffer. Transparent
 surfaces retain their existing depth-write behavior. Decorative mesh shells are
@@ -282,7 +301,10 @@ existing mesh outlines. GPU contour regressions run with
 `npm run verify:scene-contours` (local Chrome required). The implementation uses
 Three.js [depth textures](https://threejs.org/docs/pages/DepthTexture.html) and
 [multisampled render targets](https://threejs.org/docs/pages/RenderTarget.html);
-MSAA follows the scene quality setting.
+Auto uses four samples per pixel. Low uses a single sample, caps the canvas
+at one device pixel per CSS pixel and uses 1024-pixel sun shadow maps. It
+retains the same garden layout with simpler tree meshes and thins fine cover
+earlier. Both settings can lower the resolution further during touch Walk.
 
 Default uses the HDR compositor to lift detail in the deepest shadows, apply
 a mild vignette and restore color separation after ACES tone mapping.
@@ -468,14 +490,21 @@ share this direction. No GPS or local astronomical calculation is used. Auto fal
 back to browser-local time (night from 18:00 to 06:00) if the state or angles are
 unusable; preferences identify the active Auto source. Forced day/night remain
 exterior-lighting previews, independent of lamp state. In Default, the day
-preview uses the same 25° azimuth in both views. The sun is 28° above the
-horizon in Orbit and a little lower and stronger at 24° in Walk. Both
+preview uses the same 14° azimuth in both views. The sun is 28° above the
+horizon in Orbit and a little lower and stronger at 21° in Walk. Both
 previews follow the home's north angle.
 Low live sun stays warm after reaching full intensity, with cooler sky fill
 and a subdued blue night palette. Shadow filtering adjusts to the resolution
 of the sun map. Solar shadow framing encloses the building's floor scene
 bounds, walls, storey elevations and roof allowance,
 including translated and scaled plans. Luminaires remain unshadowed.
+
+In countryside Walk, softly stepped sunlight separates outdoor planes.
+Open shade takes on a cool sky tint and the lower walls pick up warmer
+light from the ground. Distant surfaces fade towards the sky colour, with
+a warmer haze towards the sun. At full desktop quality, the compositor
+also samples the existing sun shadow map along backlit rays so branches
+and eaves interrupt the light. Mobile and Low skip these extra samples.
 
 Wall caps and opening reveals use the optional `WallSpec.edgeColor` override.
 When absent, matching authored left/right colors extend onto these surfaces;
@@ -496,8 +525,9 @@ In Default, painted exterior walls have a ground-level plinth and bevelled
 surrounds where windows and fully glazed doors have enough clearance.
 The contour pass stops at frosted glass so room outlines stay private.
 Casement handles and hinges follow their moving leaf. Sliding sills carry
-a track for each panel. In countryside Walk, clear glazing viewed from
-outside samples a shared panoramic capture of the garden. The panorama
+a track for each panel. In countryside Walk, glazing viewed from outside
+samples a shared panoramic capture of the garden. Upper panes reflect more
+sky, while privacy panes use a blurred reflection. The panorama
 approximates reflections and does not include edits to the lot.
 
 Window probes account for glazed gables and the head height of passages.

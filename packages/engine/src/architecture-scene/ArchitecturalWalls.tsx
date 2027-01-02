@@ -210,7 +210,8 @@ export function ArchitecturalWalls({
 }) {
   const selectionHandlers = useWallRoomSelection(floor, onSelectRoom);
   const joinery = useGraphicsFeature("joinery");
-  const exteriorTrim = useContext(SceneStyleContext) === "default" && joinery;
+  const natural = useContext(SceneStyleContext) === "default";
+  const exteriorTrim = natural && joinery;
   const contact = useWallContacts(floor, allowContact);
   const groups = useMemo(() => {
     const surfaces = buildArchitecturalWallGeometries(
@@ -229,7 +230,12 @@ export function ArchitecturalWalls({
       },
     );
     for (const surface of surfaces) {
-      if (!surface.finish) projectPaintedWallUVs(surface.geometry);
+      if (!surface.finish)
+        projectPaintedWallUVs(
+          surface.geometry,
+          natural ? surface.outwardNormal : null,
+          !!contact && (baseElevationMeters === undefined || baseElevationMeters < 0),
+        );
     }
     return surfaces;
   }, [
@@ -242,6 +248,7 @@ export function ArchitecturalWalls({
     sectionEdges,
     passageHeads,
     joinery,
+    natural,
     exteriorTrim,
     contact,
   ]);
@@ -265,7 +272,7 @@ export function ArchitecturalWalls({
         </CameraFacingFade>
       ))}
       {groups.map(({ geometry, outwardNormal, fadeNormals, finish }, index) => {
-        const material = faceMaterial(finish);
+        const material = faceMaterial(finish, geometry.hasAttribute("facade"));
         const wall = (
           <mesh
             key={`mesh-${index}`}

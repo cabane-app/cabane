@@ -85,7 +85,10 @@ export function FramedGlassPanel({
     <group>
       <mesh position={[centerX, centerY, 0]} receiveShadow>
         <boxGeometry args={[innerWidth, innerHeight, 0.024]} />
-        <ArchitecturalGlass privacy={privacy} />
+        <ArchitecturalGlass
+          privacy={privacy}
+          pane={{ width: innerWidth, height: innerHeight, columns, rows }}
+        />
       </mesh>
       {sash ? (
         <mesh geometry={sash} castShadow receiveShadow>

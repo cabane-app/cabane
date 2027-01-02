@@ -70,8 +70,11 @@ const LawnMargins = memo(function LawnMargins({ floor, groundColor, wallContact 
                 receiveShadow
                 raycast={() => {}}
               >
-                {countryside && i === 0 ? (
-                  <CountryTurf color={groundColor} {...fringeSurface} />
+                {countryside ? (
+                  <CountryTurf
+                    color={i === 0 ? groundColor : DEFAULT_TERRAIN_GRASS_COLOR}
+                    {...fringeSurface}
+                  />
                 ) : (
                   <ArchitecturalMaterial
                     key={`${turf ? "turf" : "plain"}-${wallContact && !terrain ? "contact" : "flat"}`}

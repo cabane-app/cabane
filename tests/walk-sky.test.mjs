@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { create } from "@react-three/test-renderer";
-import { Vector3 } from "three";
+import { Vector3, WebGLRenderTarget } from "three";
 import { withModules } from "./test-server.mjs";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -203,13 +203,31 @@ await withModules(async (load) => {
       const daylight = { ...props, mode: "day" };
       await renderer.update(createElement(SolarLighting, daylight));
       await renderer.advanceFrames(180, 1 / 60);
+      // Simulate the shadow target allocated on the first WebGL draw.
+      sun.shadow.map = new WebGLRenderTarget(1024, 1024);
+      sun.shadow.needsUpdate = false;
+      const noon = sun.intensity;
       await renderer.update(createElement(SolarLighting, { ...daylight, shadowMapSize: 2048 }));
-      await renderer.advanceFrames(180, 1 / 60);
       const resizedSun = renderer.scene.children.find(
         (node) => node.instance.isDirectionalLight,
       ).instance;
+      assert.equal(resizedSun.intensity, noon, "resizing must not restore the initial night");
       assert.equal(resizedSun.shadow.mapSize.x, 2048);
+      assert.equal(resizedSun.shadow.map.width, 2048);
+      assert.equal(resizedSun.shadow.needsUpdate, true);
       assert.equal(resizedSun.shadow.autoUpdate, true);
+      await renderer.update(createElement(SolarLighting, { ...props, shadowMapSize: 2048 }));
+      await renderer.advanceFrames(5, 1 / 60);
+      const dusk = resizedSun.intensity;
+      assert.ok(dusk > 0 && dusk < noon);
+      await renderer.update(createElement(SolarLighting, props));
+      await renderer.advanceFrames(1, 1 / 60);
+      const sunset = renderer.scene.children.find(
+        (node) => node.instance.isDirectionalLight,
+      ).instance;
+      assert.ok(sunset.intensity > 0 && sunset.intensity < dusk, "dusk continues across resize");
+      await renderer.advanceFrames(180, 1 / 60);
+      assert.equal(sunset.intensity, 0);
       await renderer.update(createElement(SolarLighting, { ...props, walkMode: false }));
       assert.equal(renderer.scene.findAllByProps({ name: "walk-sky" }).length, 0);
     } finally {

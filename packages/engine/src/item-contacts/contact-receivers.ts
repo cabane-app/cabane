@@ -9,7 +9,7 @@ import {
 } from "./contact-sources";
 
 export const contactGap = 0.03;
-const coplanar = 0.00025;
+export const coplanar = 0.00025;
 const cellSize = 2;
 
 function horizontalFaces(candidate: ReceiverMesh): ContactFace[] {
@@ -117,7 +117,7 @@ export function createContactReceiverResolver(groups: Iterable<ReceiverGroup>) {
     patch: readonly PlanPoint[],
     bottomY: number,
     spread: number,
-  ): { y: number; triangles: readonly ContactFace["triangle"][] } | null => {
+  ): { owner: Object3D; y: number; triangles: readonly ContactFace["triangle"][] } | null => {
     if (patch.length < 3) return null;
     const xs = patch.map((p) => p[0]),
       zs = patch.map((p) => p[1]);
@@ -178,6 +178,7 @@ export function createContactReceiverResolver(groups: Iterable<ReceiverGroup>) {
     if (!support) return null;
     const { y, owner } = support;
     return {
+      owner,
       y,
       triangles: faces
         .filter((entry) => entry.owner === owner && Math.abs(entry.face.y - y) <= coplanar)

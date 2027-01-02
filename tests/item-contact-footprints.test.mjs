@@ -39,6 +39,15 @@ await withModules(async (load) => {
   const { FloorContactBake } = await load(
     "/packages/engine/src/item-contacts/floor-contact-bake.ts",
   );
+  const { projectItemContacts } = await load(
+    "/packages/engine/src/item-contacts/contact-geometry.ts",
+  );
+  const { contactReceiverGroup } = await load(
+    "/packages/engine/src/item-contacts/contact-sources.ts",
+  );
+  const { createContactReceiverResolver } = await load(
+    "/packages/engine/src/item-contacts/contact-receivers.ts",
+  );
 
   const { ItemContactShadows } = await load(
     "/packages/engine/src/item-contacts/ItemContactShadows.tsx",
@@ -165,6 +174,40 @@ await withModules(async (load) => {
     assert.deepEqual(finish(), { tabletop: [], distant: original.distant });
     ground.geometry = box(0, -0.6, 0, 24, 0.2, 4);
     assert.deepEqual(finish(), { tabletop: [], distant: [] }, "replaced ground geometry");
+  });
+
+  test("a terrace shades the space between bench feet only on a shared outdoor surface", () => {
+    const floor = new Group();
+    const bench = new Group();
+    bench.rotation.y = Math.PI / 2;
+    for (const x of [-0.62, 0.62]) bench.add(new Mesh(box(x, 0.2, 0, 0.18, 0.4, 0.4), wood));
+    floor.add(bench);
+    const feet = itemContactFootprints(bench, floor);
+    const slab = (name, z = 0, depth = 1.6) => {
+      const mesh = new Mesh(box(0, -0.05, z, 2, 0.1, depth), wood);
+      mesh.name = name;
+      floor.add(mesh);
+      return contactReceiverGroup(floor, mesh, false);
+    };
+    const contacts = (...supports) =>
+      projectItemContacts(bench, feet, createContactReceiverResolver(supports));
+    const terrace = contacts(slab("platform-finish-porch"));
+    assert.equal(terrace.length, 3);
+    const soft = terrace.find(
+      ({ outline }) => outline.some(([, z]) => z < 0) && outline.some(([, z]) => z > 0),
+    );
+    assert.ok(soft && soft.polygons.flat().every(([, z]) => Math.abs(z) <= 0.80001));
+    assert.ok(
+      terrace
+        .filter((p) => p !== soft)
+        .every((p) => p.opacity > soft.opacity && p.spread < soft.spread),
+    );
+    assert.equal(contacts(slab("ground-zone-path")).length, 3);
+    assert.equal(contacts(slab("room-main")).length, 2);
+    assert.equal(contacts(slab("scene-item-table")).length, 2);
+    const left = slab("ground-zone-left", -0.5, 0.8);
+    assert.equal(contacts(left).length, 1);
+    assert.equal(contacts(left, slab("ground-zone-right", 0.5, 0.8)).length, 2);
   });
 
   test("one imported console mesh keeps four real feet through floor and model transforms", () => {

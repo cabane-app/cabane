@@ -45,6 +45,7 @@ const countrysideLights = /* glsl */ `
 type Props = Pick<
   ComponentProps<"meshStandardMaterial">,
   | "alphaMap"
+  | "side"
   | "vertexColors"
   | "transparent"
   | "depthWrite"
@@ -88,10 +89,8 @@ export function CountryTurf({
   ...surface
 }: Props) {
   const grass = useSyncExternalStore(grassScan.subscribe, grassScan.snapshot, none);
-  const floorSource = duffScan,
-    reliefSource = cover ? duffRelief : idle;
-  const duff = useSyncExternalStore(floorSource.subscribe, floorSource.snapshot, none),
-    relief = useSyncExternalStore(reliefSource.subscribe, reliefSource.snapshot, none);
+  const duff = useSyncExternalStore(duffScan.subscribe, duffScan.snapshot, none),
+    relief = useSyncExternalStore(duffRelief.subscribe, duffRelief.snapshot, none);
   const mountain = cover ? planetScans.fell : idle;
   const fell = useSyncExternalStore(mountain.subscribe, mountain.snapshot, none);
   const profile = plot ? "garden" : "lawn";
@@ -137,7 +136,7 @@ export function CountryTurf({
     if (plot) return;
     const mask = parcelBeds.get(scene);
     settings.bedMask.value = mask?.texture ?? null;
-    settings.hasDuff.value = !!(mask && duff);
+    settings.hasDuff.value = !!(mask && duff && relief);
     if (mask) settings.bedBounds.value.copy(mask.bounds);
   });
   const compile = useCallback<NonNullable<MeshStandardMaterial["onBeforeCompile"]>>(
@@ -160,6 +159,7 @@ export function CountryTurf({
       shader.fragmentShader =
         planetVaryings +
         varyings +
+        "uniform sampler2D bedMask,duff,duffNormal; uniform vec4 bedBounds; uniform bool hasDuff;\n" +
         turfNoise +
         shader.fragmentShader
           .replace(
@@ -183,61 +183,27 @@ export function CountryTurf({
           bedMask: settings.bedMask,
           bedBounds: settings.bedBounds,
           duff: settings.duff,
+          duffNormal: settings.duffNormal,
           hasDuff: settings.hasDuff,
         });
-        shader.fragmentShader =
-          "uniform sampler2D bedMask,duff; uniform vec4 bedBounds; uniform bool hasDuff;\n" +
-          shader.fragmentShader.replace(
-            lawn,
-            lawn +
-              `
-          if(hasDuff){
-            float bed=texture2D(bedMask,(lawnMeters-bedBounds.xy)/bedBounds.zw).a;
-            if(bed>.01) {
-              vec3 mulch=texture2D(duff,lawnMeters/2.4).rgb;
-              float soil=smoothstep(.04,.44,bed+.28*blades);
-              diffuseColor.rgb=mix(diffuseColor.rgb,mulch*vec3(.62,.54,.42),soil*.86)*(1.-.56*bed);
-            }
-          }
-        `,
-          );
         return;
       }
       Object.assign(shader.uniforms, settings, { riverWaves: { value: waveTile() } });
       shader.fragmentShader =
         riverUniforms +
-        "uniform sampler2D treeShade,bedMask,duff,duffNormal,fell;uniform bool hasFell;uniform vec4 bedBounds;uniform bool hasDuff; uniform vec2 plotCenter,plotHalf; uniform vec3 airColor;\n" +
+        "uniform sampler2D treeShade,fell;uniform bool hasFell; uniform vec2 plotCenter,plotHalf; uniform vec3 airColor;\n" +
         shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader
         .replace(
           lawn,
           `
-      vec2 debrisUv=vec2(0.);
-      float coverage=0.;
-
       vec2 box=abs(lawnMeters-plotCenter)-plotHalf+.39;
       float edge=length(max(box,0.))+min(max(box.x,box.y),0.)-.39;
       if(planetBiome.x < .5 && edge < -.06) discard;
       if(edge < 36.) {
         ${lawn}
 
-        vec2 bedUv=(lawnMeters-bedBounds.xy)/bedBounds.zw;
-        vec2 maskEdge=min(bedUv,1.-bedUv)*bedBounds.zw;
-        // The surveyed cap and the parcel sample the same lawn at their shared edge.
-        float verge=smoothstep(.06,1.25+.85*growth,edge);
-        vec3 bed=texture2D(bedMask,bedUv).rgb*verge*smoothstep(0.,1.5,min(maskEdge.x,maskEdge.y));
-        debrisUv=mat2(.89,.456,-.456,.89)*lawnMeters/2.4;
-        float shelter=bed.b;
-        coverage=smoothstep(.09,.78,bed.r*(.67+.6*turfNoise(lawnMeters*1.5)));
-        vec3 understory=mix(vec3(.65,.82,.59),vec3(.36,.52,.39),shelter);
-        diffuseColor.rgb*=mix(vec3(1.),understory,bed.r);
-        if(hasDuff && coverage>.001){
-          vec3 leaves=texture2D(duff,debrisUv).rgb;
-          float pockets=smoothstep(.22,.74,turfNoise(lawnMeters*.38)*.62+turfNoise(lawnMeters*1.77)*.38);
-          diffuseColor.rgb=mix(diffuseColor.rgb,leaves*vec3(.59,.66,.53),coverage*(.16+.54*pockets));
-        }
-        diffuseColor.rgb*=1.-shelter*.30;
-        diffuseColor.rgb*=1.-max(.38*bed.g,.21*texture2D(treeShade,terrainUv).g)*smoothstep(.1,1.4,edge);
+        diffuseColor.rgb*=1.-.21*texture2D(treeShade,terrainUv).g*smoothstep(.1,1.4,edge);
       }
       if(edge > 14.){
         ${uplands}
@@ -277,8 +243,6 @@ export function CountryTurf({
           vec3 facet=normalize(cross(dFdx(-vViewPosition),dFdy(-vViewPosition)));
           normal=normalize(mix(normal,facet,.28*smoothstep(.17,.8,planetBiome.z)));
         }
-        if(hasDuff && coverage>.001){vec2 grainNormal=texture2D(duffNormal,debrisUv).rg*2.-1.;
-          normal=normalize(normal+mat3(viewMatrix)*vec3(grainNormal.x,0.,-grainNormal.y)*coverage*.53);}
         if(seaMask>0.) normal=normalize(normal+mat3(viewMatrix)*slope*seaMask);
       `,
         );

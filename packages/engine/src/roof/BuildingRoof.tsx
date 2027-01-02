@@ -18,6 +18,8 @@ function registerRoofFinish(material: MeshStandardMaterial | null) {
 
 export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
   const settings = manifest.home.roof ?? DEFAULT_ROOF_SETTINGS;
+  const style = useContext(SceneStyleContext);
+  const detailed = useGraphicsFeature("finishes") && style === "default";
   const geometry = useMemo(
     () =>
       buildRoofGeometries(
@@ -25,6 +27,7 @@ export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
         settings,
         manifest.home.palette.exterior,
         manifest.home.palette.interior,
+        detailed,
       ),
     // Roof color is applied to materials separately; only direction affects its geometry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -33,13 +36,12 @@ export function BuildingRoof({ manifest }: { manifest: HomeManifest }) {
       settings.direction,
       manifest.home.palette.exterior,
       manifest.home.palette.interior,
+      detailed,
     ],
   );
   const wallSurfaces = geometry.infill.surfaces;
   const faceMaterial = useWallFaceMaterial(wallSurfaces);
   const receiveSun = useGraphicsFeature("lighting");
-  const style = useContext(SceneStyleContext);
-  const detailed = useGraphicsFeature("finishes") && style === "default";
   const grain = useScannedFinish(detailed ? "surface-stone" : undefined);
   useEffect(
     () => () => {

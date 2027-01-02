@@ -17,9 +17,32 @@ export const lawn = /* glsl */ `
     grassNormal=mix((a.rb*2.-1.)*first,(b.rb*2.-1.)*second,patchBlend);
   #endif
   float grey=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
-  vec3 meadowTint=mix(vec3(.56,.78,.70),vec3(.95,.90,.60),warmth);
-  diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,.81)*meadowTint
-    *max(.18,1.+blades*1.36+(growth-.5)*.24);
+  vec3 meadowTint=mix(vec3(.39,.83,.76),vec3(.95,1.04,.64),warmth);
+  diffuseColor.rgb=mix(vec3(grey),diffuseColor.rgb,.85)*meadowTint
+    *max(.18,1.+blades*1.72+(growth-.5)*.32);
+
+  // Both meshes sample one planting mask across the parcel edge. Red follows
+  // drifts, green anchors crowns, blue is canopy cover, alpha is window mulch.
+  if(hasDuff){
+    vec2 bedUv=(lawnMeters-bedBounds.xy)/bedBounds.zw;
+    vec2 maskEdge=min(bedUv,1.-bedUv)*bedBounds.zw;
+    vec4 bed=texture2D(bedMask,bedUv)*smoothstep(0.,1.5,min(maskEdge.x,maskEdge.y));
+    diffuseColor.rgb*=(1.-bed.b*.29)*(1.-.5*bed.g);
+    if(bed.r>.01 || bed.a>.01){
+      float coverage=smoothstep(.09,.78,bed.r*(.67+.6*turfNoise(lawnMeters*1.5)));
+      vec3 understory=mix(vec3(.58,.77,.56),vec3(.34,.50,.40),bed.b);
+      diffuseColor.rgb*=mix(vec3(1.),understory,bed.r);
+      mat2 turn=mat2(.89,.456,-.456,.89);
+      vec2 debrisUv=turn*lawnMeters/2.4;
+      vec3 leaves=texture2D(duff,debrisUv).rgb;
+      float pockets=smoothstep(.22,.74,turfNoise(lawnMeters*.38)*.62+turfNoise(lawnMeters*1.77)*.38);
+      diffuseColor.rgb=mix(diffuseColor.rgb,leaves*vec3(.59,.66,.53),coverage*(.08+.16*pockets+.48*bed.b*pockets));
+      float mulch=smoothstep(.04,.44,bed.a+.28*blades)*smoothstep(0.,.04,bed.a);
+      diffuseColor.rgb=mix(diffuseColor.rgb,leaves*vec3(.62,.54,.42),mulch*.86)*(1.-.56*bed.a);
+      vec2 grainNormal=texture2D(duffNormal,debrisUv).rg*2.-1.;
+      grassNormal+=grainNormal*turn*max(coverage,mulch)*1.12;
+    }
+  }
 `;
 
 // Blend the three projections of the scree scan by surface orientation. No

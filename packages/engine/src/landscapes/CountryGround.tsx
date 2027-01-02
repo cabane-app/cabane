@@ -68,12 +68,11 @@ export function CountryGround({
   );
   const cover = useMemo(() => plantingMask(plot, layout, planet.radius), [plot, layout, planet]);
   useLayoutEffect(() => {
-    if (!layout.beds.length) return;
     parcelBeds.set(scene, cover);
     return () => {
       parcelBeds.delete(scene);
     };
-  }, [scene, cover, layout]);
+  }, [scene, cover]);
   useLayoutEffect(() => {
     if (!mesh.current || !geometry.boundingSphere) return;
     mesh.current.updateWorldMatrix(true, false);

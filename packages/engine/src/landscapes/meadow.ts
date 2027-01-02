@@ -78,10 +78,8 @@ export function meadowEdge(plot: FieldPlot, planet: CountryPlanet, random: () =>
       }
     }
   }
-  // The frame measures the clear margins beyond every authored wall, path,
-  // platform, pool and stair. Feather the taller meadow into shorter turf
-  // only here. Never infer free space from the house footprint alone.
-  if (lot.margins) {
+  // Without a survey, only the measured margins are known to be clear.
+  if (!plot.site && lot.margins) {
     for (const edge of GROUND_EDGES) {
       const alongX = edge === "top" || edge === "bottom";
       const sign = edge === "top" || edge === "left" ? -1 : 1;

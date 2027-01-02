@@ -104,7 +104,7 @@ export class FloorContactBake {
       const point = new Vector3();
       for (const { bottomY, polygon } of item.footprints)
         for (const [x, z] of polygon) item.reach.expandByPoint(point.set(x, bottomY, z));
-      item.reach.expandByScalar(Math.max(maxContactSpread, contactGap));
+      item.reach.expandByVector(point.set(maxContactSpread, contactGap, maxContactSpread));
       this.invalidateSupports(item.receiver.bounds);
       this.changedModels.delete(item);
       yield;

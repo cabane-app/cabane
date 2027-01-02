@@ -58,22 +58,41 @@ void main(){
  dx.x-=round(dx.x);
  dy.x-=round(dy.x);
  // The lower fifth of the daylight panorama continues below the horizon.
- // Set the foot of the distant mountains below the visible curved garden.
+ // Keep the foothills below the curved garden. Fit the bank of clouds
+ // above the ridge into the upper part of an eye-level field of view.
  float elevation=uv.y+.135*(1.-smoothstep(.0,.8,uv.y));
+ elevation+=.155*smoothstep(.125,.39,uv.y)*(1.-smoothstep(.39,1.,uv.y));
  vec2 daylightUv=vec2(uv.x,.2+.8*elevation);
- vec3 day=hasClouds?textureGrad(clouds,daylightUv,dx*vec2(1.,.8),dy*vec2(1.,.8)).rgb:
+ vec2 slope=vec2(dFdx(daylightUv.y),dFdy(daylightUv.y));
+ vec3 photo=hasClouds?textureGrad(clouds,daylightUv,vec2(dx.x,slope.x),vec2(dy.x,slope.y)).rgb:
     mix(vec3(.52,.64,.72),vec3(.18,.37,.59),smoothstep(0.,.75,dir.y));
- day=mix(day,vec3(.31,.43,.54),.29*(1.-smoothstep(-.2,.24,dir.y)));
- float luma=dot(day,vec3(.21,.72,.07));
- day=mix(day,vec3(luma)*vec3(.87,.95,1.05),.7*overcast)*(1.-.39*overcast);
- // Forward scatter and a low warm horizon follow the same live direction
- // as the shadows and the unobstructed sky. Let the ridge hide a low disk.
- float sun=max(0.,dot(dir,sunDirection));
- float low=1.-smoothstep(.2,.8,sunDirection.y);
- float air=(1.-overcast)*smoothstep(-.04,.08,sunDirection.y);
- vec3 glow=mix(vec3(1.,.94,.83),vec3(1.,.64,.32),low);
- day+=air*glow*(low*.25*(1.-smoothstep(.04,.44,abs(dir.y)))+
-    .65*pow(sun,5.)+1.9*pow(sun,46.)+smoothstep(.14,.28,dir.y)*22.*smoothstep(.99995,.99999,sun));
+ // In this panorama the lower, wooded slopes have much less blue than the
+ // clear sky. Keep their texture under cool valley haze, even in backlight.
+ float ridge=(1.-smoothstep(.19,.32,dir.y))*(1.-smoothstep(.225,.46,photo.b));
+ float valley=1.-smoothstep(-.08,.23,dir.y);
+ vec3 hills=photo*vec3(.75,.95,1.02)+vec3(.012,.036,.075)+vec3(.037,.061,.092)*valley;
+ // White cloud edges stay bright as the blue deepens towards the zenith.
+ float cloud=smoothstep(.18,.62,photo.r-.48*max(photo.b-photo.r,0.));
+ float alignment=dot(dir,sunDirection);
+ vec3 gradient=mix(vec3(.45,.65,.87),vec3(.04,.14,.38),smoothstep(.03,.61,dir.y));
+ // Rayleigh scattering is weakest at right angles to the sun.
+ vec3 sky=mix(photo*vec3(.56,.96,1.23),gradient,.35)*(.92+.17*alignment*alignment);
+ sky=mix(sky,photo*vec3(1.33,1.35,1.32),cloud);
+ vec3 day=mix(sky,hills,ridge);
+ const vec3 weights=vec3(.21,.72,.07);
+ day=mix(day,vec3(dot(day,weights))*vec3(.87,.95,1.05),smoothstep(0.,.81,overcast))*(1.-.39*overcast);
+ // Warm only the sun-facing sky. Keep the disk and inner halo behind
+ // the photographed ridge and let the wider glow reach into the haze.
+ float sun=max(0.,alignment);
+ float low=1.-smoothstep(.12,.72,sunDirection.y);
+ float air=(1.-smoothstep(.02,.72,overcast))*smoothstep(-.04,.08,sunDirection.y);
+ float forward=pow(sun,5.);
+ vec3 glow=mix(vec3(1.,.94,.83),vec3(1.,.52,.115),low);
+ float disk=smoothstep(.04,.14,dir.y)*(1.-smoothstep(.02,.21,ridge))*22.*smoothstep(.99995,.99999,sun);
+ day*=1.-air*low*forward*(1.-.7*ridge)*vec3(.0,.13,.59);
+ day+=air*glow*(forward*(.145+.19*low*valley)*(1.-.3*ridge)+
+    (1.-ridge)*(1.06*pow(sun,39.)+2.3*pow(sun,540.)+disk));
+ float luma=dot(mix(photo,vec3(.31,.43,.54),.29*(1.-smoothstep(-.2,.24,dir.y))),weights);
  vec3 night=mix(vec3(.043,.054,.079),vec3(.007,.014,.034),smoothstep(0.,.5,uv.y));
  night*=mix(.48+.48*min(1.,luma*3.),1.,smoothstep(.04,.19,dir.y));
  if(hasStars)night+=max(textureGrad(stars,uv,dx,dy).rgb-.025,0.)*vec3(.4,.49,.66)*(.035+.965*smoothstep(.016,.57,dir.y))*(1.-overcast);

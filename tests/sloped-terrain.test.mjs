@@ -10,7 +10,9 @@ import { withStorageDom } from "./dom-test-environment.mjs";
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 await withModules(async (load) => {
   const api = await load("/packages/engine/src/index.ts");
-  const { makeStairProject, emptyExtensions } = await load("/tests/fixtures/multiple-floors.ts");
+  const { makeStairProject, makeThreeFloorProject, emptyExtensions } = await load(
+    "/tests/fixtures/multiple-floors.ts",
+  );
   const { ArchitectureScene } = await load("/packages/engine/src/ArchitectureScene.tsx");
   const { WalkCameraController } = await load("/packages/engine/src/WalkCameraController.tsx");
   const { stableArchitectureModelRegistry } = await load(
@@ -20,6 +22,7 @@ await withModules(async (load) => {
     "/packages/engine/src/navigation/terrain-support.ts",
   );
   const { createTerrainSurface } = await load("/packages/engine/src/terrain/terrain-surface.ts");
+  const { gardenSite } = await load("/packages/engine/src/landscapes/garden-site.ts");
   const { resolveTerrainWalking } = await load(
     "/packages/engine/src/navigation/terrain-walking.ts",
   );
@@ -98,6 +101,22 @@ await withModules(async (load) => {
     ];
     return project;
   };
+  test("meadow plants avoid the exposed garage cutout and its downhill entrance", () => {
+    const project = projectWithGarage();
+    project.home.terrain = terrain;
+    // The smaller house leaves the eastern end of the garage beyond its footprint.
+    project.floors[1] = { ...makeThreeFloorProject().floors[1], openings: [] };
+    project.floors[0].openings = [
+      { ...exitProject().floors[0].openings[0], wallId: "ground-north-wall" },
+    ];
+    const manifest = api.composeHomeManifest(project, emptyExtensions);
+    const surface = createTerrainSurface(terrain, manifest.floors);
+    const site = gardenSite(manifest, {}, null, surface);
+    assert.equal(site.clearance(6, 2), 0, "garage beyond the house");
+    assert.equal(site.clearance(4, -0.7), 0, "garage approach");
+    assert.ok(site.clearance(6, -0.7) > 0, "grass beside the approach");
+  });
+
   const exitWarnings = (project) =>
     api
       .validateHomeProject(project, emptyExtensions)

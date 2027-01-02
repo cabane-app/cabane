@@ -612,6 +612,25 @@ await withModules(async (load) => {
         new Vector3(0, 0, 1),
       ).intersectObject(root, true)[0];
       assert.ok(coping.point.z < wall.point.z - 0.04, "coping must project beyond the timber wall");
+      const post = new Raycaster(new Vector3(2, 0.55, -1), new Vector3(0, 0, 1));
+      const checkPost = () => {
+        const scene = renderer.scene.instance;
+        scene.updateMatrixWorld(true);
+        const front = post.intersectObject(scene, true)[0].point.z;
+        assert.ok(
+          front < wall.point.z - 0.05 && front > coping.point.z,
+          "the upright faces outward below the coping in either drawing direction",
+        );
+      };
+      checkPost();
+      const reversed = { ...next.pools[0], polygon: [...next.pools[0].polygon].reverse() };
+      await renderer.update(
+        createElement(ArchitecturalPools, {
+          floor: { ...next, pools: [reversed] },
+          reducedMotion: true,
+        }),
+      );
+      checkPost();
     } finally {
       await renderer.unmount();
     }

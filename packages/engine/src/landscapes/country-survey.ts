@@ -1,10 +1,10 @@
 import type { Texture } from "three";
 import type { GroundMargins } from "../terrain/ground-margins";
 import type { TerrainSurface } from "../terrain/terrain-surface";
-import type { WindowBorder } from "./window-borders";
+import type { gardenSite } from "./garden-site";
 
 export interface FieldPlot {
-  borders?: WindowBorder[];
+  site: ReturnType<typeof gardenSite>;
   x: number;
   y: number;
   z: number;
