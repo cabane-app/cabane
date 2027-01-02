@@ -10,6 +10,7 @@ import { polygonEdgeSplits } from "../polygon-edge-splits";
 import { poolOuterFootprint } from "../pools/pool-footprint";
 import type { FloorFinishSpec, FloorSpec, OutdoorPlatformSpec, PlanPoint, Polygon } from "../types";
 import { isFloorZoneOutline } from "./finish-geometry";
+import { finishJoins } from "./finish-joins";
 
 export interface GroundLawnEdge {
   /** Points follow the authored edge. The unit normal points toward living grass. */
@@ -67,9 +68,19 @@ export function groundMargins(floor: FloorSpec, cutouts: readonly Polygon[] = []
   const zones = (floor.groundZones ?? []).filter((zone) => isFloorZoneOutline(zone.polygon));
   const platforms = (floor.outdoorPlatforms ?? []).filter((p) => isFloorZoneOutline(p.polygon));
   // Ground patches use their authored order. Rigid platform tops sit above those patches.
+  const joins = finishJoins(floor);
   const surfaces: Surface[] = [
-    ...zones,
-    ...platforms.map((platform) => ({ ...platform, platform })),
+    ...zones.flatMap((zone) => [
+      zone,
+      ...(joins.get(zone) ?? []).map((polygon) => ({ ...zone, polygon })),
+    ]),
+    ...platforms.flatMap((platform) =>
+      [platform.polygon, ...(joins.get(platform) ?? [])].map((polygon) => ({
+        ...platform,
+        polygon,
+        platform,
+      })),
+    ),
   ];
   if (!surfaces.some((surface) => surface.finish.kind !== "grass")) return { lawnEdges, bedEdges };
   const blocked = [

@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
+import { terrainGrid } from "./terrain-grid";
 import type { TerrainSurface } from "./terrain-surface";
 
 interface Vertex {
@@ -14,20 +15,28 @@ interface Vertex {
   g: number;
   b: number;
 }
-type Axis = "x" | "y";
 const gridTolerance = 1e-8;
 
-function clip(vertices: Vertex[], axis: Axis, boundary: number, lower: boolean): Vertex[] {
-  const result: Vertex[] = [];
+function splitAt(vertices: Vertex[], distance: (point: Vertex) => number): Vertex[][] {
+  const values = vertices.map(distance);
+  if (Math.min(...values) >= -gridTolerance || Math.max(...values) <= gridTolerance)
+    return [vertices];
+  const lower: Vertex[] = [],
+    upper: Vertex[] = [];
   for (let i = 0; i < vertices.length; i++) {
+    const j = (i + 1) % vertices.length;
     const a = vertices[i],
-      b = vertices[(i + 1) % vertices.length];
-    const insideA = lower ? a[axis] <= boundary : a[axis] >= boundary;
-    const insideB = lower ? b[axis] <= boundary : b[axis] >= boundary;
-    if (insideA) result.push(a);
-    if (insideA !== insideB) {
-      const t = (boundary - a[axis]) / (b[axis] - a[axis]);
-      result.push({
+      b = vertices[j];
+    const from = values[i],
+      to = values[j];
+    if (from <= gridTolerance) lower.push(a);
+    if (from >= -gridTolerance) upper.push(a);
+    if (
+      (from < -gridTolerance && to > gridTolerance) ||
+      (from > gridTolerance && to < -gridTolerance)
+    ) {
+      const t = from / (from - to);
+      const point = {
         x: a.x + (b.x - a.x) * t,
         y: a.y + (b.y - a.y) * t,
         z: a.z + (b.z - a.z) * t,
@@ -39,22 +48,25 @@ function clip(vertices: Vertex[], axis: Axis, boundary: number, lower: boolean):
         r: a.r + (b.r - a.r) * t,
         g: a.g + (b.g - a.g) * t,
         b: a.b + (b.b - a.b) * t,
-      });
+      };
+      lower.push(point);
+      upper.push(point);
     }
   }
-  return result;
+  return [lower, upper];
 }
 
-function splitAt(polygons: Vertex[][], axis: Axis, boundary: number): Vertex[][] {
-  return polygons.flatMap((polygon) => {
-    const values = polygon.map((point) => point[axis]);
-    if (
-      Math.min(...values) >= boundary - gridTolerance ||
-      Math.max(...values) <= boundary + gridTolerance
-    )
-      return [polygon];
-    return [clip(polygon, axis, boundary, true), clip(polygon, axis, boundary, false)];
-  });
+// Axis clipping puts the entire convex polygon within one cell. Use the centre
+// to select it because an individual vertex may lie on a neighbouring cell.
+function splitCell(polygon: Vertex[], grid: ReturnType<typeof terrainGrid>) {
+  let x = 0,
+    z = 0;
+  for (const point of polygon) {
+    x += point.x;
+    z -= point.y;
+  }
+  const diagonal = grid.diagonalAt(x / polygon.length, z / polygon.length);
+  return diagonal ? splitAt(polygon, (p) => diagonal(p.x, -p.y)) : [polygon];
 }
 
 /** Split along a shared grid so grass, soil and paths meet every grade break exactly.
@@ -65,6 +77,7 @@ export function conformToTerrain(
   anchoredDepth?: number,
 ): BufferGeometry {
   if (!surface) return geometry;
+  const grid = terrainGrid(surface);
   const position = geometry.getAttribute("position"),
     normal = geometry.getAttribute("normal"),
     uv = geometry.getAttribute("uv"),
@@ -101,12 +114,16 @@ export function conformToTerrain(
       maxY = Math.max(p.y, q.y, r.y);
     for (const x of surface.gridX) {
       if (minX < x - gridTolerance && maxX > x + gridTolerance)
-        polygons = splitAt(polygons, "x", x);
+        polygons = polygons.flatMap((polygon) => splitAt(polygon, (p) => p.x - x));
     }
     for (const z of surface.gridZ) {
       const y = -z;
       if (minY < y - gridTolerance && maxY > y + gridTolerance)
-        polygons = splitAt(polygons, "y", y);
+        polygons = polygons.flatMap((polygon) => splitAt(polygon, (p) => p.y - y));
+    }
+    // The pinned underside of the soil stays flat even on a saddle.
+    if (anchoredDepth === undefined || Math.max(p.z, q.z, r.z) > 0) {
+      polygons = polygons.flatMap((piece) => splitCell(piece, grid));
     }
     for (const polygon of polygons)
       for (let j = 1; j < polygon.length - 1; j++) {
@@ -134,7 +151,7 @@ export function conformToTerrain(
           transformedNormal
             .set(point.nx - dx * weight * point.nz, point.ny + dz * weight * point.nz, point.nz)
             .normalize();
-          positions.push(x, y, z + surface.offsetAt(x, -y) * weight);
+          positions.push(x, y, z + grid.heightAt(x, -y) * weight);
           normals.push(...transformedNormal.toArray());
           uvs.push(u, v);
           if (color) colors.push(point.r, point.g, point.b);

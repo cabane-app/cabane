@@ -101,6 +101,8 @@ Optional home-wide corner heights slope the terrain between the ground/basement
 building bounds, continuing level beyond each edge. Exterior views then include
 basement facades. Grass, soil and outdoor finish zones follow the grade while
 excavating indoor rooms and retaining pool/stair apertures through every layer.
+The ground, paths, joins and planted edges share the same triangles on a
+cross-slope. Walking down a continuous grade keeps the camera at eye level.
 Courtyards and outdoor platforms do not excavate indoor volumes. Floors,
 platforms and pools retain their authored levels. Ground-floor boundaries outside
 indoor or platform support follow the terrain along their solids and individual
@@ -222,6 +224,12 @@ Floor finishes support solid colors, Grass with the default terrain color, and
 the preset IDs exported by `FLOOR_PATTERN_PRESET_IDS`, including wood, stone/tile,
 dirt, bark, and outdoor stone treatments. Ordered room/ground zones
 compose finishes; implementation belongs to the engine finish modules.
+In 3D, neighbouring finishes can meet across a small drafting gap. The facing
+edges must overlap for at least 6 cm. The gap can be at most one twelfth of
+that run, capped at 5 cm. The extra faces share the finish mesh and its texture
+coordinates. The lawn uses the same joins to avoid growing a fringe down the
+middle of a path. Explicit borders, cutouts and changes of level are preserved.
+The saved polygons, plan measurements and collision shapes remain unchanged.
 Procedural wood retains its deterministic grain, palette and joints while
 uploading the completed pixel buffer once per texture. Per-pixel canvas draw
 commands must not block editor startup on software-rendered browsers.

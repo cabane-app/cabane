@@ -22,11 +22,17 @@ await withModules(async (load) => {
     "/packages/engine/src/navigation/terrain-support.ts",
   );
   const { createTerrainSurface } = await load("/packages/engine/src/terrain/terrain-surface.ts");
+  const { conformToTerrain } = await load("/packages/engine/src/terrain/terrain-geometry.ts");
+  const { createFloorFinishGeometry } = await load(
+    "/packages/engine/src/floor-finishes/finish-geometry.ts",
+  );
+  const { turfGradeSampler } = await load("/packages/engine/src/floor-finishes/turf-grade.ts");
+  const { GROUND_ELEVATION_METERS } = await load("/packages/engine/src/ground-elevation.ts");
   const { gardenSite } = await load("/packages/engine/src/landscapes/garden-site.ts");
   const { resolveTerrainWalking } = await load(
     "/packages/engine/src/navigation/terrain-walking.ts",
   );
-  const { WALK_MAX_STEP_METERS: maxStep } = await load(
+  const { WALK_MAX_STEP_METERS: maxStep, WALK_EYE_HEIGHT } = await load(
     "/packages/engine/src/navigation/walk-navigation-contract.ts",
   );
   const { resolveWalkFall } = await load("/packages/engine/src/navigation/walk-fall.ts");
@@ -419,6 +425,56 @@ await withModules(async (load) => {
     }
   });
 
+  test("turf, paving and partial edge joins follow exactly the same triangles on slopes", () => {
+    const floor = {
+      ...makeStairProject().floors[0],
+      footprint: rectangle(0, 0, 10, 10),
+      coordinates: { origin: [0, 0], metersPerPlanUnit: 1 },
+    };
+    const ray = new Raycaster(new Vector3(), new Vector3(0, 0, -1));
+    const height = (mesh, x, z) => {
+      ray.ray.origin.set(x, -z, 10);
+      return ray.intersectObject(mesh)[0].point.z;
+    };
+    for (const bottomRightMeters of [0, 2.4, -2.4]) {
+      const surface = createTerrainSurface({ ...terrain, bottomRightMeters }, [floor]);
+      const rootHeight = turfGradeSampler(surface);
+      const patch = (polygon, joins) =>
+        new Mesh(
+          conformToTerrain(
+            createFloorFinishGeometry(polygon, floor.coordinates, 1, [], undefined, joins),
+            surface,
+          ),
+        );
+      const turf = patch(rectangle(-1, -1, 16, 12));
+      const paving = patch(rectangle(10, 0, 2, 4), [rectangle(12, 0.3125, 0.03, 3.5)]);
+      const path = patch(rectangle(4.4, 4.4, 0.52, 0.49));
+      try {
+        // The narrow join starts halfway through a grade cell on the clamped side of the plot.
+        for (const z of [0.313, 0.4, 0.56, 1.81, 3.8]) {
+          const a = height(paving, 11.99999, z);
+          const b = height(paving, 12.00001, z);
+          assert.ok(Math.abs(a - b) < 1e-5, `Step at z=${z}: ${a - b}m`);
+          assert.ok(Math.abs(b - height(turf, 12.00001, z)) < 1e-5);
+        }
+        // Inside the grid the two signs of cross-slope require opposite diagonals.
+        for (const x of [4.43, 4.6, 4.88]) {
+          for (const z of [4.5, 4.7, 4.85]) {
+            const grass = height(turf, x, z);
+            const delta = height(path, x, z) - grass;
+            assert.ok(Math.abs(delta) < 1e-5, `Step at (${x}, ${z}): ${delta}m`);
+            assert.ok(Math.abs(rootHeight(x, z) - grass) < 1e-5);
+          }
+        }
+      } finally {
+        for (const mesh of [turf, paving, path]) {
+          mesh.geometry.dispose();
+          mesh.material.dispose();
+        }
+      }
+    }
+  });
+
   test("the exterior reveals the garage while terrain, paths and soil retain indoor, pool and stair cutouts", async () => {
     const project = projectWithGarage();
     project.home.terrain = terrain;
@@ -716,9 +772,16 @@ await withModules(async (load) => {
       ),
     );
     try {
-      await renderer.advanceFrames(90, 1 / 60);
-      assert.ok(poseRef.current.z < 7.5, "walk continues along the slope");
       const camera = renderer.scene.findByType("PerspectiveCamera").instance;
+      const groundAt = createTerrainHeightQuery(renderer.scene.instance, 0);
+      for (let i = 0; i < 90; i++) {
+        await renderer.advanceFrames(1, 1 / 60);
+        const height = groundAt(poseRef.current);
+        assert.ok(height !== null);
+        const clearance = camera.position.y - (height - GROUND_ELEVATION_METERS + WALK_EYE_HEIGHT);
+        assert.ok(Math.abs(clearance) < 1e-5, `Hop of ${clearance}m on frame ${i}`);
+      }
+      assert.ok(poseRef.current.z < 7.5, "walk continues along the slope");
       const surface = createTerrainSurface(terrain, manifest.floors);
       near(camera.position.y, surface.offsetAt(poseRef.current.x, poseRef.current.z) + 1.52);
       assert.ok(camera.position.y < 1.4, "the camera descends with the grade");

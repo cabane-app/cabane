@@ -60,6 +60,13 @@ export function resolveWalkFall(
         ? 0
         : GROUND_ELEVATION_METERS);
     if (elevation > feetElevation + WALK_MAX_STEP_METERS) return { kind: "blocked" };
+    // Terrain walking already placed this step on the mesh. Turning its small
+    // downhill delta into a fall would start a fresh hop on every landing.
+    if (
+      Math.abs(candidate.elevation - elevation) <= 1e-8 &&
+      feetElevation - elevation <= WALK_MAX_STEP_METERS
+    )
+      return { kind: "supported" };
     return {
       kind: "fall",
       point: { ...candidate, elevation },

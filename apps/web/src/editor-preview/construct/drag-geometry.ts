@@ -98,6 +98,8 @@ export const worldDragToSnappedConstructPlan = ({
   point,
   coordinates,
   walls,
+  closingOutline,
+  surfaceEdges,
   pixelsPerMeter,
   pointerType,
   snapRadiusPixels,
@@ -110,6 +112,8 @@ export const worldDragToSnappedConstructPlan = ({
   point: WorldPlanPoint;
   coordinates: FloorCoordinates;
   walls: readonly EditorWall[];
+  closingOutline?: readonly PlanPoint[];
+  surfaceEdges?: (candidate: PlanPoint) => readonly EditorWall[];
   pixelsPerMeter: number;
   pointerType?: string;
   snapRadiusPixels?: number;
@@ -124,19 +128,32 @@ export const worldDragToSnappedConstructPlan = ({
     onSnap?.(null);
     return candidate;
   }
-  const target = snapPlanPoint(
-    omitUndefinedProperties({
-      candidate,
-      walls,
-      pixelsPerMeter,
-      ...(pointerType === undefined ? {} : { pointerType: pointerType }),
-      ...(snapRadiusPixels === undefined ? {} : { snapRadiusPixels: snapRadiusPixels }),
-      ...(angleOrigin === undefined ? {} : { angleOrigin: angleOrigin }),
-      angleReferenceRadians,
-      movingEndpoint,
-      coordinates,
-    }),
-  );
+  if (closingOutline && closingOutline.length >= 3 && snapRadiusPixels !== undefined) {
+    const [x, z] = constructPlanToWorld(closingOutline[0], coordinates);
+    if (Math.hypot(point.x - x, point.z - z) * pixelsPerMeter <= snapRadiusPixels) {
+      onSnap?.(null);
+      return closingOutline[0];
+    }
+  }
+  const settings = omitUndefinedProperties({
+    candidate,
+    pixelsPerMeter,
+    pointerType,
+    snapRadiusPixels,
+    angleOrigin,
+    angleReferenceRadians,
+    coordinates,
+  });
+  let target = snapPlanPoint(omitUndefinedProperties({ ...settings, walls, movingEndpoint }));
+  // Neighbouring finishes can catch a corner before grid/angle rounding, but never
+  // displace a structural snap or contribute distant alignment guides.
+  if (surfaceEdges && target.kind !== "endpoint" && target.kind !== "wall") {
+    const edges = surfaceEdges(candidate);
+    if (edges.length) {
+      const surface = snapPlanPoint({ ...settings, walls: edges });
+      if (surface.kind === "endpoint" || surface.kind === "wall") target = surface;
+    }
+  }
   onSnap?.(target);
   return target.point;
 };

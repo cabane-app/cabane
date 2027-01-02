@@ -106,8 +106,10 @@ export const createFloorFinishGeometry = (
   repeatMeters: number,
   apertures: readonly Polygon[] = [],
   poolFloor?: FloorSpec,
+  joins: readonly Polygon[] = [],
 ) => {
   const surfaceShapes = cutSurfaceShapes(polygon, coordinates, apertures);
+  for (const join of joins) surfaceShapes.push(...cutSurfaceShapes(join, coordinates, apertures));
   const shapes = poolFloor
     ? surfaceShapes.flatMap((shape) => cutPoolOpenings(shape, poolFloor))
     : surfaceShapes;

@@ -18,6 +18,7 @@ import { roomSurfaceEmphasis } from "../room-navigation/room-surface-emphasis";
 import { POOL_GROUND_Y } from "../pools/pool-footprint";
 import type { FloorFinishSpec, FloorSpec, Polygon } from "../types";
 import { createFloorFinishGeometry, isFloorZoneOutline } from "./finish-geometry";
+import { finishJoins } from "./finish-joins";
 import {
   floorFinishPreset,
   floorFinishRepresentativeColor,
@@ -31,6 +32,7 @@ import { floorDetail } from "./surface-detail";
 interface FinishSurfaceProps {
   floor: FloorSpec;
   polygon: Polygon;
+  joins?: readonly Polygon[] | undefined;
   finish: FloorFinishSpec;
   variant: FloorPatternVariant;
   textureSet: FloorFinishTextureSet;
@@ -51,6 +53,7 @@ interface FinishSurfaceProps {
 function FinishSurface({
   floor,
   polygon,
+  joins,
   finish,
   variant,
   textureSet,
@@ -90,6 +93,7 @@ function FinishSurface({
           ...(variant === "scene" ? elevationCutouts(floor, surfaceId) : []),
         ],
         cutPools ? floor : undefined,
+        joins,
       ),
       groundTerrain,
     );
@@ -104,6 +108,7 @@ function FinishSurface({
     cutPools,
     floor,
     polygon,
+    joins,
     repeatMeters,
     lawn,
     wallContact,
@@ -347,6 +352,7 @@ export const FloorFinishSurfaces = memo(function FloorFinishSurfaces({
 }) {
   const terrain = useTerrainSurface();
   const textureSet = useMemo(() => createFloorFinishTextureSet(variant), [variant]);
+  const joins = variant === "scene" ? finishJoins(floor) : undefined;
   useEffect(() => () => textureSet.dispose(), [textureSet]);
   return (
     <group name={`floor-finishes-${variant}`}>
@@ -357,6 +363,7 @@ export const FloorFinishSurfaces = memo(function FloorFinishSurfaces({
                 key={zone.id}
                 floor={floor}
                 polygon={zone.polygon}
+                joins={joins?.get(zone)}
                 finish={zone.finish}
                 variant={variant}
                 textureSet={textureSet}
@@ -398,6 +405,7 @@ export const FloorFinishSurfaces = memo(function FloorFinishSurfaces({
             reducedMotion={reducedMotion}
             floor={floor}
             polygon={platform.polygon}
+            joins={joins?.get(platform)}
             finish={platform.finish}
             variant={variant}
             textureSet={textureSet}
@@ -449,6 +457,7 @@ export const FloorFinishSurfaces = memo(function FloorFinishSurfaces({
                     {...common}
                     wallContact={zone.elevation?.offsetMeters ? null : wallContact}
                     polygon={zone.polygon}
+                    joins={joins?.get(zone)}
                     finish={zone.finish}
                     layer={index + 1}
                     surfaceId={zone.id}

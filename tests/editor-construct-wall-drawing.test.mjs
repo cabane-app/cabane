@@ -137,6 +137,83 @@ await withModules(async (load) => {
     }
   });
 
+  test("custom areas and platforms meet neighbouring finishes without changing other tools", async () => {
+    const rect = (x, z, endX, endZ) => [
+      [x, z],
+      [endX, z],
+      [endX, endZ],
+      [x, endZ],
+    ];
+    const props = layerProps([{ id: "facade", from: [7.11, -5], to: [7.11, -1] }]);
+    props.draft.groundZones = [{ id: "walk", polygon: rect(4.12, -8.5, 5.88, -4.45) }];
+    props.draft.outdoorPlatforms = [{ id: "step", polygon: rect(4.12, -4.45, 6.98, -1.62) }];
+    props.previewFloor = {
+      ...floor,
+      rooms: [
+        {
+          id: "left",
+          polygon: rect(0, 0, 2, 3),
+          floorZones: [{ id: "oak", polygon: rect(0.5, 0.6, 1.84, 2) }],
+        },
+        {
+          id: "right",
+          polygon: rect(2, 0, 4, 3),
+          floorZones: [{ id: "tile", polygon: rect(2.03, 0.6, 3, 2) }],
+        },
+      ],
+    };
+    const seen = [];
+    const record = (p) => seen.push(p);
+    const layer = (tool, points = []) =>
+      createElement(ConstructionEditLayer, {
+        ...props,
+        tool,
+        drawStart: points.at(-1),
+        floorPaintTarget: "custom-area",
+        floorZonePoints: points,
+        onPlaceFloorZonePoint: record,
+        onPreviewFloorZonePoint: record,
+        onBeginWall: record,
+        onAddWall: record,
+        onPreviewWall: record,
+      });
+    const renderer = await create(layer("floor"), {
+      camera: cameraAt(100),
+      width: 1000,
+      height: 800,
+    });
+    const place = async (event, ...args) => {
+      const surface = renderer.scene.findByProps({ name: "construction-placement-surface" });
+      await renderer.fireEvent(surface, event, pointer(...args));
+      assert.equal(seen.length, 1);
+      return seen.pop();
+    };
+    try {
+      assert.deepEqual(await place("pointerDown", 4.08, -8.47), [4.12, -8.5]);
+      assert.deepEqual(await place("pointerDown", 4.14, -1.6), [4.12, -1.62]);
+      assert.deepEqual(await place("pointerDown", 7.03, -1.62), [7.11, -1.62]);
+      assert.deepEqual(await place("pointerDown", 1.97, 0.61), [1.84, 0.6]);
+      await renderer.update(layer("floor", [[3, -6]]));
+      assert.deepEqual(await place("pointerMove", 4.09, -6.03), [4.12, -6]);
+      assert.deepEqual(await place("pointerUp", 4.09, -6.03), [4.12, -6]);
+      assert.deepEqual(await place("pointerMove", 4.09, -6.03, true), [4.09, -6.03]);
+      await renderer.update(
+        layer("floor", [
+          [3.95, -8.5],
+          [3, -8.5],
+          [3, -9.5],
+        ]),
+      );
+      assert.deepEqual(await place("pointerUp", 4.11, -8.51), [3.95, -8.5]);
+      await renderer.update(layer("platform"));
+      assert.deepEqual(await place("pointerDown", 4.08, -8.47), [4.12, -8.5]);
+      await renderer.update(layer("pool"));
+      assert.deepEqual(await place("pointerDown", 4.08, -8.47), [4.1, -8.5]);
+    } finally {
+      await renderer.unmount();
+    }
+  });
+
   test("snaps near all eight 45-degree directions from scaled off-grid starts", () => {
     const start = [10.123456, -2.654321];
     for (const metersPerPlanUnit of [0.5, 1, 2]) {

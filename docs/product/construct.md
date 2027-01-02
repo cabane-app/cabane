@@ -171,6 +171,10 @@ zones. Selected rooms and outdoor platforms expose the same floor finish palette
 directly in Properties. Changing a room's finish there applies immediately,
 preserves custom floor zones, and supports ordinary undo/redo. Repainting a room
 with the Floor tool asks whether to keep or replace existing zones.
+When drawing an area or dragging a corner, nearby surface corners and edges
+take priority over the grid. Outdoor areas snap to ground zones and platforms.
+Indoor areas snap to other zones in the same room. Closing the outline and
+snapping to a wall still take priority. Hold Alt to place points freely.
 Polygon drawing has local undo/redo and cancel behavior. Pools are
 outdoor polygon basins with validation, collision, and rendered cutouts.
 

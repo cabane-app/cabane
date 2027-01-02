@@ -11,6 +11,7 @@ import {
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Plane, Vector3 } from "three";
 import { worldDragToConstructPlan, worldDragToSnappedConstructPlan } from "./drag-geometry";
+import { floorCornerEdges, outdoorSurfaceEdges } from "./floor-area-snapping";
 import { constructPixelsPerMeter, wallSnapRadiusPixels } from "./plan-screen-scale";
 import {
   beginSelectDrag,
@@ -108,6 +109,12 @@ export function useConstructionOutlineDrag<T extends readonly PlanPoint[] = Poly
         point: intersection,
         coordinates: draft.coordinates,
         walls: [...draft.walls, ...(draft.hedges ?? []), ...outlineWalls],
+        surfaceEdges:
+          current && selectionKind === "floor-zone"
+            ? () => floorCornerEdges(draft, current.id)
+            : current && selectionKind === "outdoor-platform"
+              ? () => outdoorSurfaceEdges(draft, current.id)
+              : undefined,
         onSnap: setSnap,
         movingEndpoint: current?.corner != null ? current.original[current.corner] : undefined,
         pixelsPerMeter: constructPixelsPerMeter(camera, size.height),

@@ -5,6 +5,7 @@ import type { TerrainSurface } from "../terrain/terrain-surface";
 import { DEFAULT_TERRAIN_GRASS_COLOR } from "../terrain/terrain-settings";
 import type { FloorCoordinates } from "../types";
 import type { BedEdge, GroundLawnEdge } from "./ground-lawn-edges";
+import { turfGradeSampler } from "./turf-grade";
 import { patternRandom } from "./periodic-motifs";
 
 type Batch = { positions: number[]; colors: number[]; indices: number[] };
@@ -42,9 +43,6 @@ function addBlade(
   vertex(batch, x + dx * reach, y + height, z + dz * reach, color, 1.08);
   batch.indices.push(i, i + 2, i + 1, i + 1, i + 2, i + 3, i + 2, i + 4, i + 3);
 }
-
-const soilHeight = (x: number, z: number, terrain: TerrainSurface) =>
-  GROUND_ELEVATION_METERS + (terrain?.offsetAt(x, z) ?? 0);
 
 // Split pine bark has both dark rind and warm exposed fibres, as in the bed scan.
 const barkFlakes = ["#895b3c", "#a66e44", "#bf895c"].map((hex) => new Color(hex));
@@ -96,6 +94,8 @@ export function createVergeBlades(
   groundColor: string,
   terrain: TerrainSurface,
 ): BufferGeometry | null {
+  const grade = terrain ? turfGradeSampler(terrain) : null;
+  const soilHeight: HeightAt = (x, z) => GROUND_ELEVATION_METERS + (grade?.(x, z) ?? 0);
   const runs = edges
     .map((edge) => {
       const [x, z] = planPointToWorld(edge.from, coordinates);
@@ -122,7 +122,7 @@ export function createVergeBlades(
     const random = patternRandom(edgeSeed(x, z, dx, dz));
     if ("spillNormal" in edge) {
       // The seam lies between two flush ground zones, both 6 mm above grade.
-      const heightAt: HeightAt = (px, pz) => soilHeight(px, pz, terrain) + 0.006;
+      const heightAt: HeightAt = (px, pz) => soilHeight(px, pz) + 0.006;
       const [nx, nz] = edge.spillNormal;
       for (let j = 0; j < count; j++) {
         const fraction = (j + 0.1 + 0.8 * random()) / count;
@@ -147,7 +147,7 @@ export function createVergeBlades(
     const isBark = preset === "pine-bark";
     const looseStone = preset === "gravel" || preset === "pebbles";
     const heightAt: HeightAt = (px, pz) =>
-      edge.lawnPlatform ? 0.002 : soilHeight(px, pz, terrain) + (edge.explicitGrass ? 0.006 : 0);
+      edge.lawnPlatform ? 0.002 : soilHeight(px, pz) + (edge.explicitGrass ? 0.006 : 0);
     for (let j = 0; j < count; j++) {
       const fraction = (j + 0.13 + random() * 0.74) / count;
       const lane = 0.006 + Math.pow(random(), 2) * 0.13;
@@ -155,7 +155,7 @@ export function createVergeBlades(
       const patchZ = z + dz * fraction;
       // Flush platform tops are rigid while the adjacent terrain can fall away beneath them.
       if (edge.platform || edge.lawnPlatform) {
-        const finishY = edge.platform ? 0.002 : soilHeight(patchX, patchZ, terrain) + 0.006;
+        const finishY = edge.platform ? 0.002 : soilHeight(patchX, patchZ) + 0.006;
         if (Math.abs(heightAt(patchX, patchZ) - finishY) > 0.075) continue;
       }
       const rootX = patchX + nx * lane;

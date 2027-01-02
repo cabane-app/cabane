@@ -5,6 +5,8 @@ import { create } from "@react-three/test-renderer";
 import { Raycaster, Vector3 } from "three";
 import { withModules } from "./test-server.mjs";
 
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
 await withModules(async (load) => {
   const engine = await load("/packages/engine/src/index.ts");
   const baseFloor = () => structuredClone(engine.neutralDemoManifest.floors[0]);
@@ -311,7 +313,7 @@ await withModules(async (load) => {
     ]);
   });
 
-  test("floor layer paints rooms and commits one zone translation", async () => {
+  test("floor layer paints rooms, translates a zone and snaps only the edited corner", async () => {
     const floor = baseFloor();
     floor.rooms[0].floorZones = [
       {
@@ -323,6 +325,16 @@ await withModules(async (load) => {
           [0.5, 1.5],
         ],
         finish: { kind: "preset", preset: "travertine" },
+      },
+      {
+        id: "inlay",
+        polygon: [
+          [3.12, 0.53],
+          [4, 0.53],
+          [4, 1.5],
+          [3.12, 1.5],
+        ],
+        finish: { kind: "preset", preset: "light-oak" },
       },
     ];
     const draft = engine.createFloorEditorDraft(floor);
@@ -342,13 +354,13 @@ await withModules(async (load) => {
       onUpdateZone: (id, polygon) => updated.push([id, polygon]),
     };
     const renderer = await create(createElement(ConstructionFloorLayer, props));
-    const pointer = (x, z) => ({
+    const pointer = (x, z, altKey = false) => ({
       button: 0,
       pointerId: 1,
       metaKey: false,
       ctrlKey: false,
       shiftKey: false,
-      nativeEvent: { altKey: false, pointerType: "mouse" },
+      nativeEvent: { altKey, pointerType: "mouse", clientX: x * 100, clientY: z * 100 },
       ray: new Raycaster(new Vector3(x, 10, z), new Vector3(0, -1, 0)).ray,
       target: {
         setPointerCapture() {},
@@ -385,6 +397,25 @@ await withModules(async (load) => {
           [1.5, 1.5],
         ],
       ]);
+      const moveCorner = async (...target) => {
+        const handle = renderer.scene.findByProps({ name: "floor-zone-corner-floor-zone-1-1" });
+        await renderer.fireEvent(handle, "pointerDown", pointer(2, 0.5));
+        await renderer.fireEvent(handle, "pointerMove", pointer(...target));
+        await renderer.fireEvent(handle, "pointerUp", pointer(...target));
+        return updated.at(-1);
+      };
+      assert.deepEqual(await moveCorner(3.08, 0.57), [
+        "floor-zone-1",
+        [
+          [0.5, 0.5],
+          [3.12, 0.53],
+          [2, 1.5],
+          [0.5, 1.5],
+        ],
+      ]);
+      assert.deepEqual((await moveCorner(3.08, 0.57, true))[1][1], [3.08, 0.57]);
+      // Move off both alignment axes while still within reach of the old corner.
+      assert.deepEqual((await moveCorner(2.16, 0.66))[1][1], [2.2, 0.7]);
     } finally {
       await renderer.unmount();
     }

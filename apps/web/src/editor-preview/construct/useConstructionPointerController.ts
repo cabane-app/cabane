@@ -1,4 +1,5 @@
 import { isAreaPaintTarget, openingToolFor } from "./floor-painting-contract";
+import { floorDrawingEdges, outdoorSurfaceEdges } from "./floor-area-snapping";
 import { DEFAULT_WALL_COLORS } from "@cabane/engine";
 import { previewWallAttachments } from "./wall-attachment-preview";
 import { openingPlacementPreview, openingToolDimensions } from "./opening-placement-preview";
@@ -307,21 +308,18 @@ export function useConstructionPointerController({
     const pixelsPerMeter = editingWall
       ? constructPixelsPerMeter(camera, size.height, draft.view.pixelsPerMeter)
       : draft.view.pixelsPerMeter;
-    if (outlinePoints.length >= 3 && !event.nativeEvent.altKey) {
-      const [x, z] = constructPlanToWorld(outlinePoints[0], coordinates);
-      if (
-        Math.hypot(intersection.x - x, intersection.z - z) * pixelsPerMeter <=
-        wallSnapRadiusPixels(event.nativeEvent.pointerType)
-      ) {
-        setSnap(null);
-        return outlinePoints[0];
-      }
-    }
     return worldDragToSnappedConstructPlan(
       omitUndefinedProperties({
         point: intersection,
         coordinates,
         walls: drawing || draggingEndpoint ? drawingWalls : snapWalls,
+        closingOutline: outlinePoints,
+        surfaceEdges: drawingFloorZone
+          ? (candidate: PlanPoint) =>
+              floorDrawingEdges(draft, previewFloor, rooms, [candidate, ...floorZonePoints])
+          : tool === "platform"
+            ? () => outdoorSurfaceEdges(draft)
+            : undefined,
         onSnap: setSnap,
         pixelsPerMeter,
         snapRadiusPixels: editingWall
